@@ -1,0 +1,65 @@
+{
+  "environment": {
+    "date": "2026-12-22T17:25:29.025Z",
+    "commit": "16fbe23",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12400",
+    "threads": 12,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300 x64",
+    "node": "v24.14.1",
+    "browser": "Chromium 161.0.8219.4"
+  },
+  "thresholdMs": {
+    "delivery": 2000,
+    "recovery": 5000
+  },
+  "messages": {
+    "count": 50,
+    "p50": 523,
+    "p95": 547,
+    "max": 556,
+    "samples": [
+      530, 511, 505, 512, 507, 519, 509, 515, 506, 511, 510, 517, 503, 511, 516, 538, 524, 530, 521,
+      556, 513, 542, 520, 524, 539, 531, 515, 510, 524, 530, 544, 511, 526, 523, 433, 530, 538, 535,
+      522, 521, 521, 529, 534, 530, 524, 537, 524, 552, 547, 543
+    ]
+  },
+  "statuses": {
+    "count": 50,
+    "p50": 543,
+    "p95": 3016,
+    "max": 7408,
+    "samples": [
+      874, 497, 528, 610, 471, 543, 548, 541, 532, 530, 533, 544, 530, 545, 524, 556, 509, 572, 519,
+      548, 542, 524, 531, 550, 520, 550, 529, 536, 543, 532, 614, 610, 560, 506, 560, 569, 556, 551,
+      524, 539, 565, 512, 530, 7408, 3999, 741, 572, 615, 3016, 1624
+    ]
+  },
+  "recovery": [
+    {
+      "resubscribedMs": 74,
+      "freshAfterNetworkMs": 402,
+      "freshAfterResubscribeMs": 328
+    },
+    {
+      "resubscribedMs": 56,
+      "freshAfterNetworkMs": 377,
+      "freshAfterResubscribeMs": 321
+    },
+    {
+      "resubscribedMs": 58,
+      "freshAfterNetworkMs": 363,
+      "freshAfterResubscribeMs": 305
+    },
+    {
+      "resubscribedMs": 68,
+      "freshAfterNetworkMs": 209,
+      "freshAfterResubscribeMs": 141
+    },
+    {
+      "resubscribedMs": 60,
+      "freshAfterNetworkMs": 392,
+      "freshAfterResubscribeMs": 332
+    }
+  ]
+}

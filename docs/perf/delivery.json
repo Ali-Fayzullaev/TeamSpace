@@ -1,0 +1,75 @@
+{
+  "environment": {
+    "date": "2026-12-22T17:39:13.318Z",
+    "commit": "16fbe23",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12400",
+    "threads": 12,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300 x64",
+    "node": "v24.14.1",
+    "browser": "Chromium 161.0.8219.4"
+  },
+  "thresholdMs": {
+    "delivery": 2000,
+    "recovery": 5000
+  },
+  "messages": {
+    "count": 50,
+    "p50": 509,
+    "p95": 529,
+    "max": 559,
+    "samples": [
+      440, 507, 511, 519, 505, 512, 511, 503, 505, 529, 517, 501, 507, 512, 507, 527, 488, 523, 500,
+      514, 559, 512, 511, 502, 536, 502, 509, 509, 512, 510, 512, 509, 515, 516, 500, 409, 510, 522,
+      499, 505, 506, 511, 504, 514, 507, 513, 509, 508, 507, 511
+    ]
+  },
+  "statuses": {
+    "count": 50,
+    "p50": 532,
+    "p95": 597,
+    "max": 887,
+    "samples": [
+      887, 471, 532, 544, 539, 521, 542, 519, 532, 526, 547, 533, 597, 466, 547, 565, 535, 512, 523,
+      541, 535, 554, 505, 542, 522, 535, 529, 525, 542, 557, 548, 507, 533, 525, 542, 526, 521, 541,
+      575, 532, 523, 538, 613, 478, 519, 519, 506, 506, 522, 533
+    ]
+  },
+  "statusCommands": {
+    "count": 50,
+    "p50": 11,
+    "p95": 17,
+    "max": 18,
+    "samples": [
+      16, 18, 15, 11, 13, 15, 12, 14, 10, 10, 17, 14, 11, 9, 8, 12, 11, 10, 9, 12, 14, 9, 14, 8, 9,
+      13, 16, 12, 10, 9, 10, 17, 13, 13, 14, 12, 13, 8, 8, 9, 11, 10, 10, 12, 12, 10, 9, 9, 8, 10
+    ]
+  },
+  "recovery": [
+    {
+      "resubscribedMs": 58,
+      "freshAfterNetworkMs": 390,
+      "freshAfterResubscribeMs": 332
+    },
+    {
+      "resubscribedMs": 31,
+      "freshAfterNetworkMs": 369,
+      "freshAfterResubscribeMs": 338
+    },
+    {
+      "resubscribedMs": 33,
+      "freshAfterNetworkMs": 367,
+      "freshAfterResubscribeMs": 334
+    },
+    {
+      "resubscribedMs": 40,
+      "freshAfterNetworkMs": 238,
+      "freshAfterResubscribeMs": 198
+    },
+    {
+      "resubscribedMs": 58,
+      "freshAfterNetworkMs": 347,
+      "freshAfterResubscribeMs": 289
+    }
+  ]
+}
