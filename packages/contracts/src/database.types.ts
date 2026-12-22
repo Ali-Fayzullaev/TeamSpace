@@ -212,6 +212,7 @@ export type Database = {
         Args: { p_token: string };
         Returns: {
           is_valid: boolean;
+          member_slug: string;
           role: Database["public"]["Enums"]["workspace_role"];
           workspace_name: string;
         }[];
