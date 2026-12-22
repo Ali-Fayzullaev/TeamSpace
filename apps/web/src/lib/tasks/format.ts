@@ -1,0 +1,81 @@
+import {
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  type TaskPriority,
+  type TaskStatus,
+} from "@teamspace/contracts";
+
+/** Календарная дата без часового пояса: «25 дек.» или «25 дек. 2027 г.» для другого года. */
+export function formatDueDate(iso: string, today: string): string {
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "short",
+    year: iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+export type DueState = "overdue" | "today" | "later";
+
+/** До конца указанного дня задача не просрочена; завершённая не просрочена никогда. */
+export function dueState(iso: string, status: TaskStatus, today: string): DueState {
+  if (status === "done") return "later";
+  if (iso < today) return "overdue";
+  return iso === today ? "today" : "later";
+}
+
+export function formatTimestamp(iso: string, timezone: string): string {
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezone,
+  }).format(new Date(iso));
+}
+
+type EventLike = { event_type: string; previous_value: unknown; next_value: unknown };
+
+const text = (value: unknown) => (typeof value === "string" ? value : null);
+const names = (value: unknown) => (Array.isArray(value) ? value.join(", ") : "");
+
+/** Строка истории без имени автора: оно выводится отдельно. */
+export function describeTaskEvent(
+  event: EventLike,
+  memberName: (id: string) => string,
+  today: string,
+): string {
+  const previous = text(event.previous_value);
+  const next = text(event.next_value);
+  const change = (label: string, format: (value: string) => string, empty: string) =>
+    `${label}: ${previous ? format(previous) : empty} → ${next ? format(next) : empty}`;
+
+  switch (event.event_type) {
+    case "created":
+      return "Задача создана";
+    case "title":
+      return `Название: «${previous ?? ""}» → «${next ?? ""}»`;
+    case "description":
+      return "Описание изменено";
+    case "status":
+      return change("Статус", (value) => TASK_STATUS_LABELS[value as TaskStatus] ?? value, "—");
+    case "priority":
+      return change(
+        "Приоритет",
+        (value) => TASK_PRIORITY_LABELS[value as TaskPriority] ?? value,
+        "—",
+      );
+    case "assignee":
+      return change("Исполнитель", memberName, "без исполнителя");
+    case "due_date":
+      return change("Срок", (value) => formatDueDate(value, today), "без срока");
+    case "completed":
+      return "Задача завершена";
+    case "reopened":
+      return "Задача открыта повторно";
+    case "labels":
+      return `Метки: ${names(event.previous_value) || "нет"} → ${names(event.next_value) || "нет"}`;
+    default:
+      return "Задача изменена";
+  }
+}

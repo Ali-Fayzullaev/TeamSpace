@@ -1,11 +1,14 @@
 import "server-only";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { cache } from "react";
 import type { WorkspaceRole } from "@teamspace/contracts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type WorkspaceContext = {
   userId: string;
   userName: string;
+  /** Зона профиля: в ней показывается время истории и сообщений (раздел 5.2 ТЗ). */
+  userTimezone: string;
   workspace: { id: string; slug: string; name: string; timezone: string; archived: boolean };
   role: WorkspaceRole;
 };
@@ -14,7 +17,9 @@ export type WorkspaceContext = {
  * Загружает пространство по адресу под сессией пользователя.
  * Чужое или несуществующее пространство возвращает null: RLS не отдаёт строку (раздел 8.1 ТЗ).
  */
-export async function getWorkspaceContext(slug: string): Promise<WorkspaceContext | null> {
+export const getWorkspaceContext = cache(async function getWorkspaceContext(
+  slug: string,
+): Promise<WorkspaceContext | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -31,7 +36,11 @@ export async function getWorkspaceContext(slug: string): Promise<WorkspaceContex
         .select("id, slug, name, timezone, archived_at")
         .eq("slug", slug)
         .maybeSingle(),
-      supabase.from("profiles").select("display_name").eq("user_id", user.id).maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("display_name, timezone")
+        .eq("user_id", user.id)
+        .maybeSingle(),
     ]);
   if (workspaceError || profileError) throw new Error("workspace load failed");
   if (!workspace) return null;
@@ -48,6 +57,7 @@ export async function getWorkspaceContext(slug: string): Promise<WorkspaceContex
   return {
     userId: user.id,
     userName: profile?.display_name ?? "Участник",
+    userTimezone: profile?.timezone ?? workspace.timezone,
     workspace: {
       id: workspace.id,
       slug: workspace.slug,
@@ -57,4 +67,4 @@ export async function getWorkspaceContext(slug: string): Promise<WorkspaceContex
     },
     role: membership.role as WorkspaceRole,
   };
-}
+});
