@@ -71,11 +71,11 @@ async function readLimited(
   request: Request,
   limit = MAX_FILE_BYTES,
   detail = "file_size",
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
   if (Number(request.headers.get("content-length") ?? 0) > limit) {
     throw new AppFailure("TOO_LARGE", detail);
   }
-  const chunks: Uint8Array[] = [];
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
   let total = 0;
   for await (const chunk of request.body ?? []) {
     total += chunk.length;
@@ -125,7 +125,12 @@ async function upload(request: Request, url: URL) {
   return { id: reserved.upload_id, name, mime: check.mime, size: bytes.length };
 }
 
-async function putObject(bucket: string, path: string, mime: string, bytes: Uint8Array) {
+async function putObject(
+  bucket: string,
+  path: string,
+  mime: string,
+  bytes: Uint8Array<ArrayBuffer>,
+) {
   // Без x-upsert хранилище откажет в перезаписи.
   const stored = await fetch(`${API}/storage/v1/object/${bucket}/${path}`, {
     method: "POST",
