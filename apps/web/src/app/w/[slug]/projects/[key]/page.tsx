@@ -1,6 +1,7 @@
 import { todayInTimezone, type ProjectColor } from "@teamspace/contracts";
 import { Columns3, FileText, List, ListTodo, MessageSquare, Plus, Settings2 } from "lucide-react";
 import Link from "next/link";
+import { LiveRefresh } from "@/components/live/live-refresh";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
 import { ColorDot } from "@/components/projects/color";
 import { FavoriteButton } from "@/components/projects/favorite-button";
@@ -116,6 +117,8 @@ export default async function ProjectPage({
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
+      <LiveRefresh tables={["tasks"]} column="project_id" value={project.id} />
+      <LiveRefresh tables={["projects"]} column="id" value={project.id} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-muted flex items-center gap-2 text-xs leading-[18px] font-medium">

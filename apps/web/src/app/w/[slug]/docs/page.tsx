@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DocumentTree } from "@/components/docs/document-tree";
 import { CreateDocumentDialog } from "@/components/docs/place-dialogs";
 import { ProjectFilter } from "@/components/docs/project-filter";
+import { LiveRefresh } from "@/components/live/live-refresh";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { UnavailableState } from "@/components/ui/unavailable-state";
@@ -87,6 +88,7 @@ export default async function DocumentsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+      <LiveRefresh tables={["projects"]} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Документы</h1>
         {visible.length > 0 ? createButton : null}

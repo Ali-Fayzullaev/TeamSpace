@@ -1,5 +1,6 @@
 import { FolderKanban, Plus, Search } from "lucide-react";
 import Link from "next/link";
+import { LiveRefresh } from "@/components/live/live-refresh";
 import { ColorDot, ProjectProgress } from "@/components/projects/color";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export default async function ProjectsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+      <LiveRefresh tables={["projects", "tasks"]} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Проекты</h1>
         {projects.length > 0 ? createButton : null}

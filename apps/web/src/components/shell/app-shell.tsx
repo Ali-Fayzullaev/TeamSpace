@@ -483,7 +483,7 @@ export function AppShell({ workspaceName, userName, children }: ShellProps) {
 
   const status = CONNECTION[connection];
   return (
-    <div className="bg-background text-text flex min-h-dvh">
+    <div className="bg-background text-text flex min-h-dvh" data-connection={connection}>
       <aside
         className="border-border bg-surface sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r px-3 py-4 lg:flex xl:w-[248px] xl:px-3.5"
         aria-label="Боковая панель"
