@@ -61,6 +61,8 @@ export async function proxy(request: NextRequest) {
     return redirectTo(loginUrl);
   }
 
+  if (user && pathname === "/") return redirectTo(new URL("/open", request.url));
+
   if (user && AUTH_PAGES.includes(pathname)) {
     return redirectTo(new URL(safeInternalPath(searchParams.get("next")), request.url));
   }

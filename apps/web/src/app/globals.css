@@ -344,6 +344,19 @@
 }
 
 /* Поле с рамкой на обёртке: при вводе видны граница и мягкий ореол. */
+@utility theme-light-only {
+  [data-theme="dark"] & {
+    display: none;
+  }
+}
+
+@utility theme-dark-only {
+  display: none;
+  [data-theme="dark"] & {
+    display: block;
+  }
+}
+
 @utility field-focus {
   /* :focus-within, а не :focus: иначе рамка пропадает на кнопке календаря внутри поля даты. */
   &:has(:is(input, textarea):focus-within) {

@@ -59,7 +59,7 @@ export function TaskList({
               <span className="lg:w-24">
                 <PriorityBadge priority={task.priority} />
               </span>
-              <span className="empty:hidden lg:w-24 lg:empty:block">
+              <span className="empty:hidden lg:w-36 lg:empty:block">
                 {task.due_date ? (
                   <DueBadge due={task.due_date} status={task.status} today={today} />
                 ) : null}

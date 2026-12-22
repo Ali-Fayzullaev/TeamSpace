@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { E2E_WORKSPACE_NAME, E2E_WORKSPACE_SLUG } from "./global-setup";
+import { E2E_EMAIL, E2E_PASSWORD, E2E_WORKSPACE_NAME, E2E_WORKSPACE_SLUG } from "./global-setup";
 
 test.describe("Дизайн-система", () => {
   test("переключает тему и сохраняет выбор", async ({ page }) => {
@@ -79,8 +79,28 @@ test.describe("Адаптивность", () => {
     await expect(page.getByRole("navigation", { name: "Основная навигация" })).toBeHidden();
   });
 
-  test("клавиатура доходит до раздела в боковой панели", async ({ page, isMobile }) => {
+  test("после входа Tab начинает с верха новой страницы", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await page.goto("/login?next=/w/e2e-studio/today");
+    await page.getByLabel("Email").fill(E2E_EMAIL);
+    await page.getByLabel("Пароль").fill(E2E_PASSWORD);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(page.locator("#content")).toBeVisible();
+    await page.keyboard.press("Tab");
+    // Первая в порядке обхода — ссылка «К содержимому», в Safari без настройки — поиск.
+    await expect(page.locator(":focus")).toHaveText(/^(К содержимому|Поиск)/);
+    await context.close();
+  });
+
+  test("клавиатура доходит до раздела в боковой панели", async ({
+    page,
+    isMobile,
+    browserName,
+  }) => {
     test.skip(isMobile, "Проверка только для десктопа");
+    test.skip(browserName === "webkit" && process.platform === "win32", "Tab минует ссылки");
     await page.goto("/w/e2e-studio/today");
     const sidebarLink = page
       .getByRole("complementary", { name: "Боковая панель" })

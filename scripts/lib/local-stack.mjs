@@ -53,7 +53,7 @@ export function readStack(workdir = root) {
 }
 
 /** Выполняет SQL в контейнере базы, обычно одной транзакцией. По умолчанию — в рабочем стеке. */
-export function sql(query, { container = "supabase_db_teamspace", transaction = true } = {}) {
+export function sql(query, { container = containerOf(root), transaction = true } = {}) {
   const result = spawnSync(
     "docker",
     ["exec", "-i", container, "psql", "-U", "postgres", "-d", "postgres"].concat([

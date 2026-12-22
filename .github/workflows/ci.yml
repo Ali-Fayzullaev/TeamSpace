@@ -82,10 +82,21 @@ jobs:
         run: pnpm stop:local
 
   e2e:
-    name: Браузерные проверки (Playwright)
+    name: Playwright (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Настольный и телефонный режимы, эталоны внешнего вида и сценарий показа.
+          - browser: chromium
+            projects: --project=desktop --project=phone
+          - browser: firefox
+            projects: --project=firefox
+          - browser: webkit
+            projects: --project=webkit
     steps:
       - name: Получить код
         uses: actions/checkout@v4
@@ -102,25 +113,56 @@ jobs:
       - name: Установить зависимости по lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Установить Chromium для Playwright
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Взять браузер и системные пакеты из кэша
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-cache/*.deb
+          key: playwright-deb-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Установить браузер для Playwright
+        # Зеркало Ubuntu и загрузка браузера изредка идут в сотни раз медленнее обычного.
+        timeout-minutes: 30
+        run: |
+          mkdir -p ~/apt-cache/partial
+          printf 'Dir::Cache::archives "%s";\nAPT::Keep-Downloaded-Packages "true";\n' "$HOME/apt-cache" \
+            | sudo tee /etc/apt/apt.conf.d/99teamspace
+          pnpm exec playwright install-deps ${{ matrix.browser }}
+          sudo chown -R "$USER" ~/apt-cache
+          for attempt in 1 2 3; do
+            timeout 240 pnpm exec playwright install ${{ matrix.browser }} && exit 0
+          done
+          exit 1
 
       - name: Запустить локальный Supabase
         run: pnpm setup:local
 
       - name: Запустить сквозные проверки
-        run: pnpm test:e2e
+        run: pnpm test:e2e ${{ matrix.projects }}
+
+      - name: Демоданные дважды и сценарий показа (A32)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        run: |
+          pnpm demo:seed
+          pnpm demo:seed
+          pnpm --filter @teamspace/web start --port 3000 &
+          timeout 60 sh -c 'until curl -sf http://localhost:3000/design > /dev/null; do sleep 1; done'
+          pnpm demo:check
 
       - name: Остановить локальный Supabase
         if: always()
         run: pnpm stop:local
 
-      - name: Сохранить отчёт при ошибке
-        if: failure()
+      - name: Сохранить следы упавших и нестабильных проверок
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             test-results/
+            !test-results/e2e/
             playwright-report/
+            tests/e2e/visual/linux/
+          if-no-files-found: ignore
           retention-days: 7

@@ -105,7 +105,7 @@ test("A12: повтор после оборванного ответа не со
   const text = (target: Page) => feed(target).getByText("Запускаем в пятницу");
   // Копия уже могла прийти через Realtime: тогда повторять нечего.
   await expect(retry.or(text(page)).first()).toBeVisible();
-  if (await retry.isVisible()) await retry.click().catch(() => {});
+  if (await retry.isVisible()) await retry.click({ timeout: 2_000 }).catch(() => {});
   await expect(retry).toHaveCount(0);
   await expect(text(page)).toHaveCount(1);
   await expect(text(second)).toHaveCount(1, REALTIME);
