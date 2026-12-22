@@ -39,7 +39,9 @@ const KNOWN = new Set<string>(APP_ERROR_CODES);
  * Приводит ошибку PostgREST / supabase-js к коду приложения.
  * Не возвращает SQL и трассировку пользователю.
  */
-export function normalizeDbError(error: { message?: string; details?: string | null; code?: string } | null): AppError {
+export function normalizeDbError(
+  error: { message?: string; details?: string | null; code?: string } | null,
+): AppError {
   const message = (error?.message ?? "").trim();
   if (KNOWN.has(message)) {
     return { code: message as AppErrorCode, detail: error?.details ?? null };
