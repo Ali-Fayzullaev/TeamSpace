@@ -30,9 +30,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm --filter @teamspace/web dev --port ${PORT}`,
+    // Проверяем production-сборку: сервер разработки компилирует страницы на ходу и даёт случайные задержки.
+    command: `pnpm --filter @teamspace/web build && pnpm --filter @teamspace/web start --port ${PORT}`,
     url: `${BASE_URL}/design`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 240_000,
   },
 });
