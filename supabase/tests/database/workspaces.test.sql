@@ -46,22 +46,22 @@ select ok(
 -- Создание пространства владельцем (A02).
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$ select public.create_workspace('Студия Север', 'studio-sever', 'Europe/Moscow', 'aaaaaaaa-0000-0000-0000-000000000001') $$,
+  $$ select public.create_workspace('Студия Север', 'pgtap-studio', 'Europe/Moscow', 'aaaaaaaa-0000-0000-0000-000000000001') $$,
   'владелец создаёт пространство'
 );
 
 select pg_temp.as_postgres();
 select is(
-  (select count(*)::int from public.workspaces where slug = 'studio-sever'), 1,
+  (select count(*)::int from public.workspaces where slug = 'pgtap-studio'), 1,
   'создано одно пространство'
 );
 select is(
-  (select role::text from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'studio-sever' and m.user_id = '11111111-1111-1111-1111-111111111111'),
+  (select role::text from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'pgtap-studio' and m.user_id = '11111111-1111-1111-1111-111111111111'),
   'owner',
   'создатель становится владельцем'
 );
 select is(
-  (select count(*)::int from public.channels c join public.workspaces w on w.id = c.workspace_id where w.slug = 'studio-sever' and c.kind = 'general'),
+  (select count(*)::int from public.channels c join public.workspaces w on w.id = c.workspace_id where w.slug = 'pgtap-studio' and c.kind = 'general'),
   1,
   'создан один общий канал'
 );
@@ -69,7 +69,7 @@ select is(
 -- Повтор с тем же ключом не создаёт дубль (A02).
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select is(
-  public.create_workspace('Студия Север', 'studio-sever', 'Europe/Moscow', 'aaaaaaaa-0000-0000-0000-000000000001') in (select id from public.workspaces where slug = 'studio-sever'),
+  public.create_workspace('Студия Север', 'pgtap-studio', 'Europe/Moscow', 'aaaaaaaa-0000-0000-0000-000000000001') in (select id from public.workspaces where slug = 'pgtap-studio'),
   true,
   'повтор с тем же ключом возвращает то же пространство'
 );
@@ -79,7 +79,7 @@ select throws_ok(
   'тот же ключом с другими параметрами отклоняется'
 );
 select throws_ok(
-  $$ select public.create_workspace('Другая студия', 'studio-sever', 'Europe/Moscow', 'bbbbbbbb-0000-0000-0000-000000000002') $$,
+  $$ select public.create_workspace('Другая студия', 'pgtap-studio', 'Europe/Moscow', 'bbbbbbbb-0000-0000-0000-000000000002') $$,
   null, 'CONFLICT',
   'занятый slug отклоняется'
 );
@@ -87,11 +87,11 @@ select throws_ok(
 -- Изоляция (A04): чужой пользователь не видит пространство и не может его менять.
 select pg_temp.as_user('44444444-4444-4444-4444-444444444444');
 select is(
-  (select count(*)::int from public.workspaces where slug = 'studio-sever'), 0,
+  (select count(*)::int from public.workspaces where slug = 'pgtap-studio'), 0,
   'чужой пользователь не видит чужое пространство'
 );
 select throws_ok(
-  $$ select public.update_workspace((select id from public.workspaces where slug = 'studio-sever' limit 0), 'x', 'Europe/Moscow') $$,
+  $$ select public.update_workspace((select id from public.workspaces where slug = 'pgtap-studio' limit 0), 'x', 'Europe/Moscow') $$,
   null, 'NOT_FOUND',
   'чужой пользователь получает NOT_FOUND при изменении'
 );
@@ -99,30 +99,30 @@ select throws_ok(
 -- Подготовка: владелец приглашает администратора, наблюдатель вступает по приглашению.
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$ select public.create_invite((select id from public.workspaces where slug = 'studio-sever'), 'member'::public.workspace_role, 7) $$,
+  $$ select public.create_invite((select id from public.workspaces where slug = 'pgtap-studio'), 'member'::public.workspace_role, 7) $$,
   'владелец создаёт приглашение'
 );
 
 -- Администратор и наблюдатель: назначаем роли через владельца.
 select pg_temp.as_postgres();
 insert into public.workspace_members (workspace_id, user_id, role)
-select id, '22222222-2222-2222-2222-222222222222', 'admin' from public.workspaces where slug = 'studio-sever';
+select id, '22222222-2222-2222-2222-222222222222', 'admin' from public.workspaces where slug = 'pgtap-studio';
 insert into public.workspace_members (workspace_id, user_id, role)
-select id, '33333333-3333-3333-3333-333333333333', 'viewer' from public.workspaces where slug = 'studio-sever';
+select id, '33333333-3333-3333-3333-333333333333', 'viewer' from public.workspaces where slug = 'pgtap-studio';
 
 -- Наблюдатель: не может писать (A05 для того, что доступно через функции).
 select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select is(
-  (select count(*)::int from public.workspaces where slug = 'studio-sever'), 1,
+  (select count(*)::int from public.workspaces where slug = 'pgtap-studio'), 1,
   'наблюдатель видит пространство'
 );
 select throws_ok(
-  $$ select public.create_invite((select id from public.workspaces where slug = 'studio-sever'), 'member'::public.workspace_role, 7) $$,
+  $$ select public.create_invite((select id from public.workspaces where slug = 'pgtap-studio'), 'member'::public.workspace_role, 7) $$,
   null, 'FORBIDDEN',
   'наблюдатель не создаёт приглашения'
 );
 select throws_ok(
-  $$ select public.change_member_role((select id from public.workspaces where slug = 'studio-sever'), '33333333-3333-3333-3333-333333333333', 'admin'::public.workspace_role) $$,
+  $$ select public.change_member_role((select id from public.workspaces where slug = 'pgtap-studio'), '33333333-3333-3333-3333-333333333333', 'admin'::public.workspace_role) $$,
   null, 'FORBIDDEN',
   'наблюдатель не меняет роли'
 );
@@ -135,34 +135,34 @@ select throws_ok(
 -- Администратор (A06): не может повысить себя и назначить администратора.
 select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 select throws_ok(
-  $$ select public.change_member_role((select id from public.workspaces where slug = 'studio-sever'), '22222222-2222-2222-2222-222222222222', 'owner'::public.workspace_role) $$,
+  $$ select public.change_member_role((select id from public.workspaces where slug = 'pgtap-studio'), '22222222-2222-2222-2222-222222222222', 'owner'::public.workspace_role) $$,
   null, 'FORBIDDEN',
   'администратор не может назначить себя владельцем'
 );
 select throws_ok(
-  $$ select public.change_member_role((select id from public.workspaces where slug = 'studio-sever'), '33333333-3333-3333-3333-333333333333', 'admin'::public.workspace_role) $$,
+  $$ select public.change_member_role((select id from public.workspaces where slug = 'pgtap-studio'), '33333333-3333-3333-3333-333333333333', 'admin'::public.workspace_role) $$,
   null, 'FORBIDDEN',
   'администратор не назначает администраторов'
 );
 select lives_ok(
-  $$ select public.change_member_role((select id from public.workspaces where slug = 'studio-sever'), '33333333-3333-3333-3333-333333333333', 'member'::public.workspace_role) $$,
+  $$ select public.change_member_role((select id from public.workspaces where slug = 'pgtap-studio'), '33333333-3333-3333-3333-333333333333', 'member'::public.workspace_role) $$,
   'администратор повышает наблюдателя до участника'
 );
 
 -- Владелец передаёт права (A06): ровно один владелец, прежний — администратор.
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$ select public.transfer_ownership((select id from public.workspaces where slug = 'studio-sever'), '22222222-2222-2222-2222-222222222222') $$,
+  $$ select public.transfer_ownership((select id from public.workspaces where slug = 'pgtap-studio'), '22222222-2222-2222-2222-222222222222') $$,
   'владелец передаёт владение'
 );
 select pg_temp.as_postgres();
 select is(
-  (select count(*)::int from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'studio-sever' and m.role = 'owner'),
+  (select count(*)::int from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'pgtap-studio' and m.role = 'owner'),
   1,
   'после передачи ровно один владелец'
 );
 select is(
-  (select role::text from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'studio-sever' and m.user_id = '11111111-1111-1111-1111-111111111111'),
+  (select role::text from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'pgtap-studio' and m.user_id = '11111111-1111-1111-1111-111111111111'),
   'admin',
   'прежний владелец стал администратором'
 );
@@ -171,7 +171,7 @@ select is(
 select pg_temp.as_postgres();
 do $$
 declare
-  v_ws uuid := (select id from public.workspaces where slug = 'studio-sever');
+  v_ws uuid := (select id from public.workspaces where slug = 'pgtap-studio');
   v_token text;
 begin
   -- Выдаём приглашение от имени администратора (нового владельца) напрямую через hash-путь, токен возвращаем.
@@ -207,7 +207,7 @@ select lives_ok(
 
 select pg_temp.as_postgres();
 select is(
-  (select count(*)::int from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'studio-sever' and m.user_id = '44444444-4444-4444-4444-444444444444'),
+  (select count(*)::int from public.workspace_members m join public.workspaces w on w.id = m.workspace_id where w.slug = 'pgtap-studio' and m.user_id = '44444444-4444-4444-4444-444444444444'),
   1,
   'принявший приглашение получил одно членство'
 );
