@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { crc32, deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import {
   callFunction,
@@ -7,6 +6,7 @@ import {
   createWorkspace,
   join,
   openAs,
+  png,
   rpc,
   select,
   sql,
@@ -79,25 +79,6 @@ async function openMenu(page: Page, text: string) {
   const row = message(page, text);
   await row.hover();
   await row.getByRole("button", { name: "Действия с сообщением" }).click();
-}
-
-/** Настоящий PNG: сервер проверяет контрольные суммы, браузер показывает картинку. */
-function png(): Buffer {
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
-    const head = Buffer.alloc(4);
-    head.writeUInt32BE(data.length);
-    const tail = Buffer.alloc(4);
-    tail.writeUInt32BE(crc32(body));
-    return Buffer.concat([head, body, tail]);
-  };
-  const header = Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 2, 0, 0, 0]);
-  return Buffer.concat([
-    Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.alloc(8 * 25, 120))),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
 }
 
 test("A12: повтор после оборванного ответа не создаёт второе сообщение", async ({

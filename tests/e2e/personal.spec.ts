@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { deflateSync } from "node:zlib";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   createAccount,
   createWorkspace,
   join,
   openAs,
+  png,
   rpc,
   select,
   sql,
@@ -391,36 +391,6 @@ test("присутствие: две вкладки дают один авата
   await mine.context().close();
   await other.context().close();
 });
-
-/** Настоящий PNG 64 × 64 одного цвета. */
-function png(): Buffer {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
-    let crc = 0xffffffff;
-    for (const byte of body) crc = (crcTable[(crc ^ byte) & 255]! ^ (crc >>> 8)) >>> 0;
-    const head = Buffer.alloc(4);
-    head.writeUInt32BE(data.length);
-    const tail = Buffer.alloc(4);
-    tail.writeUInt32BE((crc ^ 0xffffffff) >>> 0);
-    return Buffer.concat([head, body, tail]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(64, 0);
-  header.writeUInt32BE(64, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(64 * 3, 120)]);
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: 64 }, () => row)))),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
 
 test("аватар: загрузка, отказ по формату и удаление", async ({ page }) => {
   const { owner, base } = await setup();

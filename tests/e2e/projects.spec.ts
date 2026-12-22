@@ -175,6 +175,8 @@ test("A10: вторая вкладка видит конфликт, карточ
   const task = await addTask(owner, project, "Спорная карточка");
   await openAs(page, owner, `${base}/projects/WEB?view=board`);
   const second = await context.newPage();
+  // Вкладка без Realtime не знает о чужом переносе и отправляет старую ревизию.
+  await second.routeWebSocket(/realtime/, () => {});
   await second.goto(`${base}/projects/WEB?view=board`);
   const moveTo = async (tab: Page, status: string) => {
     await tab.getByRole("button", { name: `Переместить WEB-${task.number}` }).click();
