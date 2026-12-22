@@ -107,7 +107,7 @@ export default async function TaskPage({
         canWrite={canWrite}
       />
 
-      <div className="grid items-start gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
         <LinkedDocuments
           taskId={task.id}
           workspaceId={context.workspace.id}

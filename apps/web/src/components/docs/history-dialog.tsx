@@ -76,7 +76,7 @@ export function HistoryDialog({
       >
         <div className="flex flex-col gap-4">
           {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-          <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
             <ol
               aria-label="Версии"
               className="flex max-h-[24dvh] flex-col gap-1 overflow-y-auto md:max-h-[52dvh]"

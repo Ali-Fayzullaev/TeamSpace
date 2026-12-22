@@ -91,7 +91,7 @@ export function ConflictDialog({
       >
         <div className="flex flex-col gap-4">
           {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Side heading="Ваша версия" note="Не сохранена" title={local.title}>
               <DocumentPreview content={local.content} label="Ваша версия" />
             </Side>

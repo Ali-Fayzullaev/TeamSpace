@@ -118,7 +118,6 @@ export function DocumentView(props: Props) {
 
   const accept = useCallback(
     (server: ServerDocument) => {
-      setComparing(true);
       saver.reset(
         { title: server.title, content: server.content },
         server.revision,
@@ -229,6 +228,12 @@ export function DocumentView(props: Props) {
     heading?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
 
+  function resolveWithServer(server: ServerDocument) {
+    accept(server);
+    // Следующий конфликт снова откроет сравнение сам.
+    setComparing(true);
+  }
+
   const [copyKey, setCopyKey] = useState(() => crypto.randomUUID());
   async function saveCopy(server: ServerDocument): Promise<string | null> {
     const draft = saver.getDraft();
@@ -247,7 +252,7 @@ export function DocumentView(props: Props) {
     });
     if ("error" in result) return describeAppError(result.error);
     setCopyKey(crypto.randomUUID());
-    accept(server);
+    resolveWithServer(server);
     notify({ tone: "success", title: "Ваша копия сохранена отдельным документом" });
     router.push(`/w/${slug}/docs/${result.id}`);
     return null;
@@ -317,7 +322,7 @@ export function DocumentView(props: Props) {
   );
 
   return (
-    <div className="grid justify-center gap-10 xl:grid-cols-[minmax(0,760px)_220px]">
+    <div className="grid grid-cols-[minmax(0,760px)] justify-center gap-10 xl:grid-cols-[minmax(0,760px)_220px]">
       <article className="flex min-w-0 flex-col gap-4">
         <TitleField
           saver={saver}
@@ -457,7 +462,7 @@ export function DocumentView(props: Props) {
           nameOf={nameOf}
           formatTime={formatTime}
           onSaveCopy={saveCopy}
-          onAcceptServer={accept}
+          onAcceptServer={resolveWithServer}
           onClose={() => setComparing(false)}
         />
       ) : null}
