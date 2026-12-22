@@ -3,6 +3,7 @@ import { Columns3, FileText, List, ListTodo, MessageSquare, Plus, Settings2 } fr
 import Link from "next/link";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
 import { ColorDot } from "@/components/projects/color";
+import { FavoriteButton } from "@/components/projects/favorite-button";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { TaskBoard } from "@/components/tasks/board";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
@@ -105,7 +106,7 @@ export default async function ProjectPage({
     </nav>
   );
   const createButton = canWrite ? (
-    <CreateTaskDialog projectId={project.id} projectKey={project.key} members={members}>
+    <CreateTaskDialog slug={slug} projects={[project]} members={members}>
       <Button>
         <Plus className="size-4" aria-hidden="true" />
         Добавить задачу
@@ -132,6 +133,7 @@ export default async function ProjectPage({
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {archived ? null : <FavoriteButton projectId={project.id} />}
           {canManage && !archived ? (
             <ProjectDialog
               workspaceId={context.workspace.id}

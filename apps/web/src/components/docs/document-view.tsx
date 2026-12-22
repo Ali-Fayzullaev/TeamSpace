@@ -201,6 +201,13 @@ export function DocumentView(props: Props) {
     };
   }, [check, editable, saver]);
 
+  // Для списка «Недавние документы». Неудача на чтение не влияет.
+  useEffect(() => {
+    void (async () => {
+      await createSupabaseBrowserClient().rpc("visit_document", { p_document: doc.id });
+    })();
+  }, [doc.id]);
+
   // Переход внутри приложения ждёт ответа сервера. Перехват на фазе погружения — раньше Link.
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

@@ -65,7 +65,7 @@ export function TaskList({
                 ) : null}
               </span>
               <span className="empty:hidden lg:w-6 lg:empty:block">
-                {assignee ? <Avatar name={assignee} /> : null}
+                {assignee ? <Avatar name={assignee} userId={task.assignee_id} /> : null}
               </span>
             </div>
           </li>

@@ -2,12 +2,24 @@
 
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "./cn";
 
 export const Dialog = RadixDialog.Root;
 export const DialogTrigger = RadixDialog.Trigger;
 export const DialogClose = RadixDialog.Close;
+
+/** Окно с собственной кнопкой или под управлением родителя, например пункта меню. */
+export type DialogControl = {
+  children?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
+
+export function useDialogOpen({ open, onOpenChange }: DialogControl) {
+  const [own, setOwn] = useState(false);
+  return [open ?? own, onOpenChange ?? setOwn] as const;
+}
 
 export function DialogContent({
   title,

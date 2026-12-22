@@ -7,10 +7,17 @@ import {
   normalizeDbError,
 } from "@teamspace/contracts";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+  useDialogOpen,
+  type DialogControl,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -99,14 +106,16 @@ type CreateProps = {
 
 export function CreateDocumentDialog({
   children,
+  open: controlled,
+  onOpenChange,
   ...props
-}: CreateProps & { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+}: CreateProps & DialogControl) {
+  const [open, setOpen] = useDialogOpen({ open: controlled, onOpenChange });
   const [pending, setPending] = useState(false);
   const formId = useId();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {children ? <DialogTrigger asChild>{children}</DialogTrigger> : null}
       <DialogContent
         title="Новый документ"
         description="Документ увидят все участники пространства."

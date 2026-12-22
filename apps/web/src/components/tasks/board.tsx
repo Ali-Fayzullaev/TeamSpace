@@ -344,7 +344,10 @@ export function TaskBoard({
                           ) : null}
                           {task.assignee_id ? (
                             <span className="ml-auto">
-                              <Avatar name={memberNames.get(task.assignee_id) ?? "Участник"} />
+                              <Avatar
+                                name={memberNames.get(task.assignee_id) ?? "Участник"}
+                                userId={task.assignee_id}
+                              />
                             </span>
                           ) : null}
                         </div>

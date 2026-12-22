@@ -10,27 +10,45 @@ import {
   taskTitleSchema,
 } from "@teamspace/contracts";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+  useDialogOpen,
+  type DialogControl,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import type { ProjectOption } from "@/lib/docs/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import type { MemberOption } from "@/lib/tasks/types";
 
-type Props = { projectId: string; projectKey: string; members: MemberOption[] };
+type Props = {
+  slug: string;
+  /** Один проект на его странице или список для выбора из общего меню. */
+  projects: readonly ProjectOption[];
+  members: MemberOption[];
+};
 
-export function CreateTaskDialog({ children, ...props }: Props & { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function CreateTaskDialog({
+  children,
+  open: controlled,
+  onOpenChange,
+  ...props
+}: Props & DialogControl) {
+  const [open, setOpen] = useDialogOpen({ open: controlled, onOpenChange });
   const [pending, setPending] = useState(false);
   const formId = useId();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {children ? <DialogTrigger asChild>{children}</DialogTrigger> : null}
       <DialogContent
         title="Новая задача"
         footer={
@@ -56,8 +74,8 @@ export function CreateTaskDialog({ children, ...props }: Props & { children: Rea
 }
 
 function CreateTaskForm({
-  projectId,
-  projectKey,
+  slug,
+  projects,
   members,
   formId,
   onPending,
@@ -76,13 +94,14 @@ function CreateTaskForm({
     const title = taskTitleSchema.safeParse(data.get("title"));
     setError(null);
     setTitleError(title.success ? undefined : title.error.issues[0]?.message);
-    if (!title.success) return;
+    const project = projects.find((item) => item.id === data.get("project")) ?? projects[0];
+    if (!title.success || !project) return;
 
     onPending(true);
     const { data: created, error: rpcError } = await createSupabaseBrowserClient().rpc(
       "create_task",
       {
-        p_project: projectId,
+        p_project: project.id,
         p_title: title.data,
         p_description: String(data.get("description") ?? ""),
         p_status: String(data.get("status")),
@@ -97,14 +116,26 @@ function CreateTaskForm({
       setError(describeAppError(normalizeDbError(rpcError)));
       return;
     }
-    notify({ tone: "success", title: `Создана задача ${projectKey}-${created[0]?.task_number}` });
+    const task = created[0];
+    notify({ tone: "success", title: `Создана задача ${project.key}-${task?.task_number}` });
     onDone();
-    router.refresh();
+    // Из общего меню новой задачи на экране нет, поэтому открываем её карточку.
+    if (projects.length > 1 && task) router.push(`/w/${slug}/tasks/${task.task_id}`);
+    else router.refresh();
   }
 
   return (
     <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
+      {projects.length > 1 ? (
+        <Select name="project" label="Проект">
+          {projects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.key} · {project.name}
+            </option>
+          ))}
+        </Select>
+      ) : null}
       <Input name="title" label="Название" maxLength={160} error={titleError} required />
       <Textarea name="description" label="Описание" rows={3} maxLength={20000} />
       <div className="grid gap-5 sm:grid-cols-2">

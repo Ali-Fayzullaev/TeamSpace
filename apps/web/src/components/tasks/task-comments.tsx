@@ -85,7 +85,7 @@ export function TaskComments({ taskId, comments, members, userId, timezone, canW
         <ol className="flex flex-col gap-4">
           {comments.map((comment) => (
             <li key={comment.id} className="flex gap-3">
-              <PersonAvatar name={nameOf(comment.author_id)} />
+              <PersonAvatar name={nameOf(comment.author_id)} userId={comment.author_id} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-semibold">{nameOf(comment.author_id)}</span>
