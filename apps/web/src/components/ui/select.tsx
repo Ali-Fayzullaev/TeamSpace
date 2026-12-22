@@ -4,12 +4,14 @@ import { cn } from "./cn";
 
 export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
+  /** Подпись остаётся для программ чтения с экрана, но не видна. */
+  hideLabel?: boolean;
   error?: string;
 };
 
 /** Нативный список: на телефоне открывает системный выбор, с клавиатуры работает без доработок. */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, error, id, className, children, ...rest },
+  { label, hideLabel, error, id, className, children, ...rest },
   ref,
 ) {
   const generatedId = useId();
@@ -17,7 +19,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const messageId = `${selectId}-message`;
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={selectId} className="text-[13px] leading-[18px] font-medium">
+      <label
+        htmlFor={selectId}
+        className={hideLabel ? "sr-only" : "text-[13px] leading-[18px] font-medium"}
+      >
         {label}
       </label>
       <div className="relative">

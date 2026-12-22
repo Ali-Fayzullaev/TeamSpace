@@ -14,6 +14,7 @@ import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { fetchMembers, membersKey } from "@/lib/live/members";
@@ -246,11 +247,9 @@ export function MembersPanel({
                   </div>
                   {editable ? (
                     <>
-                      <label className="sr-only" htmlFor={`role-${member.user_id}`}>
-                        Роль {member.display_name}
-                      </label>
-                      <select
-                        id={`role-${member.user_id}`}
+                      <Select
+                        label={`Роль ${member.display_name}`}
+                        hideLabel
                         value={member.role}
                         disabled={archived || changeRole.isPending}
                         onChange={(event) =>
@@ -259,7 +258,7 @@ export function MembersPanel({
                             role: event.target.value as WorkspaceRole,
                           })
                         }
-                        className="border-border bg-surface h-9 rounded-[var(--radius-control)] border px-2.5 text-sm"
+                        className="w-40"
                       >
                         {ASSIGNABLE.filter(
                           (role) => role !== "owner" && (myRole === "owner" || role !== "admin"),
@@ -268,7 +267,7 @@ export function MembersPanel({
                             {WORKSPACE_ROLE_LABELS[role]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -312,25 +311,20 @@ export function MembersPanel({
               </p>
             </div>
             <div className="flex items-end gap-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="invite-role" className="text-[13px] font-medium">
-                  Роль
-                </label>
-                <select
-                  id="invite-role"
-                  value={inviteRole}
-                  onChange={(event) =>
-                    setInviteRole(event.target.value as (typeof INVITABLE_ROLES)[number])
-                  }
-                  className="border-border bg-surface h-10 rounded-[var(--radius-control)] border px-3 text-sm"
-                >
-                  {INVITABLE_ROLES.map((role) => (
-                    <option key={role} value={role}>
-                      {WORKSPACE_ROLE_LABELS[role]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                label="Роль"
+                value={inviteRole}
+                onChange={(event) =>
+                  setInviteRole(event.target.value as (typeof INVITABLE_ROLES)[number])
+                }
+                className="w-40"
+              >
+                {INVITABLE_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {WORKSPACE_ROLE_LABELS[role]}
+                  </option>
+                ))}
+              </Select>
               <Button
                 onClick={() => createInvite.mutate()}
                 loading={createInvite.isPending}
