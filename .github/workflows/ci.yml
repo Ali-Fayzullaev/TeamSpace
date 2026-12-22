@@ -120,11 +120,13 @@ jobs:
           key: playwright-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Установить браузер для Playwright
-        # Загрузка изредка зависает: обрываем и пробуем ещё раз.
-        timeout-minutes: 15
+        # Загрузка изредка зависает: обрываем и пробуем ещё раз. Системные пакеты ставим отдельно,
+        # потому что прерванный apt оставляет блокировку.
+        timeout-minutes: 20
         run: |
+          pnpm exec playwright install-deps ${{ matrix.browser }}
           for attempt in 1 2 3; do
-            timeout 270 pnpm exec playwright install --with-deps ${{ matrix.browser }} && exit 0
+            timeout 240 pnpm exec playwright install ${{ matrix.browser }} && exit 0
           done
           exit 1
 
