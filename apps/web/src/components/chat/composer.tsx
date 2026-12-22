@@ -125,7 +125,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
     for (const { item, file } of added) {
       if (item.error) continue;
       running.current.add(item.abort);
-      void uploadFile(channelId, file, item.abort.signal, (share) =>
+      void uploadFile({ kind: "channel", id: channelId }, file, item.abort.signal, (share) =>
         patch(item.key, { share }),
       ).then((result) => {
         running.current.delete(item.abort);

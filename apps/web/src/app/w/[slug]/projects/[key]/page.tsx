@@ -1,5 +1,5 @@
 import { todayInTimezone, type ProjectColor } from "@teamspace/contracts";
-import { Columns3, List, ListTodo, MessageSquare, Plus, Settings2 } from "lucide-react";
+import { Columns3, FileText, List, ListTodo, MessageSquare, Plus, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
 import { ColorDot } from "@/components/projects/color";
@@ -64,7 +64,7 @@ export default async function ProjectPage({
     return `/w/${slug}/projects/${project.key}?${query}`;
   };
   const tabs = (current: "board" | "list", className?: string) => (
-    <nav aria-label="Вид проекта" className={cn("flex gap-1", className)}>
+    <nav aria-label="Вид проекта" className={cn("flex gap-1 overflow-x-auto", className)}>
       {(
         [
           ["board", "Доска", Columns3],
@@ -86,6 +86,13 @@ export default async function ProjectPage({
           {label}
         </Link>
       ))}
+      <Link
+        href={`/w/${slug}/docs?project=${project.key}`}
+        className="text-muted hover:bg-surface-muted flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11"
+      >
+        <FileText className="size-4" aria-hidden="true" />
+        Документы
+      </Link>
       {channelId ? (
         <Link
           href={`/w/${slug}/chat/${channelId}`}

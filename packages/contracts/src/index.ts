@@ -67,6 +67,14 @@ const INPUT_DETAILS: Record<string, string> = {
   reason: "Укажите причину: от 3 до 500 символов.",
   uploads: "Файл больше недоступен. Прикрепите его ещё раз.",
   uploads_limit: "К сообщению можно приложить не больше 5 файлов.",
+  content: "В документе есть неподдерживаемое содержимое.",
+  content_size: "Документ слишком большой. Разделите его на несколько страниц.",
+  document_link: "Разрешены только ссылки http, https и mailto.",
+  document_image: "Изображение больше недоступно. Удалите его и вставьте заново.",
+  document_depth: "Вложенность страниц — не больше трёх уровней.",
+  document_cycle: "Страницу нельзя перенести внутрь неё самой.",
+  document_parent_archived: "Сначала восстановите родительскую страницу.",
+  task_files_limit: "К задаче можно приложить не больше 20 файлов.",
   file_name: "Переименуйте файл и попробуйте ещё раз.",
   timezone: "Укажите часовой пояс в формате «Europe/Moscow».",
   key: "Ключ: 2–8 заглавных латинских букв или цифр, начинается с буквы.",
@@ -85,6 +93,7 @@ const FILE_DETAILS: Record<string, string> = {
   file_type: "Можно прикрепить PNG, JPEG, WebP или PDF.",
   file_mismatch: "Содержимое файла не соответствует расширению.",
   file_damaged: "Файл повреждён.",
+  image_only: "В документ можно вставить только PNG, JPEG или WebP.",
 };
 
 /** Текст для пользователя по коду приложения. */
@@ -96,7 +105,7 @@ export function describeAppError(error: AppError): string {
       return "Сессия истекла. Войдите снова.";
     case "FORBIDDEN":
       return error.detail === "archived"
-        ? "Проект или пространство в архиве: доступно только чтение."
+        ? "Материал в архиве: доступно только чтение."
         : "У вас нет прав на это действие.";
     case "NOT_FOUND":
       return "Материал недоступен.";
@@ -119,6 +128,7 @@ export function describeAppError(error: AppError): string {
 
 export * from "./tasks";
 export * from "./chat";
+export * from "./documents";
 
 export {
   createWorkspaceSchema,

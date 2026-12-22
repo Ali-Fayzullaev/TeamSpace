@@ -171,3 +171,113 @@
     }
   }
 }
+
+/* Текст документа: полоса чтения из раздела 4 ТЗ, 17/28 px. */
+@layer components {
+  .document-text {
+    outline: none;
+    font-size: 17px;
+    line-height: 28px;
+    overflow-wrap: anywhere;
+  }
+  .document-text > * + * {
+    margin-top: 14px;
+  }
+  .document-text h1,
+  .document-text h2,
+  .document-text h3 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    scroll-margin-top: 140px;
+  }
+  .document-text h1 {
+    margin-top: 36px;
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .document-text h2 {
+    margin-top: 30px;
+    font-size: 22px;
+    line-height: 30px;
+  }
+  .document-text h3 {
+    margin-top: 24px;
+    font-size: 18px;
+    line-height: 26px;
+  }
+  .document-text > :first-child {
+    margin-top: 0;
+  }
+  .document-text ul,
+  .document-text ol {
+    padding-left: 26px;
+  }
+  .document-text ul {
+    list-style: disc;
+  }
+  .document-text ol {
+    list-style: decimal;
+  }
+  .document-text li + li,
+  .document-text li > * + * {
+    margin-top: 4px;
+  }
+  .document-text ul[data-type="taskList"] {
+    padding-left: 0;
+    list-style: none;
+  }
+  .document-text ul[data-type="taskList"] li {
+    display: flex;
+    gap: 10px;
+  }
+  .document-text ul[data-type="taskList"] li > div {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+  }
+  .document-text ul[data-type="taskList"] input {
+    width: 17px;
+    height: 17px;
+    margin-top: 6px;
+    accent-color: var(--ts-primary);
+  }
+  .document-text blockquote {
+    border-left: 3px solid var(--ts-border);
+    padding-left: 16px;
+    color: var(--ts-muted);
+  }
+  .document-text code {
+    border-radius: 4px;
+    background: var(--ts-surface-muted);
+    padding: 1px 5px;
+    font-size: 15px;
+  }
+  .document-text pre {
+    overflow-x: auto;
+    border-radius: 10px;
+    background: var(--ts-surface-muted);
+    padding: 14px 16px;
+    line-height: 24px;
+    overflow-wrap: normal;
+  }
+  .document-text pre code {
+    padding: 0;
+    font-size: 14px;
+  }
+  .document-text a {
+    color: var(--ts-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .document-text hr {
+    border-color: var(--ts-border);
+    margin-block: 24px;
+  }
+  .document-text p.is-editor-empty:first-child::before {
+    float: left;
+    height: 0;
+    color: var(--ts-muted);
+    content: attr(data-placeholder);
+    pointer-events: none;
+  }
+}

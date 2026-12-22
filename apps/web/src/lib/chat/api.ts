@@ -99,11 +99,14 @@ function toAppError(body: unknown): AppError {
     : { code: "TEMPORARY_FAILURE", detail: null };
 }
 
+/** Объект, которому принадлежит файл. */
+export type UploadTarget = { kind: "channel" | "task" | "document"; id: string };
+
 export type UploadResult = { file: AttachmentView } | { error: AppError } | { aborted: true };
 
 /** XMLHttpRequest, а не fetch: только он сообщает прогресс отправки. */
 export async function uploadFile(
-  channelId: string,
+  target: UploadTarget,
   file: File,
   signal: AbortSignal,
   onProgress: (share: number) => void,
@@ -113,7 +116,7 @@ export async function uploadFile(
   if (signal.aborted) return { aborted: true };
   return new Promise((resolve) => {
     const request = new XMLHttpRequest();
-    request.open("POST", functionUrl(`upload?channel=${channelId}`));
+    request.open("POST", functionUrl(`upload?${target.kind}=${target.id}`));
     for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
     request.setRequestHeader("content-type", "application/octet-stream");
     request.setRequestHeader("x-file-name", encodeURIComponent(file.name));

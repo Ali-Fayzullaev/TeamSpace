@@ -1,6 +1,6 @@
 /**
  * Обработчик вложений (раздел 8.2 ТЗ).
- *   POST /attachments/upload?channel=<id>  файл в теле, имя в x-file-name → { id, name, mime, size }
+ *   POST /attachments/upload?channel=<id> (или task=, document=)  файл в теле, имя в x-file-name → { id, name, mime, size }
  *   POST /attachments/sign { id, download } → { path, expiresAt }, ссылка живёт 60 секунд
  *   POST /attachments/cleanup              уборка, только с ключом обслуживания
  * Сессию проверяем сами через Auth: права всегда берутся из базы, а не из запроса.
@@ -86,10 +86,13 @@ async function readLimited(request: Request): Promise<Uint8Array> {
   return bytes;
 }
 
+type Reserved = { upload_id: string; storage_path: string };
+
 async function upload(request: Request, url: URL) {
   const user = await currentUser(request);
-  const channel = url.searchParams.get("channel") ?? "";
-  if (!UUID.test(channel)) throw new AppFailure("NOT_FOUND");
+  const target = ["channel", "task", "document"].find((kind) => url.searchParams.has(kind));
+  const targetId = target ? (url.searchParams.get(target) ?? "") : "";
+  if (!target || !UUID.test(targetId)) throw new AppFailure("NOT_FOUND");
   let name = "";
   try {
     name = cleanFileName(decodeURIComponent(request.headers.get("x-file-name") ?? ""));
@@ -102,13 +105,14 @@ async function upload(request: Request, url: URL) {
   const check = checkFile(name, bytes);
   if (!check.ok) throw new AppFailure(check.code, check.detail);
 
-  const [reserved] = await rpc<{ upload_id: string; storage_path: string }[]>("register_upload", {
-    p_user: user,
-    p_channel: channel,
-    p_name: name,
-    p_mime: check.mime,
-    p_byte_size: bytes.length,
-  });
+  const file = { p_user: user, p_name: name, p_mime: check.mime, p_byte_size: bytes.length };
+  const [reserved] = await (target === "channel"
+    ? rpc<Reserved[]>("register_upload", { ...file, p_channel: targetId })
+    : rpc<Reserved[]>("register_object_upload", {
+        ...file,
+        p_task: target === "task" ? targetId : null,
+        p_document: target === "document" ? targetId : null,
+      }));
   if (!reserved) throw new AppFailure("TEMPORARY_FAILURE");
 
   // Без x-upsert хранилище откажет в перезаписи.

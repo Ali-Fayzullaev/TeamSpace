@@ -27,12 +27,14 @@ export type Database = {
         Row: {
           byte_size: number;
           created_at: string;
+          document_id: string | null;
           id: string;
-          message_id: string;
+          message_id: string | null;
           mime: string;
           name: string;
           state: string;
           storage_path: string;
+          task_id: string | null;
           uploader_id: string | null;
           workspace_id: string;
         };
@@ -40,28 +42,39 @@ export type Database = {
         Insert: {
           byte_size: number;
           created_at?: string;
+          document_id?: string | null;
           id: string;
-          message_id: string;
+          message_id?: string | null;
           mime: string;
           name: string;
           state?: string;
           storage_path: string;
+          task_id?: string | null;
           uploader_id?: string | null;
           workspace_id: string;
         };
         Update: {
           byte_size?: number;
           created_at?: string;
+          document_id?: string | null;
           id?: string;
-          message_id?: string;
+          message_id?: string | null;
           mime?: string;
           name?: string;
           state?: string;
           storage_path?: string;
+          task_id?: string | null;
           uploader_id?: string | null;
           workspace_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "attachments_workspace_id_document_id_fkey";
+            columns: ["workspace_id", "document_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["workspace_id", "id"];
+          },
           {
             foreignKeyName: "attachments_workspace_id_fkey";
             columns: ["workspace_id"];
@@ -74,6 +87,13 @@ export type Database = {
             columns: ["workspace_id", "message_id"];
             isOneToOne: false;
             referencedRelation: "messages";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "attachments_workspace_id_task_id_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
             referencedColumns: ["workspace_id", "id"];
           },
         ];
@@ -206,6 +226,119 @@ export type Database = {
           },
           {
             foreignKeyName: "checklist_items_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      document_versions: {
+        Row: {
+          author_id: string | null;
+          content_json: NonNullable<Json>;
+          created_at: string;
+          document_id: string;
+          id: string;
+          revision: number;
+          title: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          content_json: NonNullable<Json>;
+          created_at?: string;
+          document_id: string;
+          id?: string;
+          revision: number;
+          title: string;
+          workspace_id: string;
+        };
+        Update: {
+          author_id?: string | null;
+          content_json?: NonNullable<Json>;
+          created_at?: string;
+          document_id?: string;
+          id?: string;
+          revision?: number;
+          title?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_versions_workspace_id_document_id_fkey";
+            columns: ["workspace_id", "document_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      documents: {
+        Row: {
+          archived_at: string | null;
+          content_json: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          parent_id: string | null;
+          plain_text: string;
+          project_id: string | null;
+          revision: number;
+          title: string;
+          updated_at: string;
+          updated_by: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          content_json: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          parent_id?: string | null;
+          plain_text?: string;
+          project_id?: string | null;
+          revision?: number;
+          title: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          content_json?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          parent_id?: string | null;
+          plain_text?: string;
+          project_id?: string | null;
+          revision?: number;
+          title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documents_parent_fkey";
+            columns: ["workspace_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "documents_project_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "documents_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -576,6 +709,46 @@ export type Database = {
           },
         ];
       };
+      task_documents: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          document_id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          document_id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string;
+          task_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_documents_workspace_id_document_id_fkey";
+            columns: ["workspace_id", "document_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "task_documents_workspace_id_task_id_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       task_events: {
         Row: {
           actor_id: string | null;
@@ -873,6 +1046,17 @@ export type Database = {
         Args: { p_command_key: string; p_name: string; p_workspace: string };
         Returns: string;
       };
+      create_document: {
+        Args: {
+          p_command_key: string;
+          p_content: Json;
+          p_parent: string;
+          p_project: string;
+          p_title: string;
+          p_workspace: string;
+        };
+        Returns: string;
+      };
       create_invite: {
         Args: {
           p_days?: number;
@@ -945,6 +1129,7 @@ export type Database = {
       finish_upload: { Args: { p_upload: string }; Returns: undefined };
       hide_message: { Args: { p_message: string; p_reason?: string }; Returns: undefined };
       leave_workspace: { Args: { p_workspace: string }; Returns: undefined };
+      link_task_document: { Args: { p_document: string; p_task: string }; Returns: undefined };
       list_channels: {
         Args: { p_workspace: string };
         Returns: {
@@ -978,6 +1163,10 @@ export type Database = {
         }[];
       };
       mark_channel_read: { Args: { p_channel: string; p_message: string }; Returns: undefined };
+      move_document: {
+        Args: { p_document: string; p_parent: string; p_project: string };
+        Returns: undefined;
+      };
       move_task: {
         Args: { p_before: string; p_expected_revision: number; p_status: string; p_task: string };
         Returns: {
@@ -995,6 +1184,20 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      register_object_upload: {
+        Args: {
+          p_byte_size: number;
+          p_document: string;
+          p_mime: string;
+          p_name: string;
+          p_task: string;
+          p_user: string;
+        };
+        Returns: {
+          storage_path: string;
+          upload_id: string;
+        }[];
+      };
       register_upload: {
         Args: {
           p_byte_size: number;
@@ -1009,7 +1212,25 @@ export type Database = {
         }[];
       };
       remove_member: { Args: { p_user: string; p_workspace: string }; Returns: undefined };
+      remove_task_attachment: { Args: { p_attachment: string }; Returns: undefined };
+      restore_document: {
+        Args: { p_document: string; p_expected_revision: number; p_version: string };
+        Returns: number;
+      };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
+      save_document: {
+        Args: {
+          p_content: Json;
+          p_document: string;
+          p_expected_revision: number;
+          p_explicit: boolean;
+          p_title: string;
+        };
+        Returns: {
+          revision: number;
+          saved_at: string;
+        }[];
+      };
       send_message: {
         Args: {
           p_body: string;
@@ -1025,6 +1246,10 @@ export type Database = {
         Returns: undefined;
       };
       set_checklist_item_done: { Args: { p_done: boolean; p_item: string }; Returns: undefined };
+      set_document_archived: {
+        Args: { p_archived: boolean; p_document: string };
+        Returns: undefined;
+      };
       set_project_archived: {
         Args: { p_archived: boolean; p_project: string };
         Returns: undefined;
@@ -1048,6 +1273,7 @@ export type Database = {
         Args: { p_new_owner: string; p_workspace: string };
         Returns: undefined;
       };
+      unlink_task_document: { Args: { p_document: string; p_task: string }; Returns: undefined };
       update_project: {
         Args: {
           p_color: string;
