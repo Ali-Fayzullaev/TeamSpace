@@ -1,19 +1,13 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Button, type ButtonProps } from "./button";
-
-const subscribe = () => () => {};
+import { useHydrated } from "./use-hydrated";
 
 /**
  * Кнопка отправки формы, которую обрабатывает JavaScript.
  * До гидратации отключена: иначе браузер отправит форму сам, и поля окажутся в адресной строке.
  */
 export function SubmitButton({ disabled, ...rest }: Omit<ButtonProps, "type">) {
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   return <Button type="submit" disabled={!hydrated || disabled} {...rest} />;
 }

@@ -11,10 +11,13 @@ export function MenuContent({
   children,
   align = "end",
   label,
+  onCloseAutoFocus,
 }: {
   children: ReactNode;
   align?: "start" | "center" | "end";
   label: string;
+  /** Нужен, если пункт меню сам переводит фокус: по умолчанию он вернётся на кнопку. */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
     <DropdownMenu.Portal>
@@ -23,6 +26,7 @@ export function MenuContent({
         align={align}
         sideOffset={6}
         collisionPadding={12}
+        onCloseAutoFocus={onCloseAutoFocus}
         className="border-border bg-surface shadow-menu animate-fade-in z-50 min-w-[200px] rounded-[var(--radius-card)] border p-1.5"
       >
         {children}

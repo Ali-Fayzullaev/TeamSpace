@@ -19,6 +19,7 @@ import {
   type ThemePreference,
 } from "@/components/theme/constants";
 import { useTheme } from "@/components/theme/theme-provider";
+import { clearDrafts } from "@/lib/chat/drafts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -229,6 +230,7 @@ function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHre
   async function signOut() {
     const supabase = createSupabaseBrowserClient();
     await supabase.auth.signOut();
+    clearDrafts();
     router.replace("/login");
     router.refresh();
   }
