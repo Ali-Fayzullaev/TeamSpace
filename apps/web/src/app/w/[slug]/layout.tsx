@@ -29,7 +29,7 @@ async function ResolvedWorkspace({ children, params }: { children: ReactNode; pa
   const context = await getWorkspaceContext(slug);
 
   if (!context) {
-    return <UnavailableState />;
+    return <UnavailableState standalone />;
   }
 
   const { workspace } = context;
