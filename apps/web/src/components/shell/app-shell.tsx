@@ -43,6 +43,7 @@ import { rememberWorkspace } from "@/lib/last-workspace";
 import { channelsKey, myTasksKey, notificationsKey, projectsKey } from "@/lib/live/members";
 import { countMyTasks, countUnread, fetchNavProjects, type NavProject } from "@/lib/live/nav";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { useToast } from "@/components/ui/toast";
 import { CreateMenu } from "./create-menu";
 import { HoverLink } from "./hover-link";
 import { WORKSPACE_NAV, type NavItem } from "./nav-items";
@@ -294,9 +295,17 @@ function WorkspaceSwitcher({ name, expanded = false }: { name: string; expanded?
 function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHref: string }) {
   const router = useRouter();
   const { userId } = useLive();
+  const { notify } = useToast();
   async function signOut() {
-    const supabase = createSupabaseBrowserClient();
-    await supabase.auth.signOut();
+    const { error } = await createSupabaseBrowserClient().auth.signOut();
+    if (error) {
+      notify({
+        tone: "error",
+        title: "Не удалось выйти",
+        description: "Проверьте связь и попробуйте ещё раз.",
+      });
+      return;
+    }
     clearDrafts();
     rememberWorkspace(null);
     router.replace("/login");

@@ -191,6 +191,10 @@ test("A25: сообщение без сети отправляется один 
   await page.getByRole("button", { name: "Отправить" }).click();
   await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible();
   await composer.fill("Черновик");
+  // Выход без сети не удаётся и черновик не стирает.
+  await page.getByRole("button", { name: "Меню профиля" }).click();
+  await page.getByRole("menuitem", { name: "Выйти из аккаунта" }).click();
+  await expect(page.getByText("Не удалось выйти")).toBeVisible();
   await say(member, channel, "Сообщение коллеги");
 
   await context.setOffline(false);
