@@ -27,6 +27,7 @@
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
     "check:recovery": "node scripts/check-recovery.mjs",
+    "test:visual:update": "playwright test visual --project=desktop --project=phone --update-snapshots=all",
     "setup:local": "node scripts/setup-local.mjs",
     "stop:local": "node scripts/stop-local.mjs",
     "start:local": "pnpm exec supabase start"

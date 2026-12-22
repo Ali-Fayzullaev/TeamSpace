@@ -15,6 +15,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   outputDir: "test-results",
+  snapshotPathTemplate: "tests/e2e/visual/{platform}/{projectName}/{arg}{ext}",
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
@@ -30,6 +31,14 @@ export default defineConfig({
     {
       name: "phone",
       use: { ...devices["Pixel 5"], viewport: { width: 390, height: 844 } },
+    },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } },
     },
   ],
   webServer: {
