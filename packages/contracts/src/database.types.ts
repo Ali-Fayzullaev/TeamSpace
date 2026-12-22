@@ -31,6 +31,7 @@ export type Database = {
           id: string;
           kind: string;
           name: string;
+          project_id: string | null;
           workspace_id: string;
         };
         ComputedFields: never;
@@ -41,6 +42,7 @@ export type Database = {
           id?: string;
           kind: string;
           name: string;
+          project_id?: string | null;
           workspace_id: string;
         };
         Update: {
@@ -50,11 +52,108 @@ export type Database = {
           id?: string;
           kind?: string;
           name?: string;
+          project_id?: string | null;
           workspace_id?: string;
         };
         Relationships: [
           {
+            foreignKeyName: "channels_project_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
             foreignKeyName: "channels_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      checklist_items: {
+        Row: {
+          created_at: string;
+          done: boolean;
+          id: string;
+          position: number;
+          task_id: string;
+          title: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          done?: boolean;
+          id?: string;
+          position: number;
+          task_id: string;
+          title: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          done?: boolean;
+          id?: string;
+          position?: number;
+          task_id?: string;
+          title?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "checklist_items_task_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "checklist_items_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      labels: {
+        Row: {
+          color: string;
+          created_at: string;
+          id: string;
+          name: string;
+          project_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          project_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          color?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          project_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "labels_project_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "labels_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -92,6 +191,246 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      projects: {
+        Row: {
+          archived_at: string | null;
+          color: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          key: string;
+          lead_id: string | null;
+          name: string;
+          next_task_number: number;
+          revision: number;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          color: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          key: string;
+          lead_id?: string | null;
+          name: string;
+          next_task_number?: number;
+          revision?: number;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          color?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          key?: string;
+          lead_id?: string | null;
+          name?: string;
+          next_task_number?: number;
+          revision?: number;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_lead_fkey";
+            columns: ["workspace_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+          {
+            foreignKeyName: "projects_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      task_events: {
+        Row: {
+          actor_id: string | null;
+          created_at: string;
+          event_type: string;
+          id: string;
+          next_value: Json | null;
+          previous_value: Json | null;
+          task_id: string;
+          task_revision: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string;
+          event_type: string;
+          id?: string;
+          next_value?: Json | null;
+          previous_value?: Json | null;
+          task_id: string;
+          task_revision: number;
+          workspace_id: string;
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string;
+          event_type?: string;
+          id?: string;
+          next_value?: Json | null;
+          previous_value?: Json | null;
+          task_id?: string;
+          task_revision?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_events_task_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "task_events_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      task_labels: {
+        Row: {
+          label_id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          label_id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          label_id?: string;
+          task_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_labels_label_fkey";
+            columns: ["workspace_id", "label_id"];
+            isOneToOne: false;
+            referencedRelation: "labels";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "task_labels_task_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "task_labels_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          assignee_id: string | null;
+          completed_at: string | null;
+          completed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          due_date: string | null;
+          id: string;
+          number: number;
+          position: number;
+          priority: Database["public"]["Enums"]["task_priority"];
+          project_id: string;
+          revision: number;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignee_id?: string | null;
+          completed_at?: string | null;
+          completed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          due_date?: string | null;
+          id?: string;
+          number: number;
+          position: number;
+          priority?: Database["public"]["Enums"]["task_priority"];
+          project_id: string;
+          revision?: number;
+          status?: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          assignee_id?: string | null;
+          completed_at?: string | null;
+          completed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          due_date?: string | null;
+          id?: string;
+          number?: number;
+          position?: number;
+          priority?: Database["public"]["Enums"]["task_priority"];
+          project_id?: string;
+          revision?: number;
+          status?: Database["public"]["Enums"]["task_status"];
+          title?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_fkey";
+            columns: ["workspace_id", "assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+          {
+            foreignKeyName: "tasks_project_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "tasks_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       workspace_members: {
         Row: {
@@ -159,10 +498,35 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      project_progress: {
+        Row: {
+          done_count: number;
+          project_id: string;
+          total_count: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "tasks_project_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "tasks_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string };
+      add_checklist_item: { Args: { p_task: string; p_title: string }; Returns: string };
       change_member_role: {
         Args: {
           p_role: Database["public"]["Enums"]["workspace_role"];
@@ -183,10 +547,43 @@ export type Database = {
           token: string;
         }[];
       };
+      create_label: {
+        Args: { p_color: string; p_name: string; p_project: string };
+        Returns: string;
+      };
+      create_project: {
+        Args: {
+          p_color: string;
+          p_command_key: string;
+          p_description: string;
+          p_key: string;
+          p_lead: string;
+          p_name: string;
+          p_workspace: string;
+        };
+        Returns: string;
+      };
+      create_task: {
+        Args: {
+          p_assignee: string;
+          p_command_key: string;
+          p_description: string;
+          p_due_date: string;
+          p_priority: string;
+          p_project: string;
+          p_status: string;
+          p_title: string;
+        };
+        Returns: {
+          task_id: string;
+          task_number: number;
+        }[];
+      };
       create_workspace: {
         Args: { p_command_key: string; p_name: string; p_slug: string; p_timezone: string };
         Returns: string;
       };
+      delete_checklist_item: { Args: { p_item: string }; Returns: undefined };
       leave_workspace: { Args: { p_workspace: string }; Returns: undefined };
       list_invites: {
         Args: { p_workspace: string };
@@ -208,6 +605,14 @@ export type Database = {
           user_id: string;
         }[];
       };
+      move_task: {
+        Args: { p_before: string; p_expected_revision: number; p_status: string; p_task: string };
+        Returns: {
+          new_position: number;
+          new_revision: number;
+          new_status: string;
+        }[];
+      };
       preview_invite: {
         Args: { p_token: string };
         Returns: {
@@ -219,6 +624,12 @@ export type Database = {
       };
       remove_member: { Args: { p_user: string; p_workspace: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
+      set_checklist_item_done: { Args: { p_done: boolean; p_item: string }; Returns: undefined };
+      set_project_archived: {
+        Args: { p_archived: boolean; p_project: string };
+        Returns: undefined;
+      };
+      set_task_labels: { Args: { p_labels: string[]; p_task: string }; Returns: undefined };
       set_workspace_archived: {
         Args: { p_archived: boolean; p_workspace: string };
         Returns: undefined;
@@ -227,12 +638,29 @@ export type Database = {
         Args: { p_new_owner: string; p_workspace: string };
         Returns: undefined;
       };
+      update_project: {
+        Args: {
+          p_color: string;
+          p_description: string;
+          p_expected_revision: number;
+          p_lead: string;
+          p_name: string;
+          p_project: string;
+        };
+        Returns: number;
+      };
+      update_task: {
+        Args: { p_expected_revision: number; p_patch: Json; p_task: string };
+        Returns: number;
+      };
       update_workspace: {
         Args: { p_name: string; p_timezone: string; p_workspace: string };
         Returns: undefined;
       };
     };
     Enums: {
+      task_priority: "low" | "normal" | "high" | "urgent";
+      task_status: "todo" | "in_progress" | "review" | "done";
       workspace_role: "owner" | "admin" | "member" | "viewer";
     };
     CompositeTypes: {
@@ -348,6 +776,8 @@ export const Constants = {
   },
   public: {
     Enums: {
+      task_priority: ["low", "normal", "high", "urgent"],
+      task_status: ["todo", "in_progress", "review", "done"],
       workspace_role: ["owner", "admin", "member", "viewer"],
     },
   },
