@@ -52,21 +52,44 @@ export function normalizeDbError(
   return { code: "TEMPORARY_FAILURE", detail: null };
 }
 
+const CONFLICT_DETAILS: Record<string, string> = {
+  slug_taken: "Адрес пространства уже занят. Выберите другой.",
+  key_taken: "Проект с таким ключом уже есть в пространстве.",
+  name_taken: "Метка с таким названием уже есть в проекте.",
+  revision: "Данные изменили в другой вкладке. Обновите страницу, чтобы увидеть актуальную версию.",
+  idempotency_payload: "Повтор команды с другими данными. Отправьте форму заново.",
+};
+
+const INPUT_DETAILS: Record<string, string> = {
+  timezone: "Укажите часовой пояс в формате «Europe/Moscow».",
+  key: "Ключ: 2–8 заглавных латинских букв или цифр, начинается с буквы.",
+  key_immutable: "Ключ проекта нельзя изменить после создания.",
+  lead: "Ответственный должен состоять в пространстве.",
+  assignee: "Исполнитель должен состоять в пространстве.",
+  labels_limit: "На задаче может быть не больше 10 меток.",
+  label: "Эта метка не принадлежит проекту задачи.",
+  limit: "В чек-листе может быть не больше 50 пунктов.",
+  title: "Проверьте название: от 1 до 160 символов.",
+};
+
 /** Текст для пользователя по коду приложения. */
 export function describeAppError(error: AppError): string {
   switch (error.code) {
     case "INVALID_INPUT":
-      return "Проверьте заполненные поля.";
+      return (error.detail && INPUT_DETAILS[error.detail]) || "Проверьте заполненные поля.";
     case "SESSION_EXPIRED":
       return "Сессия истекла. Войдите снова.";
     case "FORBIDDEN":
-      return "У вас нет прав на это действие.";
+      return error.detail === "archived"
+        ? "Проект или пространство в архиве: доступно только чтение."
+        : "У вас нет прав на это действие.";
     case "NOT_FOUND":
       return "Материал недоступен.";
     case "CONFLICT":
-      return error.detail === "slug_taken"
-        ? "Адрес пространства уже занят. Выберите другой."
-        : "Изменение конфликтует с текущими данными. Обновите страницу.";
+      return (
+        (error.detail && CONFLICT_DETAILS[error.detail]) ||
+        "Изменение конфликтует с текущими данными. Обновите страницу."
+      );
     case "RATE_LIMITED":
       return "Слишком много запросов. Попробуйте через минуту.";
     case "INVITE_INVALID":
@@ -75,6 +98,8 @@ export function describeAppError(error: AppError): string {
       return "Сервис временно недоступен. Попробуйте ещё раз.";
   }
 }
+
+export * from "./tasks";
 
 export {
   createWorkspaceSchema,
