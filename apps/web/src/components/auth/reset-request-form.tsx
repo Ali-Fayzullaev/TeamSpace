@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { emailSchema } from "@teamspace/contracts";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "./auth-shell";
@@ -31,6 +31,10 @@ export function ResetRequestForm() {
       setError("Письмо уже отправлено. Повторите запрос через минуту.");
       return;
     }
+    if (requestError) {
+      setError("Не удалось отправить письмо. Попробуйте позже.");
+      return;
+    }
     setDone(true);
   }
 
@@ -43,12 +47,12 @@ export function ResetRequestForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       <Input name="email" type="email" autoComplete="email" label="Email" required />
-      <Button type="submit" loading={pending} className="w-full">
+      <SubmitButton loading={pending} className="w-full">
         Отправить ссылку
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

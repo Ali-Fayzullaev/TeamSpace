@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { loginSchema } from "@teamspace/contracts";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "./auth-shell";
+import { ResendConfirmation } from "./resend-confirmation";
 
 type Errors = Partial<Record<"email" | "password", string>>;
 
@@ -14,9 +15,12 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(
-    linkError ? "Ссылка устарела или уже использована. Запросите новую." : null,
+    linkError
+      ? "Ссылка устарела, уже использована или открыта в другом браузере. Если вы подтверждали адрес, просто войдите."
+      : null,
   );
   const [pending, setPending] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,16 +41,20 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
 
     setErrors({});
     setFormError(null);
+    setUnconfirmed(null);
     setPending(true);
     const supabase = createSupabaseBrowserClient();
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) {
       setPending(false);
+      if (error.code === "email_not_confirmed") setUnconfirmed(parsed.data.email);
       // Одинаковый текст для неверного пароля и несуществующего адреса (не раскрываем регистрацию).
       setFormError(
         error.code === "email_not_confirmed"
           ? "Подтвердите адрес по письму, затем войдите."
-          : "Неверный email или пароль.",
+          : error.code === "invalid_credentials"
+            ? "Неверный email или пароль."
+            : "Не удалось войти. Попробуйте ещё раз через минуту.",
       );
       return;
     }
@@ -55,8 +63,11 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
+      {unconfirmed ? (
+        <ResendConfirmation key={unconfirmed} email={unconfirmed} next={next} justSent={false} />
+      ) : null}
       <Input
         name="email"
         type="email"
@@ -73,9 +84,9 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
         error={errors.password}
         required
       />
-      <Button type="submit" loading={pending} className="mt-1 w-full">
+      <SubmitButton loading={pending} className="mt-1 w-full">
         Войти
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

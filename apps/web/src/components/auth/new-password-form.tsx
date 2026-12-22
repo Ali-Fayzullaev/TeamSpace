@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { passwordSchema } from "@teamspace/contracts";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "./auth-shell";
@@ -48,7 +48,7 @@ export function NewPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       <Input
         name="password"
@@ -58,9 +58,9 @@ export function NewPasswordForm() {
         hint="Не короче 8 символов"
         required
       />
-      <Button type="submit" loading={pending} disabled={hasSession !== true} className="w-full">
+      <SubmitButton loading={pending} disabled={hasSession !== true} className="w-full">
         Сохранить пароль
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

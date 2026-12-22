@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { displayNameSchema, timezoneSchema } from "@teamspace/contracts";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "./auth-shell";
@@ -75,9 +75,9 @@ export function OnboardingForm({
         hint="Определён по браузеру. Сроки задач и напоминания считаются по нему."
         required
       />
-      <Button type="submit" loading={pending} className="w-full">
+      <SubmitButton loading={pending} className="w-full">
         Продолжить
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

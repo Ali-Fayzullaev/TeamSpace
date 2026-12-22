@@ -2,10 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Регистрация" };
 
-export default function RegisterPage() {
+// Страница читает параметры запроса: рендерится на каждый запрос.
+export const instant = false;
+
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const next = safeInternalPath((await searchParams).next);
   return (
     <AuthShell
       title="Создать аккаунт"
@@ -14,7 +23,7 @@ export default function RegisterPage() {
         <>
           Уже есть аккаунт?{" "}
           <Link
-            href="/login"
+            href={`/login?next=${encodeURIComponent(next)}`}
             className="text-primary font-medium underline-offset-4 hover:underline"
           >
             Войти
@@ -22,7 +31,7 @@ export default function RegisterPage() {
         </>
       }
     >
-      <RegisterForm />
+      <RegisterForm next={next} />
     </AuthShell>
   );
 }

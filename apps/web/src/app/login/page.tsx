@@ -15,6 +15,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const params = await searchParams;
+  const next = safeInternalPath(params.next);
   return (
     <AuthShell
       title="Вход"
@@ -23,7 +24,7 @@ export default async function LoginPage({
         <>
           Нет аккаунта?{" "}
           <Link
-            href="/register"
+            href={`/register?next=${encodeURIComponent(next)}`}
             className="text-primary font-medium underline-offset-4 hover:underline"
           >
             Зарегистрироваться
@@ -38,7 +39,7 @@ export default async function LoginPage({
         </>
       }
     >
-      <LoginForm next={safeInternalPath(params.next)} linkError={params.error === "link"} />
+      <LoginForm next={next} linkError={params.error === "link"} />
     </AuthShell>
   );
 }

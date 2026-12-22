@@ -21,7 +21,22 @@ export const displayNameSchema = z
   .min(1, "Введите имя")
   .max(80, "Имя — не длиннее 80 символов");
 
-export const timezoneSchema = z.string().min(1, "Выберите часовой пояс").max(64);
+function isTimezone(value: string) {
+  try {
+    new Intl.DateTimeFormat("ru-RU", { timeZone: value });
+    // Смещения вида «+03:00» Intl принимает, но зоной IANA они не являются.
+    return /^[A-Za-z]/.test(value);
+  } catch {
+    return false;
+  }
+}
+
+export const timezoneSchema = z
+  .string()
+  .trim()
+  .min(1, "Выберите часовой пояс")
+  .max(64, "Проверьте часовой пояс")
+  .refine(isTimezone, "Укажите зону в формате «Europe/Moscow»");
 
 export const workspaceNameSchema = z
   .string()

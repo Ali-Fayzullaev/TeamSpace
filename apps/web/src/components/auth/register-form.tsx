@@ -2,15 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import { registerSchema } from "@teamspace/contracts";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "./auth-shell";
+import { confirmationRedirect } from "./redirects";
+import { ResendConfirmation } from "./resend-confirmation";
 
 type Field = "displayName" | "email" | "password";
 type Errors = Partial<Record<Field, string>>;
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next: string }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -25,12 +27,12 @@ export function RegisterForm() {
       password: data.get("password"),
     });
     if (!parsed.success) {
-      const next: Errors = {};
+      const found: Errors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as Field | undefined;
-        if (key) next[key] ??= issue.message;
+        if (key) found[key] ??= issue.message;
       }
-      setErrors(next);
+      setErrors(found);
       return;
     }
 
@@ -43,7 +45,7 @@ export function RegisterForm() {
       password: parsed.data.password,
       options: {
         data: { display_name: parsed.data.displayName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+        emailRedirectTo: confirmationRedirect(next),
       },
     });
     setPending(false);
@@ -60,14 +62,18 @@ export function RegisterForm() {
 
   if (sentTo) {
     return (
-      <FormMessage tone="info">
-        Мы отправили письмо на {sentTo}. Откройте ссылку в нём, чтобы подтвердить адрес.
-      </FormMessage>
+      <>
+        <FormMessage tone="info">
+          Мы отправили письмо на {sentTo}. Откройте ссылку в нём в этом же браузере, чтобы
+          подтвердить адрес.
+        </FormMessage>
+        <ResendConfirmation email={sentTo} next={next} justSent />
+      </>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
       <Input
         name="displayName"
@@ -94,9 +100,9 @@ export function RegisterForm() {
         error={errors.password}
         required
       />
-      <Button type="submit" loading={pending} className="mt-1 w-full">
+      <SubmitButton loading={pending} className="mt-1 w-full">
         Создать аккаунт
-      </Button>
+      </SubmitButton>
     </form>
   );
 }
