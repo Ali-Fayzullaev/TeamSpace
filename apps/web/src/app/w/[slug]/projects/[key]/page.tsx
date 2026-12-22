@@ -1,5 +1,5 @@
 import { todayInTimezone, type ProjectColor } from "@teamspace/contracts";
-import { Columns3, List, ListTodo, Plus, Settings2 } from "lucide-react";
+import { Columns3, List, ListTodo, MessageSquare, Plus, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
 import { ColorDot } from "@/components/projects/color";
@@ -19,6 +19,7 @@ import {
   listMembers,
   listProjectTasks,
 } from "@/lib/data/projects";
+import { getProjectChannelId } from "@/lib/data/chat";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
 import { hasActiveFilters, parseTaskFilters, taskFilterSearch } from "@/lib/tasks/filters";
 
@@ -42,10 +43,11 @@ export default async function ProjectPage({
   const filters = parseTaskFilters(search);
   const view = search.view === "board" || search.view === "list" ? search.view : null;
   const today = todayInTimezone(context.workspace.timezone);
-  const [{ tasks, truncated }, members, labels] = await Promise.all([
+  const [{ tasks, truncated }, members, labels, channelId] = await Promise.all([
     listProjectTasks(project.id, filters, { userId: context.userId, today }),
     listMembers(context.workspace.id),
     listLabels(project.id),
+    getProjectChannelId(project.id),
   ]);
 
   const archived = project.archived_at !== null;
@@ -84,6 +86,15 @@ export default async function ProjectPage({
           {label}
         </Link>
       ))}
+      {channelId ? (
+        <Link
+          href={`/w/${slug}/chat/${channelId}`}
+          className="text-muted hover:bg-surface-muted flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11"
+        >
+          <MessageSquare className="size-4" aria-hidden="true" />
+          Чат
+        </Link>
+      ) : null}
     </nav>
   );
   const createButton = canWrite ? (
