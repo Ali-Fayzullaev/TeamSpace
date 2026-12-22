@@ -367,9 +367,10 @@ test("A27: опасная разметка и ссылки в документ �
        <a href="javascript:window.hacked=1">плохая</a> <a href="https://example.com/ok">хорошая</a></p>
        <script>window.hacked=1</script><iframe src="https://evil.example"></iframe>`,
     );
-    element.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
+    // Firefox не отдаёт данные искусственного ClipboardEvent, поэтому задаём их явно.
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: data });
+    element.dispatchEvent(paste);
   });
   await expect(text(page)).toContainText("хорошая");
   await expect.poll(async () => (await stored(owner, id)).plain_text).toContain("хорошая");

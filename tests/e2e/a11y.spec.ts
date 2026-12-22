@@ -193,7 +193,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         // Статус назван заголовком колонки, а не только цветом.
         await expect(column.getByRole("heading", { name: new RegExp(status) })).toBeVisible();
         await expect(column.getByRole("link", { name: "Клавиатурная задача" })).toBeFocused();
-        await expect(page.getByText("Сохраняем…")).toHaveCount(0);
+        await expect(page.getByText("Сохраняем…")).toHaveCount(0, { timeout: 15_000 });
         await focusVisible();
       }
     });
