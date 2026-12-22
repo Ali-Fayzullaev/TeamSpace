@@ -19,6 +19,7 @@ import {
   type ThemePreference,
 } from "@/components/theme/constants";
 import { useTheme } from "@/components/theme/theme-provider";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -32,6 +33,11 @@ import {
 } from "@/components/ui/menu";
 import { WORKSPACE_NAV, type NavItem } from "./nav-items";
 
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+}
+
 const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
   system: Monitor,
   light: Sun,
@@ -41,6 +47,7 @@ const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
 type ShellProps = {
   workspaceSlug: string;
   workspaceName: string;
+  userName: string;
   children: ReactNode;
 };
 
@@ -216,7 +223,14 @@ function CommandPalette({
   );
 }
 
-function ProfileMenu() {
+function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHref: string }) {
+  const router = useRouter();
+  async function signOut() {
+    const supabase = createSupabaseBrowserClient();
+    await supabase.auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  }
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -225,16 +239,18 @@ function ProfileMenu() {
           aria-label="Меню профиля"
           className="bg-surface-muted text-text hover:ring-border grid size-9 place-items-center rounded-full text-[13px] font-semibold hover:ring-2"
         >
-          АК
+          {initialsOf(userName)}
         </button>
       </MenuTrigger>
       <MenuContent label="Профиль" align="end">
         <div className="px-2.5 pt-2 pb-1">
-          <p className="text-sm font-medium">Аноним</p>
-          <p className="text-muted text-xs">Вход появится в этапе 2</p>
+          <p className="text-sm font-medium">{userName}</p>
         </div>
         <MenuSeparator />
+        <MenuItem onSelect={() => router.push(settingsHref)}>Настройки профиля</MenuItem>
         <ThemeMenu />
+        <MenuSeparator />
+        <MenuItem onSelect={() => void signOut()}>Выйти из аккаунта</MenuItem>
       </MenuContent>
     </Menu>
   );
@@ -290,7 +306,7 @@ function MobileNav({
   );
 }
 
-export function AppShell({ workspaceSlug, workspaceName, children }: ShellProps) {
+export function AppShell({ workspaceSlug, workspaceName, userName, children }: ShellProps) {
   const pathname = usePathname();
   const hrefFor = useHrefFor(workspaceSlug);
   const navList = (onNavigate?: () => void, expanded = false) => (
@@ -341,9 +357,9 @@ export function AppShell({ workspaceSlug, workspaceName, children }: ShellProps)
         <div className="mt-5 flex-1 overflow-y-auto">{navList()}</div>
         <div className="border-border flex items-center gap-2 border-t pt-3">
           <span className="bg-surface-muted grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold">
-            АК
+            {initialsOf(userName)}
           </span>
-          <span className="hidden min-w-0 flex-1 truncate text-sm xl:block">Аноним</span>
+          <span className="hidden min-w-0 flex-1 truncate text-sm xl:block">{userName}</span>
         </div>
       </aside>
 
@@ -370,7 +386,7 @@ export function AppShell({ workspaceSlug, workspaceName, children }: ShellProps)
           </div>
           <div className="flex min-w-0 flex-1 justify-end gap-2 md:flex-none">
             <CommandPalette slug={workspaceSlug} open={paletteOpen} onOpenChange={setPaletteOpen} />
-            <ProfileMenu />
+            <ProfileMenu userName={userName} settingsHref={`/w/${workspaceSlug}/settings`} />
           </div>
         </header>
 
