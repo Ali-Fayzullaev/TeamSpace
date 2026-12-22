@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E_WORKSPACE_NAME, E2E_WORKSPACE_SLUG } from "./global-setup";
 
 test.describe("Дизайн-система", () => {
   test("переключает тему и сохраняет выбор", async ({ page }) => {
@@ -24,19 +25,27 @@ test.describe("Дизайн-система", () => {
 
 test.describe("Оболочка пространства", () => {
   test("«Сегодня» показывает нулевое состояние без выдуманных данных", async ({ page }) => {
-    await page.goto("/w/studio-sever/today");
+    await page.goto("/w/e2e-studio/today");
     await expect(page.getByRole("heading", { level: 1, name: "Сегодня" })).toBeVisible();
     await expect(page.getByText("На сегодня задач нет")).toBeVisible();
+  });
+
+  test("участники показывают владельца пространства", async ({ page }) => {
+    await page.goto(`/w/${E2E_WORKSPACE_SLUG}/members`);
+    await expect(page.getByRole("heading", { level: 1, name: "Участники" })).toBeVisible();
+    const roster = page.getByRole("region", { name: "Состав" });
+    await expect(roster.getByText("Елена Тестова")).toBeVisible();
+    await expect(roster.getByText("Владелец").first()).toBeVisible();
   });
 
   test("неизвестное пространство показывает нейтральную страницу", async ({ page }) => {
     await page.goto("/w/chuzhoe-prostranstvo/today");
     await expect(page.getByRole("heading", { name: "Материал недоступен" })).toBeVisible();
-    await expect(page.getByText("Студия Север")).toHaveCount(0);
+    await expect(page.getByText(E2E_WORKSPACE_NAME)).toHaveCount(0);
   });
 
   test("палитра Ctrl/Cmd+K открывает раздел клавиатурой", async ({ page }) => {
-    await page.goto("/w/studio-sever/today");
+    await page.goto("/w/e2e-studio/today");
     const dialog = page.getByRole("dialog", { name: "Перейти к разделу" });
     // Обработчик подключается после гидратации, поэтому повторяем нажатие до открытия.
     await expect(async () => {
@@ -45,14 +54,14 @@ test.describe("Оболочка пространства", () => {
     }).toPass();
     await page.getByLabel("Название раздела").fill("Мои задачи");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/w\/studio-sever\/my-tasks$/);
+    await expect(page).toHaveURL(/\/w\/e2e-studio\/my-tasks$/);
   });
 });
 
 test.describe("Адаптивность", () => {
   test("на телефоне доступно нижнее меню и меню «Ещё»", async ({ page, isMobile }) => {
     test.skip(!isMobile, "Проверка только для телефона");
-    await page.goto("/w/studio-sever/today");
+    await page.goto("/w/e2e-studio/today");
     const nav = page.getByRole("navigation", { name: "Основная навигация" });
     await expect(nav).toBeVisible();
     await expect(nav.getByRole("link")).toHaveCount(4);
@@ -62,14 +71,14 @@ test.describe("Адаптивность", () => {
 
   test("на десктопе боковая панель видна, нижнего меню нет", async ({ page, isMobile }) => {
     test.skip(isMobile, "Проверка только для десктопа");
-    await page.goto("/w/studio-sever/today");
+    await page.goto("/w/e2e-studio/today");
     await expect(page.getByRole("complementary", { name: "Боковая панель" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Основная навигация" })).toBeHidden();
   });
 
   test("клавиатура доходит до раздела в боковой панели", async ({ page, isMobile }) => {
     test.skip(isMobile, "Проверка только для десктопа");
-    await page.goto("/w/studio-sever/today");
+    await page.goto("/w/e2e-studio/today");
     const sidebarLink = page
       .getByRole("complementary", { name: "Боковая панель" })
       .getByRole("link", { name: "Проекты" });
@@ -98,7 +107,7 @@ test("каждый пункт навигации открывается без �
     "settings",
   ];
   for (const segment of segments) {
-    const response = await page.goto(`/w/studio-sever/${segment}`);
+    const response = await page.goto(`/w/e2e-studio/${segment}`);
     expect(response?.status(), segment).toBeLessThan(400);
     await expect(page.locator("h1").first(), segment).toBeVisible();
   }

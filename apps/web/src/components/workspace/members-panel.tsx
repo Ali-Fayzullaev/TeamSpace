@@ -1,0 +1,395 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import {
+  INVITABLE_ROLES,
+  WORKSPACE_ROLE_LABELS,
+  describeAppError,
+  normalizeDbError,
+  type WorkspaceRole,
+} from "@teamspace/contracts";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+
+type Member = { user_id: string; display_name: string; role: WorkspaceRole; joined_at: string };
+type Invite = {
+  id: string;
+  role: WorkspaceRole;
+  expires_at: string;
+  revoked_at: string | null;
+  used_at: string | null;
+  created_at: string;
+};
+
+const ASSIGNABLE: WorkspaceRole[] = ["owner", "admin", "member", "viewer"];
+
+function fail(error: unknown): never {
+  throw normalizeDbError(error as { message?: string; details?: string | null; code?: string });
+}
+
+/** Состав пространства и приглашения. Все изменения проверяются в базе; здесь только отображение и подтверждение. */
+export function MembersPanel({
+  workspaceId,
+  myRole,
+  myUserId,
+  archived,
+}: {
+  workspaceId: string;
+  myRole: WorkspaceRole;
+  myUserId: string;
+  archived: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const { notify } = useToast();
+  const canManage = myRole === "owner" || myRole === "admin";
+  const [inviteRole, setInviteRole] = useState<(typeof INVITABLE_ROLES)[number]>("member");
+  const [freshLink, setFreshLink] = useState<{ url: string; expires: string } | null>(null);
+
+  const members = useQuery({
+    queryKey: ["members", workspaceId],
+    queryFn: async () => {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.rpc("list_members", { p_workspace: workspaceId });
+      if (error) fail(error);
+      return (data ?? []) as Member[];
+    },
+  });
+
+  const invites = useQuery({
+    queryKey: ["invites", workspaceId],
+    enabled: canManage,
+    queryFn: async () => {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.rpc("list_invites", { p_workspace: workspaceId });
+      if (error) fail(error);
+      return (data ?? []) as Invite[];
+    },
+  });
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["members", workspaceId] });
+    queryClient.invalidateQueries({ queryKey: ["invites", workspaceId] });
+  };
+
+  const createInvite = useMutation({
+    mutationFn: async () => {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.rpc("create_invite", {
+        p_workspace: workspaceId,
+        p_role: inviteRole,
+        p_days: 7,
+      });
+      if (error) fail(error);
+      return data?.[0];
+    },
+    onSuccess: (row) => {
+      if (row) {
+        setFreshLink({
+          url: `${window.location.origin}/invite/${row.token}`,
+          expires: row.expires_at,
+        });
+      }
+      refresh();
+    },
+    onError: (error) =>
+      notify({
+        tone: "error",
+        title: "Не удалось создать ссылку",
+        description: describeAppError(error as never),
+      }),
+  });
+
+  const revoke = useMutation({
+    mutationFn: async (inviteId: string) => {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.rpc("revoke_invite", { p_invite: inviteId });
+      if (error) fail(error);
+    },
+    onSuccess: () => {
+      notify({ tone: "success", title: "Ссылка отозвана" });
+      refresh();
+    },
+    onError: (error) =>
+      notify({
+        tone: "error",
+        title: "Не удалось отозвать",
+        description: describeAppError(error as never),
+      }),
+  });
+
+  const changeRole = useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: WorkspaceRole }) => {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.rpc("change_member_role", {
+        p_workspace: workspaceId,
+        p_user: userId,
+        p_role: role,
+      });
+      if (error) fail(error);
+    },
+    onSuccess: () => {
+      notify({ tone: "success", title: "Роль изменена" });
+      refresh();
+    },
+    onError: (error) =>
+      notify({
+        tone: "error",
+        title: "Роль не изменена",
+        description: describeAppError(error as never),
+      }),
+  });
+
+  const removeMember = useMutation({
+    mutationFn: async (userId: string) => {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.rpc("remove_member", {
+        p_workspace: workspaceId,
+        p_user: userId,
+      });
+      if (error) fail(error);
+    },
+    onSuccess: () => {
+      notify({ tone: "success", title: "Участник исключён" });
+      refresh();
+    },
+    onError: (error) =>
+      notify({
+        tone: "error",
+        title: "Не удалось исключить",
+        description: describeAppError(error as never),
+      }),
+  });
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-8">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Участники</h1>
+        <p className="text-muted text-sm">
+          Состав пространства и роли: они определяют, что человек может делать.
+        </p>
+      </header>
+
+      <section
+        aria-labelledby="members-list"
+        className="border-border bg-surface rounded-[var(--radius-card)] border"
+      >
+        <div className="border-border border-b px-5 py-3.5">
+          <h2 id="members-list" className="text-base font-semibold">
+            Состав
+          </h2>
+        </div>
+        {members.isPending ? (
+          <div className="flex flex-col gap-3 p-5">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : members.isError ? (
+          <div className="flex flex-col items-start gap-3 p-5">
+            <p className="text-danger text-sm">{describeAppError(members.error as never)}</p>
+            <Button variant="secondary" size="sm" onClick={() => members.refetch()}>
+              Повторить
+            </Button>
+          </div>
+        ) : (
+          <ul className="divide-border divide-y">
+            {members.data.map((member) => {
+              const isMe = member.user_id === myUserId;
+              const editable =
+                canManage &&
+                !isMe &&
+                member.role !== "owner" &&
+                (myRole === "owner" || member.role !== "admin");
+              return (
+                <li key={member.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <span className="bg-surface-muted grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold">
+                    {member.display_name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {member.display_name}
+                      {isMe ? <span className="text-muted"> · вы</span> : null}
+                    </p>
+                    <p className="text-muted text-xs">
+                      с {new Date(member.joined_at).toLocaleDateString("ru-RU")}
+                    </p>
+                  </div>
+                  {editable ? (
+                    <>
+                      <label className="sr-only" htmlFor={`role-${member.user_id}`}>
+                        Роль {member.display_name}
+                      </label>
+                      <select
+                        id={`role-${member.user_id}`}
+                        value={member.role}
+                        disabled={archived || changeRole.isPending}
+                        onChange={(event) =>
+                          changeRole.mutate({
+                            userId: member.user_id,
+                            role: event.target.value as WorkspaceRole,
+                          })
+                        }
+                        className="border-border bg-surface h-9 rounded-[var(--radius-control)] border px-2.5 text-sm"
+                      >
+                        {ASSIGNABLE.filter(
+                          (role) => role !== "owner" && (myRole === "owner" || role !== "admin"),
+                        ).map((role) => (
+                          <option key={role} value={role}>
+                            {WORKSPACE_ROLE_LABELS[role]}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (
+                            window.confirm(`Исключить «${member.display_name}» из пространства?`)
+                          ) {
+                            removeMember.mutate(member.user_id);
+                          }
+                        }}
+                      >
+                        Исключить
+                      </Button>
+                    </>
+                  ) : (
+                    <Badge tone={member.role === "owner" ? "primary" : "neutral"}>
+                      {WORKSPACE_ROLE_LABELS[member.role]}
+                    </Badge>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {canManage ? (
+        <section
+          aria-labelledby="invites"
+          className="border-border bg-surface flex flex-col gap-4 rounded-[var(--radius-card)] border p-5"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="invites" className="text-base font-semibold">
+                Приглашения по ссылке
+              </h2>
+              <p className="text-muted mt-1 text-sm">
+                {archived
+                  ? "Пространство в архиве: новые приглашения недоступны."
+                  : "Ссылка действует 7 дней и принимается одним человеком."}
+              </p>
+            </div>
+            <div className="flex items-end gap-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="invite-role" className="text-[13px] font-medium">
+                  Роль
+                </label>
+                <select
+                  id="invite-role"
+                  value={inviteRole}
+                  onChange={(event) =>
+                    setInviteRole(event.target.value as (typeof INVITABLE_ROLES)[number])
+                  }
+                  className="border-border bg-surface h-10 rounded-[var(--radius-control)] border px-3 text-sm"
+                >
+                  {INVITABLE_ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {WORKSPACE_ROLE_LABELS[role]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button
+                onClick={() => createInvite.mutate()}
+                loading={createInvite.isPending}
+                disabled={archived}
+              >
+                Создать ссылку
+              </Button>
+            </div>
+          </div>
+
+          {freshLink ? (
+            <div className="bg-primary-soft flex flex-col gap-2 rounded-[var(--radius-control)] p-4">
+              <p className="text-primary text-sm font-medium">
+                Ссылка показывается один раз. Скопируйте её сейчас.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="bg-surface min-w-0 flex-1 overflow-x-auto rounded-md px-3 py-2 text-xs whitespace-nowrap">
+                  {freshLink.url}
+                </code>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(freshLink.url);
+                      notify({ tone: "success", title: "Ссылка скопирована" });
+                    } catch {
+                      notify({
+                        tone: "error",
+                        title: "Не удалось скопировать",
+                        description: "Выделите ссылку и скопируйте вручную.",
+                      });
+                    }
+                  }}
+                >
+                  Копировать
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {invites.data && invites.data.length > 0 ? (
+            <ul className="divide-border divide-y">
+              {invites.data.map((invite) => {
+                const active =
+                  !invite.revoked_at && !invite.used_at && new Date(invite.expires_at) > new Date();
+                return (
+                  <li
+                    key={invite.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div className="text-sm">
+                      <span className="font-medium">{WORKSPACE_ROLE_LABELS[invite.role]}</span>
+                      <span className="text-muted">
+                        {" "}
+                        · создана {new Date(invite.created_at).toLocaleDateString("ru-RU")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge tone={active ? "success" : "neutral"}>
+                        {invite.used_at
+                          ? "Использована"
+                          : invite.revoked_at
+                            ? "Отозвана"
+                            : active
+                              ? "Действует"
+                              : "Истекла"}
+                      </Badge>
+                      {active ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => revoke.mutate(invite.id)}
+                          loading={revoke.isPending}
+                        >
+                          Отозвать
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+    </div>
+  );
+}

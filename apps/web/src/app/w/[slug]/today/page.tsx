@@ -1,4 +1,6 @@
 import { CalendarDays, CheckCircle2 } from "lucide-react";
+import { UnavailableState } from "@/components/ui/unavailable-state";
+import { getWorkspaceContext } from "@/lib/data/workspace-context";
 
 export const metadata = { title: "Сегодня" };
 
@@ -6,13 +8,25 @@ export const metadata = { title: "Сегодня" };
 export const instant = false;
 
 /** Раздел «Сегодня». Пока без данных: показываем реальные нулевые состояния (раздел 3.3 ТЗ). */
-export default function TodayPage() {
+export default async function TodayPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const context = await getWorkspaceContext(slug);
+  if (!context) return <UnavailableState />;
+
+  // «Сегодня» считается по времени пространства, как и сроки задач.
+  const today = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: context.workspace.timezone,
+  }).format(new Date());
+
   return (
     <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
       <header className="flex flex-col gap-1">
         <p className="text-muted flex items-center gap-1.5 text-sm">
           <CalendarDays className="size-4" aria-hidden="true" />
-          Понедельник, 22 декабря
+          <span className="inline-block first-letter:uppercase">{today}</span>
         </p>
         <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Сегодня</h1>
       </header>

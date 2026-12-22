@@ -1,12 +1,13 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/shell/app-shell";
+import { QueryProvider } from "@/components/providers/query-provider";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { findDemoWorkspace } from "@/lib/demo-workspaces";
+import { getWorkspaceContext } from "@/lib/data/workspace-context";
 
 type Params = Promise<{ slug: string }>;
 
-/** Оболочка пространства. Параметры маршрута читаются внутри Suspense, чтобы каркас предрисовывался. */
+/** Оболочка пространства. Данные читаются под сессией; чужое пространство не раскрывается. */
 export default function WorkspaceLayout({
   children,
   params,
@@ -23,16 +24,22 @@ export default function WorkspaceLayout({
 
 async function ResolvedWorkspace({ children, params }: { children: ReactNode; params: Params }) {
   const { slug } = await params;
-  const workspace = findDemoWorkspace(slug);
+  const context = await getWorkspaceContext(slug);
 
-  if (!workspace) {
+  if (!context) {
     return <UnavailableState />;
   }
 
   return (
-    <AppShell workspaceSlug={workspace.slug} workspaceName={workspace.name}>
-      {children}
-    </AppShell>
+    <QueryProvider>
+      <AppShell
+        workspaceSlug={context.workspace.slug}
+        workspaceName={context.workspace.name}
+        userName={context.userName}
+      >
+        {children}
+      </AppShell>
+    </QueryProvider>
   );
 }
 
