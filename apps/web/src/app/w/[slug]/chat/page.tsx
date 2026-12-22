@@ -1,13 +1,10 @@
-import { PlannedSection } from "@/components/ui/planned-section";
+import { ChatIndex } from "@/components/chat/channel-list";
 
 export const metadata = { title: "Чаты" };
 
-export default function Page() {
-  return (
-    <PlannedSection
-      title="Чаты"
-      stage="4. Общение"
-      description="Каналы, ответы в ветках, реакции, упоминания и вложения."
-    />
-  );
+// Страница зависит от адреса и сессии: отключаем проверку мгновенной навигации.
+export const instant = false;
+
+export default function ChatPage() {
+  return <ChatIndex />;
 }

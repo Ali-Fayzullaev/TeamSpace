@@ -89,6 +89,24 @@ if (!env.includes("NEXT_PUBLIC_SUPABASE_URL=")) {
   fail("В apps/web/.env.local нет NEXT_PUBLIC_SUPABASE_URL. Исправьте файл вручную.");
 }
 
+step("Настраиваем ежечасную уборку вложений");
+// База обращается к обработчику изнутри сети Docker, ключ хранится в Vault.
+const maintenance = await fetch(`${values.API_URL}/rest/v1/rpc/configure_maintenance`, {
+  method: "POST",
+  headers: {
+    apikey: values.SERVICE_ROLE_KEY,
+    authorization: `Bearer ${values.SERVICE_ROLE_KEY}`,
+    "content-type": "application/json",
+  },
+  body: JSON.stringify({
+    p_url: "http://api.supabase.internal:8000/functions/v1/attachments/cleanup",
+    p_key: values.SERVICE_ROLE_KEY,
+  }),
+});
+if (!maintenance.ok) {
+  fail("Уборка не настроена. Примените миграции («pnpm exec supabase db reset») и повторите.");
+}
+
 console.log(`
 Готово.
   Приложение:  pnpm dev            → http://localhost:3000

@@ -1,10 +1,13 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { ColorDot } from "@/components/projects/color";
+import { TaskComments } from "@/components/tasks/task-comments";
 import { TaskEditor } from "@/components/tasks/task-editor";
 import { Badge } from "@/components/ui/badge";
 import { UnavailableState } from "@/components/ui/unavailable-state";
+import { decodeMentions, suggestTaskTitle } from "@/lib/chat/format";
+import { getTaskSource, listTaskComments } from "@/lib/data/chat";
 import { getTaskDetail, listLabels, listMembers } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
 import { describeTaskEvent, formatTimestamp } from "@/lib/tasks/format";
@@ -27,9 +30,11 @@ export default async function TaskPage({
   if (!context || !detail) return <UnavailableState />;
 
   const { task, project, events, completed } = detail;
-  const [members, labels] = await Promise.all([
+  const [members, labels, source, comments] = await Promise.all([
     listMembers(context.workspace.id),
     listLabels(project.id),
+    getTaskSource(task.id),
+    listTaskComments(task.id),
   ]);
   const names = new Map(members.map((member) => [member.user_id, member.display_name]));
   const nameOf = (userId: string | null) =>
@@ -65,12 +70,43 @@ export default async function TaskPage({
         </div>
       </header>
 
+      {source ? (
+        <Link
+          href={`/w/${slug}/chat/${source.channel_id}?message=${source.id}`}
+          aria-label="Открыть исходное сообщение"
+          className="border-border bg-surface hover:border-primary/50 flex items-center gap-3 rounded-[var(--radius-card)] border px-5 py-3"
+        >
+          <MessageSquare className="text-muted size-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="text-muted block truncate text-xs leading-[18px]">
+              Из канала «{source.channelName}» · {nameOf(source.author_id)}
+            </span>
+            {source.deleted_at ? (
+              <span className="text-muted block text-sm italic">Сообщение удалено</span>
+            ) : (
+              <span className="block truncate text-sm">
+                {suggestTaskTitle(decodeMentions(source.body, nameOf)) || "Вложение"}
+              </span>
+            )}
+          </span>
+        </Link>
+      ) : null}
+
       <TaskEditor
         key={task.id}
         task={task}
         projectId={project.id}
         members={members}
         labels={labels}
+        canWrite={!archived && context.role !== "viewer"}
+      />
+
+      <TaskComments
+        taskId={task.id}
+        comments={comments}
+        members={members}
+        userId={context.userId}
+        timezone={context.userTimezone}
         canWrite={!archived && context.role !== "viewer"}
       />
 

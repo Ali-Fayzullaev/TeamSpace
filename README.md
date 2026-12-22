@@ -4,16 +4,16 @@
 ведёт проекты в одном пространстве: превращает сообщение в задачу, ссылается на документ
 и видит итог прямо в исходном обсуждении.
 
-> **Статус:** этап 3 из 8 — проекты и задачи. Подробности и статусы критериев приёмки — в
+> **Статус:** этап 4 из 8 — чаты и вложения. Подробности и статусы критериев приёмки — в
 > [PROGRESS.md](PROGRESS.md). Техническое задание — в [TeamSpace-TZ.md](TeamSpace-TZ.md).
 
 ## Скриншоты
 
-| Светлая тема                                                                | Тёмная тема                                                               |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| ![Раздел «Сегодня», светлая тема](docs/screenshots/shell-light-desktop.png) | ![Раздел «Сегодня», тёмная тема](docs/screenshots/shell-dark-desktop.png) |
-| ![Доска проекта](docs/screenshots/stage-3-board-light.png)                  | ![Карточка задачи, тёмная тема](docs/screenshots/stage-3-task-dark.png)   |
-| ![Палитра разделов по Ctrl/Cmd+K](docs/screenshots/command-palette.png)     | ![Телефон, тёмная тема](docs/screenshots/shell-mobile-dark.png)           |
+| Светлая тема                                                                | Тёмная тема                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ![Раздел «Сегодня», светлая тема](docs/screenshots/shell-light-desktop.png) | ![Раздел «Сегодня», тёмная тема](docs/screenshots/shell-dark-desktop.png)      |
+| ![Доска проекта](docs/screenshots/stage-3-board-light.png)                  | ![Карточка задачи, тёмная тема](docs/screenshots/stage-3-task-dark.png)        |
+| ![Канал и ветка](docs/screenshots/stage-4-chat-light.png)                   | ![Чат на телефоне, тёмная тема](docs/screenshots/stage-4-chat-mobile-dark.png) |
 
 Витрина дизайн-системы: [`/design`](http://localhost:3000/design) (после запуска).
 
@@ -73,7 +73,7 @@ apps/web/              Next.js-приложение
   src/components/      интерфейс: ui, theme, shell, brand
   src/lib/             служебные модули
 packages/              общие контракты: схемы ввода, коды ошибок, типы БД
-supabase/              конфигурация, миграции и тесты pgTAP
+supabase/              конфигурация, миграции, Edge Functions и тесты pgTAP
 tests/e2e/             сценарии Playwright
 scripts/               установка и управление локальным окружением
 docs/                  скриншоты и документация

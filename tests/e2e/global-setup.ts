@@ -74,8 +74,22 @@ export async function call(
   return { status: response.status, body: text ? JSON.parse(text) : null };
 }
 
+/** Первая запись после запуска контейнера Storage занимает до 5 секунд, следующие — десятки миллисекунд. */
+async function warmUpStorage(env: Status) {
+  const url = `${env.API_URL}/storage/v1/object/attachments/warm-up/${randomUUID()}`;
+  const headers = { apikey: env.SECRET_KEY, authorization: `Bearer ${env.SECRET_KEY}` };
+  const stored = await call(url, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/pdf" },
+    body: "%PDF-1.7 %%EOF",
+  });
+  if (stored.status >= 400) throw new Error(`Storage не отвечает: ${stored.status}`);
+  await fetch(url, { method: "DELETE", headers });
+}
+
 export default async function globalSetup() {
   const env = readStatus();
+  await warmUpStorage(env);
 
   // Пользователь подтверждён сразу; повторный запуск не падает, если он уже есть.
   await call(`${env.API_URL}/auth/v1/admin/users`, {

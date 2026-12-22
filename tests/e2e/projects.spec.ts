@@ -1,19 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, createInvite, createWorkspace, rpc, select, type Account } from "./api";
-import { E2E_PASSWORD } from "./global-setup";
+import {
+  createAccount,
+  createInvite,
+  createWorkspace,
+  openAs,
+  rpc,
+  select,
+  type Account,
+} from "./api";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const code = (result: { body: unknown }) => (result.body as { message?: string }).message;
-
-async function openAs(page: Page, account: Account, path: string) {
-  await page.goto(`/login?next=${encodeURIComponent(path)}`);
-  await page.getByLabel("Email").fill(account.email);
-  await page.getByLabel("Пароль").fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Войти" }).click();
-  await expect(page).toHaveURL((url) => `${url.pathname}${url.search}` === path);
-}
 
 async function addTask(account: Account, project: string, title: string) {
   const result = await rpc(account, "create_task", {

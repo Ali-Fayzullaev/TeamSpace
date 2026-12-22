@@ -23,6 +23,101 @@ export type Database = {
   };
   public: {
     Tables: {
+      attachments: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          id: string;
+          message_id: string;
+          mime: string;
+          name: string;
+          state: string;
+          storage_path: string;
+          uploader_id: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          id: string;
+          message_id: string;
+          mime: string;
+          name: string;
+          state?: string;
+          storage_path: string;
+          uploader_id?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          id?: string;
+          message_id?: string;
+          mime?: string;
+          name?: string;
+          state?: string;
+          storage_path?: string;
+          uploader_id?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attachments_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attachments_workspace_id_message_id_fkey";
+            columns: ["workspace_id", "message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      channel_reads: {
+        Row: {
+          channel_id: string;
+          last_read_at: string;
+          last_read_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id: string;
+          last_read_at: string;
+          last_read_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          channel_id?: string;
+          last_read_at?: string;
+          last_read_id?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channel_reads_workspace_id_channel_id_fkey";
+            columns: ["workspace_id", "channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "channel_reads_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
       channels: {
         Row: {
           archived_at: string | null;
@@ -161,6 +256,150 @@ export type Database = {
           },
         ];
       };
+      message_mentions: {
+        Row: {
+          message_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          message_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          message_id?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_mentions_workspace_id_message_id_fkey";
+            columns: ["workspace_id", "message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "message_mentions_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
+      message_tasks: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          message_id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          message_id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          message_id?: string;
+          task_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_tasks_workspace_id_message_id_fkey";
+            columns: ["workspace_id", "message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "message_tasks_workspace_id_task_id_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      messages: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          channel_id: string;
+          client_id: string;
+          created_at: string;
+          deleted_at: string | null;
+          edited_at: string | null;
+          id: string;
+          last_reply_at: string | null;
+          moderated: boolean;
+          parent_id: string | null;
+          reply_count: number;
+          reply_to_user_id: string | null;
+          revision: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          body?: string;
+          channel_id: string;
+          client_id: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          edited_at?: string | null;
+          id?: string;
+          last_reply_at?: string | null;
+          moderated?: boolean;
+          parent_id?: string | null;
+          reply_count?: number;
+          reply_to_user_id?: string | null;
+          revision?: number;
+          workspace_id: string;
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          channel_id?: string;
+          client_id?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          edited_at?: string | null;
+          id?: string;
+          last_reply_at?: string | null;
+          moderated?: boolean;
+          parent_id?: string | null;
+          reply_count?: number;
+          reply_to_user_id?: string | null;
+          revision?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "messages_channel_fkey";
+            columns: ["workspace_id", "channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "messages_parent_fkey";
+            columns: ["channel_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["channel_id", "id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_path: string | null;
@@ -253,6 +492,87 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "workspaces";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      reactions: {
+        Row: {
+          active: boolean;
+          emoji: string;
+          message_id: string;
+          updated_at: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          emoji: string;
+          message_id: string;
+          updated_at?: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          active?: boolean;
+          emoji?: string;
+          message_id?: string;
+          updated_at?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reactions_workspace_id_message_id_fkey";
+            columns: ["workspace_id", "message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      task_comments: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          client_id: string;
+          created_at: string;
+          deleted_at: string | null;
+          edited_at: string | null;
+          id: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          body: string;
+          client_id: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          edited_at?: string | null;
+          id?: string;
+          task_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          client_id?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          edited_at?: string | null;
+          id?: string;
+          task_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_workspace_id_task_id_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
           },
         ];
       };
@@ -527,6 +847,18 @@ export type Database = {
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string };
       add_checklist_item: { Args: { p_task: string; p_title: string }; Returns: string };
+      add_task_comment: {
+        Args: { p_body: string; p_client_id: string; p_task: string };
+        Returns: string;
+      };
+      attachment_access: {
+        Args: { p_attachment: string; p_user: string };
+        Returns: {
+          mime: string;
+          name: string;
+          storage_path: string;
+        }[];
+      };
       change_member_role: {
         Args: {
           p_role: Database["public"]["Enums"]["workspace_role"];
@@ -534,6 +866,12 @@ export type Database = {
           p_workspace: string;
         };
         Returns: undefined;
+      };
+      configure_maintenance: { Args: { p_key: string; p_url: string }; Returns: undefined };
+      confirm_storage_garbage: { Args: { p_paths: string[] }; Returns: undefined };
+      create_channel: {
+        Args: { p_command_key: string; p_name: string; p_workspace: string };
+        Returns: string;
       };
       create_invite: {
         Args: {
@@ -579,12 +917,46 @@ export type Database = {
           task_number: number;
         }[];
       };
+      create_task_from_message: {
+        Args: {
+          p_assignee: string;
+          p_command_key: string;
+          p_due_date: string;
+          p_message: string;
+          p_project: string;
+          p_title: string;
+        };
+        Returns: {
+          already_existed: boolean;
+          task_id: string;
+          task_number: number;
+        }[];
+      };
       create_workspace: {
         Args: { p_command_key: string; p_name: string; p_slug: string; p_timezone: string };
         Returns: string;
       };
       delete_checklist_item: { Args: { p_item: string }; Returns: undefined };
+      delete_task_comment: { Args: { p_comment: string }; Returns: undefined };
+      edit_message: {
+        Args: { p_body: string; p_expected_revision: number; p_message: string };
+        Returns: number;
+      };
+      finish_upload: { Args: { p_upload: string }; Returns: undefined };
+      hide_message: { Args: { p_message: string; p_reason?: string }; Returns: undefined };
       leave_workspace: { Args: { p_workspace: string }; Returns: undefined };
+      list_channels: {
+        Args: { p_workspace: string };
+        Returns: {
+          archived: boolean;
+          id: string;
+          kind: string;
+          last_read_at: string;
+          name: string;
+          project_key: string;
+          unread: number;
+        }[];
+      };
       list_invites: {
         Args: { p_workspace: string };
         Returns: {
@@ -605,6 +977,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      mark_channel_read: { Args: { p_channel: string; p_message: string }; Returns: undefined };
       move_task: {
         Args: { p_before: string; p_expected_revision: number; p_status: string; p_task: string };
         Returns: {
@@ -622,17 +995,54 @@ export type Database = {
           workspace_name: string;
         }[];
       };
+      register_upload: {
+        Args: {
+          p_byte_size: number;
+          p_channel: string;
+          p_mime: string;
+          p_name: string;
+          p_user: string;
+        };
+        Returns: {
+          storage_path: string;
+          upload_id: string;
+        }[];
+      };
       remove_member: { Args: { p_user: string; p_workspace: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
+      send_message: {
+        Args: {
+          p_body: string;
+          p_channel: string;
+          p_client_id: string;
+          p_parent: string;
+          p_uploads?: string[];
+        };
+        Returns: string;
+      };
+      set_channel_archived: {
+        Args: { p_archived: boolean; p_channel: string };
+        Returns: undefined;
+      };
       set_checklist_item_done: { Args: { p_done: boolean; p_item: string }; Returns: undefined };
       set_project_archived: {
         Args: { p_archived: boolean; p_project: string };
+        Returns: undefined;
+      };
+      set_reaction: {
+        Args: { p_active: boolean; p_emoji: string; p_message: string };
         Returns: undefined;
       };
       set_task_labels: { Args: { p_labels: string[]; p_task: string }; Returns: undefined };
       set_workspace_archived: {
         Args: { p_archived: boolean; p_workspace: string };
         Returns: undefined;
+      };
+      take_storage_garbage: {
+        Args: { p_limit?: number };
+        Returns: {
+          storage_path: string;
+        }[];
       };
       transfer_ownership: {
         Args: { p_new_owner: string; p_workspace: string };
