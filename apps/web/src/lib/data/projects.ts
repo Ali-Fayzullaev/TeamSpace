@@ -7,7 +7,9 @@ import {
 } from "@teamspace/contracts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { TaskFilters } from "@/lib/tasks/filters";
-import type { LabelOption, MemberOption, TaskDetailView, TaskRow } from "@/lib/tasks/types";
+import type { MemberView } from "@/lib/live/members";
+import type { MyTask } from "@/lib/personal/tasks";
+import type { LabelOption, TaskDetailView, TaskRow } from "@/lib/tasks/types";
 
 export type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
 
@@ -25,15 +27,11 @@ export type ProjectSummary = {
 };
 
 /** Участники с именами. Профили других людей читаются только через эту функцию. */
-export async function listMembers(workspaceId: string): Promise<MemberOption[]> {
+export async function listMembers(workspaceId: string): Promise<MemberView[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("list_members", { p_workspace: workspaceId });
   if (error) throw error;
-  return (data ?? []).map((member) => ({
-    user_id: member.user_id,
-    display_name: member.display_name,
-    role: member.role as WorkspaceRole,
-  }));
+  return data.map((member) => ({ ...member, role: member.role as WorkspaceRole }));
 }
 
 /** Проекты пространства с прогрессом: готовые задачи / все неархивные (раздел 5.2 ТЗ). */
@@ -199,20 +197,46 @@ export async function getTaskDetail(workspaceId: string, taskId: string) {
   };
 }
 
-/** Незавершённые задачи пользователя со сроком сегодня или раньше, только из активных проектов. */
-export async function listMyDueTasks(workspaceId: string, userId: string, today: string) {
+/** Задачи пользователя из активных проектов: все незавершённые и последние 50 завершённых. */
+export async function listMyTasks(workspaceId: string, userId: string): Promise<MyTask[]> {
+  const supabase = await createSupabaseServerClient();
+  const mine = () =>
+    supabase
+      .from("tasks")
+      .select(
+        "id, number, title, status, priority, due_date, revision, projects!inner(key, name, color, archived_at)",
+      )
+      .eq("workspace_id", workspaceId)
+      .eq("assignee_id", userId)
+      .is("projects.archived_at", null);
+  const [open, done] = await Promise.all([
+    mine()
+      .neq("status", "done")
+      .order("due_date", { nullsFirst: false })
+      .order("priority", { ascending: false })
+      .order("number")
+      .limit(TASK_PAGE_LIMIT),
+    mine().eq("status", "done").order("completed_at", { ascending: false }).limit(50),
+  ]);
+  if (open.error) throw open.error;
+  if (done.error) throw done.error;
+  return [...open.data, ...done.data].map(({ projects, ...task }) => ({
+    ...task,
+    project: { key: projects.key, name: projects.name, color: projects.color as ProjectColor },
+  }));
+}
+
+/** Все проекты пространства для фильтров, включая архивные. */
+export async function listProjectOptions(workspaceId: string) {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
-    .from("tasks")
-    .select("id, number, title, status, due_date, projects!inner(key, archived_at)")
+    .from("projects")
+    .select("id, key, name, archived_at")
     .eq("workspace_id", workspaceId)
-    .eq("assignee_id", userId)
-    .neq("status", "done")
-    .lte("due_date", today)
-    .is("projects.archived_at", null)
-    .order("due_date")
-    .order("number")
-    .limit(TASK_PAGE_LIMIT);
+    .order("name");
   if (error) throw error;
-  return data.map(({ projects, ...task }) => ({ ...task, projectKey: projects.key }));
+  return data.map(({ archived_at, ...project }) => ({
+    ...project,
+    archived: archived_at !== null,
+  }));
 }

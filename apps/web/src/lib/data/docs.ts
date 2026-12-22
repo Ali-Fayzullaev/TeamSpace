@@ -76,3 +76,21 @@ export async function listTaskFiles(taskId: string) {
   if (error) throw error;
   return data;
 }
+
+/** Документы, которые человек открывал последними. */
+export async function listRecentDocuments(workspaceId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("document_visits")
+    .select("visited_at, documents!inner(id, title, archived_at)")
+    .eq("workspace_id", workspaceId)
+    .is("documents.archived_at", null)
+    .order("visited_at", { ascending: false })
+    .limit(5);
+  if (error) throw error;
+  return data.map(({ visited_at, documents }) => ({
+    id: documents.id,
+    title: documents.title,
+    visitedAt: visited_at,
+  }));
+}
