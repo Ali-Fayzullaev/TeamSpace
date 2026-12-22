@@ -23,6 +23,8 @@ export const APP_ERROR_CODES = [
   "CONFLICT",
   "RATE_LIMITED",
   "INVITE_INVALID",
+  "TOO_LARGE",
+  "UNSUPPORTED_TYPE",
   "TEMPORARY_FAILURE",
 ] as const;
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number];
@@ -61,6 +63,11 @@ const CONFLICT_DETAILS: Record<string, string> = {
 };
 
 const INPUT_DETAILS: Record<string, string> = {
+  body: "Сообщение: от 1 до 8000 символов.",
+  reason: "Укажите причину: от 3 до 500 символов.",
+  uploads: "Файл больше недоступен. Прикрепите его ещё раз.",
+  uploads_limit: "К сообщению можно приложить не больше 5 файлов.",
+  file_name: "Переименуйте файл и попробуйте ещё раз.",
   timezone: "Укажите часовой пояс в формате «Europe/Moscow».",
   key: "Ключ: 2–8 заглавных латинских букв или цифр, начинается с буквы.",
   key_immutable: "Ключ проекта нельзя изменить после создания.",
@@ -70,6 +77,14 @@ const INPUT_DETAILS: Record<string, string> = {
   label: "Эта метка не принадлежит проекту задачи.",
   limit: "В чек-листе может быть не больше 50 пунктов.",
   title: "Проверьте название: от 1 до 160 символов.",
+};
+
+const FILE_DETAILS: Record<string, string> = {
+  file_size: "Файл больше 10 МБ.",
+  file_pixels: "Изображение больше 16 мегапикселей.",
+  file_type: "Можно прикрепить PNG, JPEG, WebP или PDF.",
+  file_mismatch: "Содержимое файла не соответствует расширению.",
+  file_damaged: "Файл повреждён.",
 };
 
 /** Текст для пользователя по коду приложения. */
@@ -94,12 +109,16 @@ export function describeAppError(error: AppError): string {
       return "Слишком много запросов. Попробуйте через минуту.";
     case "INVITE_INVALID":
       return "Ссылка недействительна: она отозвана, истекла или уже использована.";
+    case "TOO_LARGE":
+    case "UNSUPPORTED_TYPE":
+      return (error.detail && FILE_DETAILS[error.detail]) || "Этот файл нельзя прикрепить.";
     case "TEMPORARY_FAILURE":
       return "Сервис временно недоступен. Попробуйте ещё раз.";
   }
 }
 
 export * from "./tasks";
+export * from "./chat";
 
 export {
   createWorkspaceSchema,
