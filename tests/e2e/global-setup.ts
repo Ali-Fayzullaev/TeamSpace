@@ -42,7 +42,7 @@ function sessionCookies(session: unknown, projectRef: string) {
 
 type Status = { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
 
-function readStatus(): Status {
+export function readStatus(): Status {
   const raw = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], {
     encoding: "utf8",
     shell: true,
@@ -60,7 +60,7 @@ function readStatus(): Status {
   return { API_URL, PUBLISHABLE_KEY, SECRET_KEY };
 }
 
-async function call(
+export async function call(
   url: string,
   init: RequestInit & { json?: unknown },
 ): Promise<{ status: number; body: unknown }> {
@@ -98,7 +98,7 @@ export default async function globalSetup() {
   const accessToken = sessionBody.access_token;
   if (!accessToken) throw new Error("Не удалось войти тестовым пользователем");
 
-  // Сессия передаётся тестам через cookie: вход через форму нестабилен при параллельном запуске.
+  // Сессия передаётся тестам через cookie, чтобы не входить в каждом. Форму входа проверяет auth.spec.ts.
   const projectRef = new URL(env.API_URL).hostname.split(".")[0] ?? "127";
   mkdirSync(dirname(E2E_STORAGE_STATE), { recursive: true });
   writeFileSync(
