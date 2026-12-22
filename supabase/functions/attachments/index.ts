@@ -2,10 +2,11 @@
  * Обработчик вложений (раздел 8.2 ТЗ).
  *   POST /attachments/upload?channel=<id> (или task=, document=)  файл в теле, имя в x-file-name → { id, name, mime, size }
  *   POST /attachments/sign { id, download } → { path, expiresAt }, ссылка живёт 60 секунд
+ *   POST /attachments/avatar[?remove=1]     изображение в теле → { path }, свой аватар до 2 МиБ
  *   POST /attachments/cleanup              уборка, только с ключом обслуживания
  * Сессию проверяем сами через Auth: права всегда берутся из базы, а не из запроса.
  */
-import { MAX_FILE_BYTES, checkFile, cleanFileName } from "../_shared/files.ts";
+import { MAX_AVATAR_BYTES, MAX_FILE_BYTES, checkFile, cleanFileName } from "../_shared/files.ts";
 
 const API = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -66,15 +67,19 @@ async function currentUser(request: Request): Promise<string> {
 }
 
 /** Читает тело, но не больше предела: заголовку с длиной не доверяем. */
-async function readLimited(request: Request): Promise<Uint8Array> {
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_FILE_BYTES) {
-    throw new AppFailure("TOO_LARGE", "file_size");
+async function readLimited(
+  request: Request,
+  limit = MAX_FILE_BYTES,
+  detail = "file_size",
+): Promise<Uint8Array> {
+  if (Number(request.headers.get("content-length") ?? 0) > limit) {
+    throw new AppFailure("TOO_LARGE", detail);
   }
   const chunks: Uint8Array[] = [];
   let total = 0;
   for await (const chunk of request.body ?? []) {
     total += chunk.length;
-    if (total > MAX_FILE_BYTES) throw new AppFailure("TOO_LARGE", "file_size");
+    if (total > limit) throw new AppFailure("TOO_LARGE", detail);
     chunks.push(chunk);
   }
   const bytes = new Uint8Array(total);
@@ -115,16 +120,42 @@ async function upload(request: Request, url: URL) {
       }));
   if (!reserved) throw new AppFailure("TEMPORARY_FAILURE");
 
+  await putObject(BUCKET, reserved.storage_path, check.mime, bytes);
+  await rpc("finish_upload", { p_upload: reserved.upload_id });
+  return { id: reserved.upload_id, name, mime: check.mime, size: bytes.length };
+}
+
+async function putObject(bucket: string, path: string, mime: string, bytes: Uint8Array) {
   // Без x-upsert хранилище откажет в перезаписи.
-  const stored = await fetch(`${API}/storage/v1/object/${BUCKET}/${reserved.storage_path}`, {
+  const stored = await fetch(`${API}/storage/v1/object/${bucket}/${path}`, {
     method: "POST",
-    headers: { ...service, "content-type": check.mime },
+    headers: { ...service, "content-type": mime },
     body: bytes,
   });
   await stored.body?.cancel();
   if (!stored.ok) throw new AppFailure("TEMPORARY_FAILURE");
-  await rpc("finish_upload", { p_upload: reserved.upload_id });
-  return { id: reserved.upload_id, name, mime: check.mime, size: bytes.length };
+}
+
+async function avatar(request: Request, url: URL) {
+  const user = await currentUser(request);
+  if (url.searchParams.has("remove")) {
+    await rpc("set_avatar", { p_user: user, p_path: null });
+    return { path: null };
+  }
+  const bytes = await readLimited(request, MAX_AVATAR_BYTES, "avatar_size");
+  let name = "";
+  try {
+    name = cleanFileName(decodeURIComponent(request.headers.get("x-file-name") ?? ""));
+  } catch {
+    // Повреждённое имя обрабатываем как пустое: проверка формата его отклонит.
+  }
+  const check = checkFile(name, bytes);
+  if (!check.ok) throw new AppFailure(check.code, check.detail);
+  if (check.mime === "application/pdf") throw new AppFailure("UNSUPPORTED_TYPE", "image_only");
+  const path = `${user}/${crypto.randomUUID()}`;
+  await putObject("avatars", path, check.mime, bytes);
+  await rpc("set_avatar", { p_user: user, p_path: path });
+  return { path };
 }
 
 async function sign(request: Request) {
@@ -165,19 +196,22 @@ async function cleanup(request: Request) {
   if (!sameSecret(request.headers.get("x-maintenance-key") ?? "", SERVICE_KEY)) {
     throw new AppFailure("NOT_FOUND");
   }
-  const rows = await rpc<{ storage_path: string }[]>("take_storage_garbage", { p_limit: 100 });
-  const paths = rows.map((row) => row.storage_path);
-  if (paths.length === 0) return { removed: 0 };
-  const response = await fetch(`${API}/storage/v1/object/${BUCKET}`, {
-    method: "DELETE",
-    headers: { ...service, "content-type": "application/json" },
-    body: JSON.stringify({ prefixes: paths }),
+  const rows = await rpc<{ storage_path: string; bucket: string }[]>("take_storage_garbage", {
+    p_limit: 100,
   });
-  await response.body?.cancel();
-  // При сбое строки остаются в очереди, следующий запуск повторит удаление.
-  if (!response.ok) throw new AppFailure("TEMPORARY_FAILURE");
-  await rpc("confirm_storage_garbage", { p_paths: paths });
-  return { removed: paths.length };
+  for (const bucket of new Set(rows.map((row) => row.bucket))) {
+    const paths = rows.filter((row) => row.bucket === bucket).map((row) => row.storage_path);
+    const response = await fetch(`${API}/storage/v1/object/${bucket}`, {
+      method: "DELETE",
+      headers: { ...service, "content-type": "application/json" },
+      body: JSON.stringify({ prefixes: paths }),
+    });
+    await response.body?.cancel();
+    // При сбое строки остаются в очереди, следующий запуск повторит удаление.
+    if (!response.ok) throw new AppFailure("TEMPORARY_FAILURE");
+    await rpc("confirm_storage_garbage", { p_paths: paths });
+  }
+  return { removed: rows.length };
 }
 
 Deno.serve(async (request) => {
@@ -209,9 +243,11 @@ Deno.serve(async (request) => {
         ? await upload(request, url)
         : action === "sign"
           ? await sign(request)
-          : action === "cleanup"
-            ? await cleanup(request)
-            : null;
+          : action === "avatar"
+            ? await avatar(request, url)
+            : action === "cleanup"
+              ? await cleanup(request)
+              : null;
     if (!result) throw new AppFailure("NOT_FOUND");
     return new Response(JSON.stringify(result), { headers });
   } catch (error) {
