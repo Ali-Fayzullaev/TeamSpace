@@ -34,12 +34,10 @@ function fail(error: unknown): never {
 /** Состав пространства и приглашения. Все изменения проверяются в базе; здесь только отображение и подтверждение. */
 export function MembersPanel({
   workspaceId,
-  slug,
   myRole,
   myUserId,
 }: {
   workspaceId: string;
-  slug: string;
   myRole: WorkspaceRole;
   myUserId: string;
 }) {
@@ -169,7 +167,7 @@ export function MembersPanel({
       <header className="flex flex-col gap-1">
         <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Участники</h1>
         <p className="text-muted text-sm">
-          Состав пространства «{slug}». Роли определяют, что человек может делать.
+          Состав пространства и роли: они определяют, что человек может делать.
         </p>
       </header>
 

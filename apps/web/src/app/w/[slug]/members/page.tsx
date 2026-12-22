@@ -16,15 +16,8 @@ export default async function MembersPage({ params }: { params: Params }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Участники</h1>
-        <p className="text-muted text-sm">
-          Состав пространства «{context.workspace.name}» и приглашения.
-        </p>
-      </header>
       <MembersPanel
         workspaceId={context.workspace.id}
-        slug={context.workspace.slug}
         myRole={context.role}
         myUserId={context.userId}
       />
