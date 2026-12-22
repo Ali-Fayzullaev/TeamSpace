@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/menu";
 import { fetchChannels } from "@/lib/chat/api";
 import { clearDrafts } from "@/lib/chat/drafts";
+import { rememberWorkspace } from "@/lib/last-workspace";
 import { channelsKey, myTasksKey, notificationsKey, projectsKey } from "@/lib/live/members";
 import { countMyTasks, countUnread, fetchNavProjects, type NavProject } from "@/lib/live/nav";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -297,6 +298,7 @@ function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHre
     const supabase = createSupabaseBrowserClient();
     await supabase.auth.signOut();
     clearDrafts();
+    rememberWorkspace(null);
     router.replace("/login");
     router.refresh();
   }
@@ -437,6 +439,8 @@ export function AppShell({ workspaceName, userName, children }: ShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const closeDrawer = () => setDrawerOpen(false);
 
+  useEffect(() => rememberWorkspace(slug), [slug]);
+
   const { data: unread = 0 } = useQuery({
     queryKey: [...notificationsKey(workspaceId), "unread"],
     queryFn: () => countUnread(workspaceId),
@@ -487,7 +491,7 @@ export function AppShell({ workspaceName, userName, children }: ShellProps) {
     <div className="bg-background text-text flex min-h-dvh" data-connection={connection}>
       <a
         href="#content"
-        className="bg-surface shadow-menu text-primary fixed top-3 left-3 z-[70] -translate-y-20 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium focus:translate-y-0"
+        className="bg-surface focus:shadow-menu text-primary fixed top-3 left-3 z-[70] -translate-y-20 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium focus:translate-y-0"
       >
         К содержимому
       </a>
