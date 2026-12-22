@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+.next/
+out/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+
+# Environment and secrets — никогда не коммитить
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.branches/
+supabase/.temp/
+
+# Local Supabase state
+supabase/.temp
+supabase/functions/.env*
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Scratch and screenshots of local runs (эталоны добавляются явно)
+.scratch/
+tmp/
