@@ -2,6 +2,7 @@ import { todayInTimezone } from "@teamspace/contracts";
 import { ChevronLeft, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { LinkedDocuments } from "@/components/docs/linked-items";
+import { LiveRefresh } from "@/components/live/live-refresh";
 import { ColorDot } from "@/components/projects/color";
 import { TaskComments } from "@/components/tasks/task-comments";
 import { TaskEditor } from "@/components/tasks/task-editor";
@@ -50,6 +51,9 @@ export default async function TaskPage({
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
+      <LiveRefresh tables={["tasks"]} column="id" value={task.id} />
+      <LiveRefresh tables={["task_comments"]} column="task_id" value={task.id} />
+      <LiveRefresh tables={["projects"]} column="id" value={project.id} />
       <header className="flex flex-col gap-2">
         <Link
           href={`/w/${slug}/projects/${project.key}`}

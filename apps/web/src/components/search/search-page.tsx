@@ -86,7 +86,7 @@ export function SearchPage({
     <div className="mx-auto flex w-full max-w-[840px] flex-col gap-5">
       <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Поиск</h1>
       <div role="search" className="flex flex-col gap-4">
-        <label className="border-border bg-surface focus-within:border-primary flex h-12 items-center gap-3 rounded-[var(--radius-card)] border px-4">
+        <label className="border-border bg-surface field-focus flex h-12 items-center gap-3 rounded-[var(--radius-card)] border px-4">
           {waiting ? (
             <Loader2 className="text-muted size-5 shrink-0 animate-spin" aria-hidden="true" />
           ) : (

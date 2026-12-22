@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLive } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
@@ -200,6 +201,18 @@ export function DocumentView(props: Props) {
       saver.dispose();
     };
   }, [check, editable, saver]);
+
+  const { listen } = useLive();
+  useEffect(
+    () =>
+      listen((event) => {
+        if (event.type !== "resync") return;
+        void check();
+        // После сбоя сети сохранение продолжается само, при расхождении редакций — останавливается.
+        if (editable && saver.getState().status === "error") void saver.flush();
+      }),
+    [check, editable, listen, saver],
+  );
 
   // Для списка «Недавние документы». Неудача на чтение не влияет.
   useEffect(() => {

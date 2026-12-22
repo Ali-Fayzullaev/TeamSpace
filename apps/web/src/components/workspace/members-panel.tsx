@@ -187,7 +187,7 @@ export function MembersPanel({
             Состав
             <span className="text-muted tabular text-sm font-medium">{members.data?.length}</span>
           </h2>
-          <label className="border-border bg-surface focus-within:border-primary flex h-9 items-center gap-2 rounded-[var(--radius-control)] border px-3 max-sm:w-full sm:w-60 pointer-coarse:h-11">
+          <label className="border-border bg-surface field-focus flex h-9 items-center gap-2 rounded-[var(--radius-control)] border px-3 max-sm:w-full sm:w-60 pointer-coarse:h-11">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">Поиск участника</span>
             <input

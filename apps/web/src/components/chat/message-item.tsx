@@ -374,7 +374,7 @@ function EditForm({ message, onDone }: { message: MessageView; onDone: () => voi
       }}
       className="mt-1 flex flex-col gap-2"
     >
-      <div className="border-border bg-surface focus-within:border-primary rounded-[var(--radius-control)] border">
+      <div className="border-border bg-surface field-focus rounded-[var(--radius-control)] border">
         <MentionTextarea
           value={text}
           onValue={setText}

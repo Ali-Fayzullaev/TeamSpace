@@ -11,7 +11,11 @@ export default function ResetPasswordPage() {
       title="Восстановление пароля"
       description="Введите email, и мы отправим ссылку для нового пароля."
       footer={
-        <Link href="/login" className="text-primary font-medium underline-offset-4 hover:underline">
+        <Link
+          href="/login"
+          prefetch={false}
+          className="text-primary font-medium underline-offset-4 hover:underline"
+        >
           Вернуться ко входу
         </Link>
       }

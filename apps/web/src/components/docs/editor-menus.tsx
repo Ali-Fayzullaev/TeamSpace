@@ -244,8 +244,8 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
               editor.commands.focus();
             }}
             className={cn(
-              "bg-background h-8 w-52 rounded-lg border px-2.5 text-sm outline-none pointer-coarse:text-base",
-              error ? "border-danger" : "border-border focus:border-primary",
+              "bg-background h-8 w-52 rounded-lg border px-2.5 text-sm pointer-coarse:text-base",
+              error ? "border-danger" : "border-border",
             )}
           />
           <Button type="submit" size="sm">

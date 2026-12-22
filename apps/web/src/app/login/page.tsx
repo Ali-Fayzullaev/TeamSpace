@@ -25,6 +25,8 @@ export default async function LoginPage({
           Нет аккаунта?{" "}
           <Link
             href={`/register?next=${encodeURIComponent(next)}`}
+            // После входа прокси переадресует эту страницу, и предзагрузка давала бы 404.
+            prefetch={false}
             className="text-primary font-medium underline-offset-4 hover:underline"
           >
             Зарегистрироваться

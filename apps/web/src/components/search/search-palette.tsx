@@ -30,11 +30,11 @@ export function SearchPalette({
       <RadixDialog.Trigger asChild>
         <button
           type="button"
-          aria-label="Поиск"
+          aria-keyshortcuts="Control+K Meta+K"
           className="border-border bg-surface text-muted hover:border-primary/40 flex h-10 min-w-0 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm max-sm:w-10 max-sm:justify-center max-sm:px-0 sm:w-[240px] pointer-coarse:h-11 pointer-coarse:max-sm:w-11"
         >
           <Search className="size-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1 truncate text-left max-sm:hidden">Поиск</span>
+          <span className="flex-1 truncate text-left max-sm:sr-only">Поиск</span>
           <kbd className="border-border tabular hidden rounded border px-1.5 text-xs sm:inline">
             Ctrl K
           </kbd>

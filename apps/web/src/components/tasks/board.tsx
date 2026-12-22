@@ -20,6 +20,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
+import { useLive } from "@/components/live/live-provider";
 import { LabelChip } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
@@ -40,7 +41,7 @@ export function TaskBoard({
   members,
   labels,
   today,
-  canWrite,
+  canWrite: allowed,
   orderVisible,
 }: {
   tasks: TaskRow[];
@@ -55,6 +56,9 @@ export function TaskBoard({
 }) {
   const router = useRouter();
   const { notify } = useToast();
+  const offline = useLive().connection === "offline";
+  // Без связи новые перемещения не начинаем: положение карточек могло измениться (раздел 9.2 ТЗ).
+  const canWrite = allowed && !offline;
   const [saving, startMove] = useTransition();
   const [shown, showMove] = useOptimistic(tasks, (current, move: Move) =>
     moveLocally(current, move.task.id, move.status, move.beforeId),
@@ -173,9 +177,19 @@ export function TaskBoard({
   const labelById = new Map(labels.map((label) => [label.id, label]));
 
   return (
-    <div className="flex flex-col gap-3" aria-busy={saving}>
+    <div
+      className="flex flex-col gap-3"
+      aria-busy={saving}
+      // Во время переноса браузер не шлёт движения указателя. Они пришли — карточку уже отпустили,
+      // даже если её перенёс коллега и dragend не сработал.
+      onPointerMove={draggedId ? endDrag : undefined}
+    >
       <div className="flex min-h-5 items-center justify-between gap-4">
-        {canWrite ? (
+        {allowed && offline ? (
+          <p id="board-help" className="text-warning text-xs leading-[18px]">
+            Нет связи: карточки временно нельзя перемещать. Доска обновится сама.
+          </p>
+        ) : canWrite ? (
           <p id="board-help" className="text-muted text-xs leading-[18px] max-md:sr-only">
             {orderVisible
               ? "Перетащите карточку или нажмите на ней Alt и стрелку."
@@ -309,7 +323,7 @@ export function TaskBoard({
                         id={`task-${task.id}`}
                         href={`/w/${slug}/tasks/${task.id}`}
                         draggable={false}
-                        aria-describedby={canWrite ? "board-help" : undefined}
+                        aria-describedby={allowed ? "board-help" : undefined}
                         onKeyDown={(event) => onCardKeyDown(event, task)}
                         className="line-clamp-3 text-sm leading-[22px] font-medium break-words after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ts-focus)]"
                       >

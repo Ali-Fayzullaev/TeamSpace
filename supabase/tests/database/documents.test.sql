@@ -1,6 +1,6 @@
 -- pgTAP: документы, версии, дерево, связи с задачами и вложения (этап 5).
 begin;
-select plan(47);
+select plan(48);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
 select id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', mail, jsonb_build_object('display_name', mail)
@@ -109,8 +109,14 @@ select throws_ok($$ select * from public.save_document(pg_temp.g('c'), 1, 'x', p
 select throws_ok($$ select public.set_document_archived(pg_temp.g('c'), false) $$, null, 'INVALID_INPUT', 'потомок не восстанавливается раньше родителя');
 
 -- Связи (A20)
+select pg_temp.act('postgres');
+alter table public.tasks disable trigger tasks_touch_updated_at;
+update public.tasks set updated_at = '2020-01-01' where id = pg_temp.g('task');
+alter table public.tasks enable trigger tasks_touch_updated_at;
+select pg_temp.act('member');
 select public.link_task_document(pg_temp.g('task'), pg_temp.g('a'));
 select public.link_task_document(pg_temp.g('task'), pg_temp.g('a'));
+select ok((select updated_at > '2020-01-01' from public.tasks where id = pg_temp.g('task')), 'связь с документом обновляет время задачи для подписчиков');
 select is((select count(*)::int from public.task_documents where task_id = pg_temp.g('task')), 1, 'повторная связь не дублируется');
 select throws_ok($$ select public.link_task_document(pg_temp.g('task'), pg_temp.g('foreign')) $$, null, 'NOT_FOUND', 'документ другого пространства не связывается');
 

@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Без сети переходы и обновления ждут связи, а не уводят на страницу ошибки браузера.
+  experimental: { useOffline: true },
   devIndicators: false,
   // Токен приглашения не должен попадать в журнал запросов (раздел 8.1 ТЗ).
   logging: { incomingRequests: { ignore: [/^\/invite\//] } },

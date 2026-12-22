@@ -57,11 +57,13 @@ pnpm dev           # приложение на http://localhost:3000
 
 ## Проверки
 
-| Команда         | Что делает                                                     |
-| --------------- | -------------------------------------------------------------- |
-| `pnpm check`    | Prettier, ESLint, TypeScript strict и unit-тесты Vitest        |
-| `pnpm test:e2e` | Сквозные проверки Playwright в настольном и телефонном режимах |
-| `pnpm build`    | Production-сборка                                              |
+| Команда               | Что делает                                                     |
+| --------------------- | -------------------------------------------------------------- |
+| `pnpm check`          | Prettier, ESLint, TypeScript strict и unit-тесты Vitest        |
+| `pnpm test:e2e`       | Сквозные проверки Playwright в настольном и телефонном режимах |
+| `pnpm db:test`        | Права, ограничения и функции базы через pgTAP                  |
+| `pnpm check:recovery` | Обновление схемы и восстановление копии в отдельной среде      |
+| `pnpm build`          | Production-сборка                                              |
 
 CI (GitHub Actions) выполняет `pnpm check`, `pnpm build` и `pnpm test:e2e` на каждый push и pull request.
 
@@ -83,6 +85,8 @@ docs/                  скриншоты и документация
 
 - [TeamSpace-TZ.md](TeamSpace-TZ.md) — техническое задание, приёмка A01–A32
 - [PROGRESS.md](PROGRESS.md) — ход разработки и статусы критериев
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — замеры скорости и условия
+- [docs/RECOVERY.md](docs/RECOVERY.md) — копии, восстановление, обновление
 - [CHANGELOG.md](CHANGELOG.md) — история версий
 
 ## Лицензия

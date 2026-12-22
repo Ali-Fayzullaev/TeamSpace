@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Initials } from "@/components/chat/person-avatar";
 import { redirect } from "next/navigation";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Logo } from "@/components/brand/logo";
@@ -76,7 +77,7 @@ export default async function WorkspacesPage({
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="bg-primary text-on-primary grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold">
-                        {item.name.slice(0, 1).toUpperCase()}
+                        <Initials text={item.name.slice(0, 1).toUpperCase()} />
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold">{item.name}</span>

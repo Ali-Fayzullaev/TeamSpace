@@ -132,8 +132,10 @@ test("A17: форматирование и текст сохраняются с�
   await page.keyboard.press("Control+s");
   await expect.poll(async () => (await versions(owner, id)).length).toBe(2);
   await saved(page);
+  // Ожидание начинается до нажатия: на быстрой машине ответ приходит раньше следующей строки.
+  const response = page.waitForResponse((item) => item.url().includes("rpc/save_document"));
   await page.keyboard.press("Control+s");
-  await page.waitForResponse((response) => response.url().includes("rpc/save_document"));
+  await response;
   expect(await versions(owner, id)).toHaveLength(2);
   expect(await select(owner, `documents?select=id&workspace_id=eq.${workspace.id}`)).toHaveLength(
     1,
@@ -206,6 +208,8 @@ test("A18: вторая вкладка видит конфликт и сохра
 test("A18: свежая версия открывается только после подтверждения", async ({ page }) => {
   const { owner, workspace, base } = await setup();
   const id = await create(owner, workspace.id, "Условия", { text: "Основа" });
+  // Без Realtime вкладка не узнаёт о чужой правке сразу, как при обрыве связи.
+  await page.routeWebSocket(/realtime/, () => {});
   await openAs(page, owner, `${base}/docs/${id}`);
   await expect(text(page)).toContainText("Основа");
   await rpc(owner, "save_document", {

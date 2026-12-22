@@ -16,7 +16,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo";
-import { PersonAvatar } from "@/components/chat/person-avatar";
+import { Initials, PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { ColorDot } from "@/components/projects/color";
 import { SearchPalette } from "@/components/search/search-palette";
@@ -43,6 +43,7 @@ import { channelsKey, myTasksKey, notificationsKey, projectsKey } from "@/lib/li
 import { countMyTasks, countUnread, fetchNavProjects, type NavProject } from "@/lib/live/nav";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { CreateMenu } from "./create-menu";
+import { HoverLink } from "./hover-link";
 import { WORKSPACE_NAV, type NavItem } from "./nav-items";
 
 const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
@@ -189,7 +190,7 @@ function SidebarGroups({
             const href = `/w/${slug}/projects/${project.key}`;
             return (
               <li key={project.id}>
-                <Link
+                <HoverLink
                   href={href}
                   onClick={onNavigate}
                   aria-current={pathname === href ? "page" : undefined}
@@ -197,7 +198,7 @@ function SidebarGroups({
                 >
                   <ColorDot color={project.color} className="mx-1 size-2" />
                   <span className="truncate">{project.name}</span>
-                </Link>
+                </HoverLink>
               </li>
             );
           })}
@@ -209,7 +210,7 @@ function SidebarGroups({
             const href = `/w/${slug}/chat/${channel.id}`;
             return (
               <li key={channel.id}>
-                <Link
+                <HoverLink
                   href={href}
                   onClick={onNavigate}
                   aria-current={pathname === href ? "page" : undefined}
@@ -221,7 +222,7 @@ function SidebarGroups({
                   <Hash className="text-muted size-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{channel.name}</span>
                   <Counter value={channel.unread} label="непрочитанных" />
-                </Link>
+                </HoverLink>
               </li>
             );
           })}
@@ -271,7 +272,7 @@ function WorkspaceSwitcher({ name, expanded = false }: { name: string; expanded?
       title={name}
     >
       <span className="bg-primary text-on-primary grid size-7 shrink-0 place-items-center rounded-md text-[13px] font-semibold">
-        {name.slice(0, 1).toUpperCase()}
+        <Initials text={name.slice(0, 1).toUpperCase()} />
       </span>
       <span
         className={cn(
@@ -483,7 +484,13 @@ export function AppShell({ workspaceName, userName, children }: ShellProps) {
 
   const status = CONNECTION[connection];
   return (
-    <div className="bg-background text-text flex min-h-dvh">
+    <div className="bg-background text-text flex min-h-dvh" data-connection={connection}>
+      <a
+        href="#content"
+        className="bg-surface shadow-menu text-primary fixed top-3 left-3 z-[70] -translate-y-20 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium focus:translate-y-0"
+      >
+        К содержимому
+      </a>
       <aside
         className="border-border bg-surface sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r px-3 py-4 lg:flex xl:w-[248px] xl:px-3.5"
         aria-label="Боковая панель"
@@ -577,7 +584,13 @@ export function AppShell({ workspaceName, userName, children }: ShellProps) {
           <ProfileMenu userName={userName} settingsHref={`/w/${slug}/settings`} />
         </header>
 
-        <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-10 lg:pt-8">{children}</main>
+        <main
+          id="content"
+          tabIndex={-1}
+          className="flex-1 px-4 pt-6 pb-24 outline-none md:px-8 md:pb-10 lg:pt-8"
+        >
+          {children}
+        </main>
       </div>
 
       <MobileNav

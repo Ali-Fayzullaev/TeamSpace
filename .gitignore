@@ -40,3 +40,6 @@ pnpm-debug.log*
 # Scratch and screenshots of local runs (эталоны добавляются явно)
 .scratch/
 tmp/
+
+# Копии данных: внутри адреса и хеши паролей
+backups/

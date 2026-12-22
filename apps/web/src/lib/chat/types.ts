@@ -62,4 +62,6 @@ export type OutboxItem = {
   files: AttachmentView[];
   state: "sending" | "sent" | "failed";
   error?: string;
+  /** Ответа сервера не было: сообщение могло и дойти. */
+  unconfirmed?: boolean;
 };

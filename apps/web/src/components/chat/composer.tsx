@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
+import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { uploadFile } from "@/lib/chat/api";
 import { readDraft, writeDraft } from "@/lib/chat/drafts";
 import { decodeMentions, encodeMentions, formatBytes } from "@/lib/chat/format";
@@ -74,6 +75,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
   const uploading = uploads.some((item) => !item.done && !item.error);
   const failed = uploads.some((item) => item.error);
   const ready = uploads.flatMap((item) => (item.done ? [item.done] : []));
+  useUnsavedWarning(text.trim() !== "" || uploads.length > 0);
   const canSend = !uploading && !failed && (text.trim() !== "" || ready.length > 0);
 
   function change(next: string) {
@@ -164,7 +166,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         attach([...event.dataTransfer.files]);
       }}
       className={cn(
-        "bg-surface focus-within:border-primary rounded-[var(--radius-card)] border transition-colors duration-150",
+        "bg-surface field-focus rounded-[var(--radius-card)] border transition-colors duration-150",
         dragging ? "border-primary bg-primary-soft" : "border-border",
       )}
     >

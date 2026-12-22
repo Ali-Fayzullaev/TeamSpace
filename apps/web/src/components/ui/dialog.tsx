@@ -21,6 +21,19 @@ export function useDialogOpen({ open, onOpenChange }: DialogControl) {
   return [open ?? own, onOpenChange ?? setOwn] as const;
 }
 
+/** Окно с полями сразу готово к вводу. На телефоне фокус вызвал бы клавиатуру поверх окна. */
+function focusFirstField(event: Event) {
+  if (window.matchMedia("(pointer: coarse)").matches) return;
+  const content = event.currentTarget as HTMLElement;
+  if (content.contains(document.activeElement)) return;
+  const field = content.querySelector<HTMLElement>(
+    "input:not([type=hidden]):enabled, textarea:enabled, select:enabled",
+  );
+  if (!field) return;
+  event.preventDefault();
+  field.focus();
+}
+
 export function DialogContent({
   title,
   description,
@@ -42,6 +55,7 @@ export function DialogContent({
     <RadixDialog.Portal>
       <RadixDialog.Overlay className="bg-overlay animate-fade-in fixed inset-0 z-40" />
       <RadixDialog.Content
+        onOpenAutoFocus={focusFirstField}
         className={cn(
           "bg-surface text-text shadow-menu fixed z-50 flex flex-col focus:outline-none",
           side === "left"

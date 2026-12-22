@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { crc32, deflateSync } from "node:zlib";
 import { expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { E2E_PASSWORD, call, readStatus } from "./global-setup";
 
 /** Помощники для локальной Supabase: отдельные пользователи и вызовы API под их сессиями. */
@@ -9,6 +11,8 @@ const env = readStatus();
 const MAILPIT = "http://127.0.0.1:64324";
 
 export type Account = { email: string; id: string; token: string };
+
+export const apiUrl = (path: string) => env.API_URL + path;
 
 export function uniqueEmail(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}@teamspace.local`;
@@ -124,4 +128,49 @@ export async function callFunction(account: Account, path: string, json: unknown
     headers: { apikey: env.PUBLISHABLE_KEY, authorization: `Bearer ${account.token}` },
     json,
   });
+}
+
+/** Настоящий PNG 64 × 64 одного цвета. */
+export function png(): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(data.length);
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc32(body));
+    return Buffer.concat([head, body, tail]);
+  };
+  const header = Buffer.from([0, 0, 0, 64, 0, 0, 0, 64, 8, 2, 0, 0, 0]);
+  return Buffer.concat([
+    Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.alloc(64 * (1 + 64 * 3), 0))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** Подписка вне браузера: события таблицы, которые база отдаёт этому пользователю. */
+export async function watchTable(account: Account, workspaceId: string, table: string) {
+  const client = createClient(env.API_URL, env.PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  await client.realtime.setAuth(account.token);
+  const events: Record<string, unknown>[] = [];
+  const channel = client.channel(`probe:${randomUUID()}`);
+  await new Promise<void>((done, fail) => {
+    const timer = setTimeout(() => fail(new Error("Подписка не готова")), 15_000);
+    channel
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table, filter: `workspace_id=eq.${workspaceId}` },
+        (payload) => events.push(payload.new),
+      )
+      .on("system", {}, (payload: { extension?: string; status?: string }) => {
+        if (payload.extension !== "postgres_changes" || payload.status !== "ok") return;
+        clearTimeout(timer);
+        done();
+      })
+      .subscribe();
+  });
+  return { events, close: () => client.removeChannel(channel) };
 }

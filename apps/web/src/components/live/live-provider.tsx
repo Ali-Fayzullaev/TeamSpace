@@ -62,6 +62,8 @@ type LiveContextValue = {
   nameOf: (userId: string | null) => string;
   avatarOf: (userId: string | null | undefined) => string | undefined;
   listen: (listener: (event: LiveEvent) => void) => () => void;
+  /** Номер последнего сигнала: по нему скрытая страница узнаёт, что пропустила изменения. */
+  signalCount: () => number;
 };
 
 const LiveContext = createContext<LiveContextValue | null>(null);
@@ -124,6 +126,8 @@ export function LiveProvider({
   });
 
   const listeners = useRef(new Set<(event: LiveEvent) => void>());
+  const signals = useRef(0);
+  const signalCount = useCallback(() => signals.current, []);
   const listen = useCallback((listener: (event: LiveEvent) => void) => {
     listeners.current.add(listener);
     return () => {
@@ -165,6 +169,7 @@ export function LiveProvider({
 
     const invalidate = (queryKey: string[]) => void queryClient.invalidateQueries({ queryKey });
     const emit = (event: LiveEvent) => {
+      signals.current += 1;
       for (const listener of listeners.current) listener(event);
     };
     const updateChannels = () => {
@@ -239,7 +244,17 @@ export function LiveProvider({
 
     const onOffline = () => setOnline(false);
     window.addEventListener("offline", onOffline);
-    window.addEventListener("online", resync);
+    // Сеть вернулась: не ждём очередной паузы между попытками, она могла вырасти до 30 секунд.
+    const onOnline = () => {
+      const { realtime: socket } = supabase;
+      if (socket.isConnected() && realtime.state === "joined") setOnline(true);
+      else {
+        socket.reconnectTimer?.reset();
+        socket.reconnectTimer?.scheduleTimeout();
+      }
+      resync();
+    };
+    window.addEventListener("online", onOnline);
     const poll = setInterval(() => {
       if (!connected) resync();
     }, POLL_MS);
@@ -248,7 +263,7 @@ export function LiveProvider({
       clearTimeout(countsTimer);
       clearInterval(poll);
       window.removeEventListener("offline", onOffline);
-      window.removeEventListener("online", resync);
+      window.removeEventListener("online", onOnline);
       void supabase.removeChannel(realtime);
     };
   }, [workspaceId, userId, known, queryClient, stopTyping]);
@@ -268,6 +283,7 @@ export function LiveProvider({
       members,
       connection,
       listen,
+      signalCount,
       nameOf: (id) =>
         id ? (people.get(id)?.display_name ?? "Бывший участник") : "Удалённый пользователь",
       avatarOf: (id) => {
@@ -285,6 +301,7 @@ export function LiveProvider({
       members,
       connection,
       listen,
+      signalCount,
       people,
       avatars,
     ],
