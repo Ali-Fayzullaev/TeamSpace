@@ -292,7 +292,7 @@ test("A15: принимается только настоящий файл, ос
   await send.click();
   const image = message(page, "Новый макет").getByRole("img", { name: "макет.png" });
   await expect(image).toBeVisible();
-  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(8);
+  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(64);
 
   const published = await select<{ id: string }>(owner, "attachments?select=id,name");
   expect(published).toHaveLength(1);
