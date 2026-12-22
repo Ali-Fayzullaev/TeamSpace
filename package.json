@@ -19,6 +19,10 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "test": "pnpm --filter @teamspace/web test",
     "test:e2e": "playwright test",
+    "db:test": "supabase test db supabase/tests/database",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "check:recovery": "node scripts/check-recovery.mjs",
     "setup:local": "node scripts/setup-local.mjs",
     "stop:local": "node scripts/stop-local.mjs",
     "start:local": "pnpm exec supabase start"

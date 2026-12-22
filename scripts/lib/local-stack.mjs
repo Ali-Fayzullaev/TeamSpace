@@ -1,25 +1,40 @@
 /** Доступ скриптов к локальной Supabase TeamSpace. С облаком эти скрипты не работают намеренно. */
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const DB_CONTAINER = "supabase_db_teamspace";
+const CLI = resolve(root, "node_modules/supabase/dist/supabase.js");
 
 export function fail(message) {
   console.error(`\n✖ ${message}\n`);
   process.exit(1);
 }
 
-export function readStack() {
+/** Команда Supabase CLI для стека из workdir: рабочего или отдельного проверочного. */
+export function supabase(args, { workdir = root, quiet = false, allowFail = false } = {}) {
+  const result = spawnSync(process.execPath, [CLI, ...args, "--workdir", workdir], {
+    cwd: workdir,
+    encoding: "utf8",
+    stdio: quiet ? ["ignore", "pipe", "pipe"] : "inherit",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (result.status !== 0 && !allowFail) {
+    throw new Error(`supabase ${args.join(" ")}: ${result.stderr || `код ${result.status}`}`);
+  }
+  return result.stdout ?? "";
+}
+
+const containerOf = (workdir) => {
+  const config = readFileSync(resolve(workdir, "supabase/config.jsonc"), "utf8");
+  return `supabase_db_${/"project_id":\s*"([^"]+)"/.exec(config)[1]}`;
+};
+
+export function readStack(workdir = root) {
   let raw;
   try {
-    raw = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], {
-      cwd: root,
-      encoding: "utf8",
-      shell: true,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    raw = supabase(["status", "-o", "env"], { workdir, quiet: true });
   } catch {
     fail("Локальная Supabase не запущена. Выполните «pnpm setup:local».");
   }
@@ -34,14 +49,14 @@ export function readStack() {
   if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(API_URL ?? "")) {
     fail("Скрипт работает только с локальной Supabase.");
   }
-  return { API_URL, PUBLISHABLE_KEY, SECRET_KEY };
+  return { API_URL, PUBLISHABLE_KEY, SECRET_KEY, container: containerOf(workdir) };
 }
 
-/** Выполняет SQL в контейнере базы TeamSpace, обычно одной транзакцией. */
-export function sql(query, { database = "postgres", transaction = true } = {}) {
+/** Выполняет SQL в контейнере базы, обычно одной транзакцией. По умолчанию — в рабочем стеке. */
+export function sql(query, { container = "supabase_db_teamspace", transaction = true } = {}) {
   const result = spawnSync(
     "docker",
-    ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-d", database].concat([
+    ["exec", "-i", container, "psql", "-U", "postgres", "-d", "postgres"].concat([
       "-v",
       "ON_ERROR_STOP=1",
       "-qAt",
@@ -65,7 +80,7 @@ export async function request(url, { json, ...init } = {}) {
 
 /** Пользователь с подтверждённым адресом. Существующий возвращается без изменений. */
 export async function ensureUser(stack, { email, password, name }) {
-  const found = sql(`select id from auth.users where email = '${email}'`);
+  const found = sql(`select id from auth.users where email = '${email}'`, stack);
   if (found) return found;
   const headers = { apikey: stack.SECRET_KEY, authorization: `Bearer ${stack.SECRET_KEY}` };
   const created = await request(`${stack.API_URL}/auth/v1/admin/users`, {
