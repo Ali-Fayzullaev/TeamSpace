@@ -8,6 +8,6 @@ const DEMO_WORKSPACES: Record<string, { name: string }> = {
 
 export function findDemoWorkspace(slug: string): { slug: string; name: string } | null {
   // Object.hasOwn исключает унаследованные свойства вроде "__proto__".
-  if (!Object.hasOwn(DEMO_WORKSPACES, slug)) return null;
-  return { slug, name: DEMO_WORKSPACES[slug].name };
+  const entry = Object.hasOwn(DEMO_WORKSPACES, slug) ? DEMO_WORKSPACES[slug] : undefined;
+  return entry ? { slug, name: entry.name } : null;
 }
