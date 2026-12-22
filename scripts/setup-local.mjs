@@ -15,8 +15,13 @@ const envPath = resolve(root, "apps/web/.env.local");
 /** Запускает pnpm без оболочки: через его JS-точку входа, если она известна. */
 function pnpmCommand(args) {
   const entry = process.env.npm_execpath;
-  if (entry && entry.endsWith(".cjs")) return { command: process.execPath, args: [entry, ...args], shell: false };
-  return { command: process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, shell: process.platform === "win32" };
+  if (entry && entry.endsWith(".cjs"))
+    return { command: process.execPath, args: [entry, ...args], shell: false };
+  return {
+    command: process.platform === "win32" ? "pnpm.cmd" : "pnpm",
+    args,
+    shell: process.platform === "win32",
+  };
 }
 
 function fail(message) {
