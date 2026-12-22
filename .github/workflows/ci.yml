@@ -37,6 +37,12 @@ jobs:
         run: pnpm check
 
       - name: Production-сборка
+        # Страницы динамические и при сборке не обращаются к Supabase: нужны только
+        # публичные переменные, чтобы модуль конфигурации не падал. Секретов здесь нет.
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:64321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-placeholder-not-a-secret
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
         run: pnpm build
 
   database:
