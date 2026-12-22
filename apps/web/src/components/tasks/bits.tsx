@@ -62,8 +62,8 @@ export function DueBadge({
 }) {
   const { tone, prefix } = DUE[dueState(due, status, today)];
   return (
-    <Badge tone={tone}>
-      <CalendarClock className="size-3.5" aria-hidden="true" />
+    <Badge tone={tone} className="whitespace-nowrap">
+      <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="sr-only">{prefix}</span>
       {formatDueDate(due, today)}
     </Badge>
