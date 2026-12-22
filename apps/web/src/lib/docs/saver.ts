@@ -57,9 +57,13 @@ export class DocumentSaver {
   getState = () => this.state;
   getDraft = () => this.draft;
 
+  private emit() {
+    for (const listener of this.listeners) listener();
+  }
+
   private update(patch: Partial<SaverState>) {
     this.state = { ...this.state, ...patch };
-    for (const listener of this.listeners) listener();
+    this.emit();
   }
 
   private isDirty() {
@@ -78,6 +82,7 @@ export class DocumentSaver {
     this.draft = { ...this.draft, ...patch };
     const dirty = this.isDirty();
     this.options.onUnsaved?.(dirty ? this.draft : null, this.state.revision);
+    this.emit();
     if (this.state.status === "conflict") return;
     if (!dirty) {
       if (!this.running) {

@@ -105,7 +105,7 @@ export function describeAppError(error: AppError): string {
       return "Сессия истекла. Войдите снова.";
     case "FORBIDDEN":
       return error.detail === "archived"
-        ? "Проект или пространство в архиве: доступно только чтение."
+        ? "Материал в архиве: доступно только чтение."
         : "У вас нет прав на это действие.";
     case "NOT_FOUND":
       return "Материал недоступен.";
