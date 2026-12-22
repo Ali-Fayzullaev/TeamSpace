@@ -132,8 +132,10 @@ test("A17: форматирование и текст сохраняются с�
   await page.keyboard.press("Control+s");
   await expect.poll(async () => (await versions(owner, id)).length).toBe(2);
   await saved(page);
+  // Ожидание начинается до нажатия: на быстрой машине ответ приходит раньше следующей строки.
+  const response = page.waitForResponse((item) => item.url().includes("rpc/save_document"));
   await page.keyboard.press("Control+s");
-  await page.waitForResponse((response) => response.url().includes("rpc/save_document"));
+  await response;
   expect(await versions(owner, id)).toHaveLength(2);
   expect(await select(owner, `documents?select=id&workspace_id=eq.${workspace.id}`)).toHaveLength(
     1,
