@@ -9,6 +9,9 @@ import { DesignDemoActions } from "@/components/design/design-demo-actions";
 
 export const metadata: Metadata = { title: "Дизайн-система" };
 
+// Витрина статична: отключаем проверку мгновенной навигации dev-режима (см. PROGRESS.md, открытые вопросы).
+export const instant = false;
+
 const COLOR_TOKENS = [
   { name: "background", label: "Рабочее поле" },
   { name: "surface", label: "Карточки, меню" },

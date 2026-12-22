@@ -9,12 +9,10 @@ export function PlannedSection({
   title,
   stage,
   description,
-  workspaceSlug,
 }: {
   title: string;
   stage: string;
   description: string;
-  workspaceSlug: string;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
@@ -26,7 +24,7 @@ export function PlannedSection({
         <p className="text-sm font-medium">Раздел появится на этапе «{stage}»</p>
         <p className="text-muted max-w-md text-sm">{description}</p>
         <Link
-          href={`/w/${workspaceSlug}/today`}
+          href="./today"
           className="border-border hover:bg-surface-muted mt-2 inline-flex h-9 items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium"
         >
           Вернуться к сегодняшнему дню
