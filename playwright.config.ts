@@ -13,6 +13,8 @@ export default defineConfig({
   // отменялись по таймауту. Три потока диск выдерживает.
   workers: process.env.CI ? 2 : 3,
   timeout: 60_000,
+  // Запись в базу ждёт диск, на загруженном компьютере до 10 секунд. Скорость меряют scripts/perf.
+  expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   outputDir: "test-results",
   snapshotPathTemplate: "tests/e2e/visual/{platform}/{projectName}/{arg}{ext}",
