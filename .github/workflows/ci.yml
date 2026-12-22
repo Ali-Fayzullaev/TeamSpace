@@ -82,10 +82,21 @@ jobs:
         run: pnpm stop:local
 
   e2e:
-    name: Браузерные проверки (Playwright)
+    name: Playwright (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Настольный и телефонный режимы, эталоны внешнего вида и сценарий показа.
+          - browser: chromium
+            projects: --project=desktop --project=phone
+          - browser: firefox
+            projects: --project=firefox
+          - browser: webkit
+            projects: --project=webkit
     steps:
       - name: Получить код
         uses: actions/checkout@v4
@@ -102,14 +113,23 @@ jobs:
       - name: Установить зависимости по lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Установить Chromium для Playwright
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Установить браузер для Playwright
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
       - name: Запустить локальный Supabase
         run: pnpm setup:local
 
       - name: Запустить сквозные проверки
-        run: pnpm test:e2e
+        run: pnpm test:e2e ${{ matrix.projects }}
+
+      - name: Демоданные дважды и сценарий показа (A32)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        run: |
+          pnpm demo:seed
+          pnpm demo:seed
+          pnpm --filter @teamspace/web start --port 3000 &
+          timeout 60 sh -c 'until curl -sf http://localhost:3000/design > /dev/null; do sleep 1; done'
+          pnpm demo:check
 
       - name: Остановить локальный Supabase
         if: always()
@@ -119,8 +139,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             test-results/
             playwright-report/
+            tests/e2e/visual/linux/
           retention-days: 7
