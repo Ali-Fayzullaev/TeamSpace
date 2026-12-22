@@ -117,13 +117,13 @@ function ThemeMenu() {
 
 function WorkspaceSwitcher({ name, expanded = false }: { name: string; expanded?: boolean }) {
   return (
-    <button
-      type="button"
+    <Link
+      href="/workspaces"
       className={cn(
         "hover:bg-surface-muted flex h-10 w-full items-center gap-2.5 rounded-lg px-2 text-left",
         !expanded && "xl:px-2.5",
       )}
-      aria-label={`Пространство: ${name}`}
+      aria-label={`Пространство: ${name}. Сменить пространство`}
       title={name}
     >
       <span className="bg-primary text-on-primary grid size-7 shrink-0 place-items-center rounded-md text-[13px] font-semibold">
@@ -141,7 +141,7 @@ function WorkspaceSwitcher({ name, expanded = false }: { name: string; expanded?
         className={cn("text-muted size-4", expanded ? "block" : "hidden xl:block")}
         aria-hidden="true"
       />
-    </button>
+    </Link>
   );
 }
 
@@ -209,6 +209,7 @@ function CommandPalette({
               <li key={item.key}>
                 <Link
                   href={hrefFor(item)}
+                  onClick={() => onOpenChange(false)}
                   className="hover:bg-surface-muted flex items-center gap-3 rounded-lg px-3 py-2 text-sm"
                 >
                   <item.icon className="text-muted size-4" aria-hidden="true" />

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createWorkspaceSchema, describeAppError, normalizeDbError } from "@teamspace/contracts";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "@/components/auth/auth-shell";
@@ -86,9 +86,9 @@ export function CreateWorkspaceForm({
       <p className="text-muted text-xs">
         В первой версии все проекты и каналы видны всем участникам пространства.
       </p>
-      <Button type="submit" loading={pending} className="w-full">
+      <SubmitButton loading={pending} className="w-full">
         Создать пространство
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

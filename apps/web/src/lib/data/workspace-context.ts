@@ -1,4 +1,5 @@
 import "server-only";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import type { WorkspaceRole } from "@teamspace/contracts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -17,25 +18,31 @@ export async function getWorkspaceContext(slug: string): Promise<WorkspaceContex
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  // Сбой сервиса и отсутствие доступа — разные ответы: первое показывает ошибку с повтором.
+  if (authError && isAuthRetryableFetchError(authError)) throw new Error("auth unavailable");
   if (!user) return null;
 
-  const [{ data: workspace }, { data: profile }] = await Promise.all([
-    supabase
-      .from("workspaces")
-      .select("id, slug, name, timezone, archived_at")
-      .eq("slug", slug)
-      .maybeSingle(),
-    supabase.from("profiles").select("display_name").eq("user_id", user.id).maybeSingle(),
-  ]);
+  const [{ data: workspace, error: workspaceError }, { data: profile, error: profileError }] =
+    await Promise.all([
+      supabase
+        .from("workspaces")
+        .select("id, slug, name, timezone, archived_at")
+        .eq("slug", slug)
+        .maybeSingle(),
+      supabase.from("profiles").select("display_name").eq("user_id", user.id).maybeSingle(),
+    ]);
+  if (workspaceError || profileError) throw new Error("workspace load failed");
   if (!workspace) return null;
 
-  const { data: membership } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("workspace_members")
     .select("role")
     .eq("workspace_id", workspace.id)
     .eq("user_id", user.id)
     .maybeSingle();
+  if (membershipError) throw new Error("membership load failed");
   if (!membership) return null;
 
   return {

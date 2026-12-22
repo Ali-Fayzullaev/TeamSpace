@@ -16,11 +16,13 @@ export default async function WorkspacesPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: memberships } = await supabase
+  const { data: memberships, error } = await supabase
     .from("workspace_members")
     .select("role, workspaces ( slug, name, archived_at )")
     .eq("user_id", user.id)
     .order("joined_at", { ascending: true });
+  // Сбой запроса нельзя показывать как «пространств нет».
+  if (error) throw new Error("workspaces load failed");
 
   const items = (memberships ?? []).flatMap((row) => {
     const ws = row.workspaces;

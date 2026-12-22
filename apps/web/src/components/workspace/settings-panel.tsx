@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -140,8 +141,21 @@ export function ProfileSettings({ userId }: { userId: string }) {
             <Button type="submit" loading={saving}>
               Сохранить профиль
             </Button>
+            <Link
+              href="/reset-password/new"
+              className="text-primary ml-4 text-sm font-medium underline-offset-4 hover:underline"
+            >
+              Сменить пароль
+            </Link>
           </div>
         </form>
+      ) : profile.isError ? (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p className="text-danger text-sm">Не удалось загрузить профиль.</p>
+          <Button variant="secondary" size="sm" onClick={() => profile.refetch()}>
+            Повторить
+          </Button>
+        </div>
       ) : (
         <div
           className="bg-surface-muted h-32 animate-pulse rounded-[var(--radius-control)]"
@@ -172,6 +186,7 @@ export function WorkspaceSettings({
   const canEdit = role === "owner" || role === "admin";
   const isOwner = role === "owner";
   const [nameError, setNameError] = useState<string | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   const save = useMutation({
     mutationFn: async (form: { name: string; timezone: string }) => {
@@ -214,18 +229,19 @@ export function WorkspaceSettings({
   });
 
   const archive = useMutation({
-    mutationFn: async (archived: boolean) => {
+    mutationFn: async (nextArchived: boolean) => {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.rpc("set_workspace_archived", {
         p_workspace: workspaceId,
-        p_archived: archived,
+        p_archived: nextArchived,
       });
       if (error) fail(error);
     },
-    onSuccess: () => {
+    onSuccess: (_, nowArchived) => {
+      setArchiveOpen(false);
       notify({
         tone: "success",
-        title: archived ? "Пространство в архиве" : "Пространство восстановлено",
+        title: nowArchived ? "Пространство в архиве" : "Пространство восстановлено",
       });
       router.refresh();
     },
@@ -258,7 +274,11 @@ export function WorkspaceSettings({
         <h2 id="workspace-title" className="text-base font-semibold">
           Пространство
         </h2>
-        {canEdit ? (
+        {archived ? (
+          <p className="text-warning text-sm">
+            Пространство в архиве: содержимое доступно только для чтения.
+          </p>
+        ) : canEdit ? (
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
             <Input
               name="name"
@@ -303,13 +323,40 @@ export function WorkspaceSettings({
         <h3 className="text-sm font-semibold">Опасная зона</h3>
         {isOwner ? (
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="secondary"
-              loading={archive.isPending}
-              onClick={() => archive.mutate(!archived)}
-            >
-              {archived ? "Восстановить из архива" : "Архивировать пространство"}
-            </Button>
+            {archived ? (
+              <Button
+                variant="secondary"
+                loading={archive.isPending}
+                onClick={() => archive.mutate(false)}
+              >
+                Восстановить из архива
+              </Button>
+            ) : (
+              <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="secondary">Архивировать пространство</Button>
+                </DialogTrigger>
+                <DialogContent
+                  title="Архивировать пространство?"
+                  description={`Участники «${name}» смогут только читать. Восстановить можно в любой момент.`}
+                  size="sm"
+                  footer={
+                    <>
+                      <DialogClose asChild>
+                        <Button variant="secondary">Отмена</Button>
+                      </DialogClose>
+                      <Button
+                        variant="danger"
+                        loading={archive.isPending}
+                        onClick={() => archive.mutate(true)}
+                      >
+                        Архивировать
+                      </Button>
+                    </>
+                  }
+                />
+              </Dialog>
+            )}
             <p className="text-muted text-xs">В архиве содержимое доступно для чтения.</p>
           </div>
         ) : (
@@ -336,9 +383,6 @@ export function WorkspaceSettings({
         )}
         {isOwner ? (
           <p className="text-muted text-xs">Владелец не может выйти, пока не передаст владение.</p>
-        ) : null}
-        {archived ? (
-          <p className="text-warning text-xs">Пространство в архиве: изменения запрещены.</p>
         ) : null}
         {role ? <p className="sr-only">Ваша роль: {WORKSPACE_ROLE_LABELS[role]}</p> : null}
       </div>

@@ -36,10 +36,12 @@ export function MembersPanel({
   workspaceId,
   myRole,
   myUserId,
+  archived,
 }: {
   workspaceId: string;
   myRole: WorkspaceRole;
   myUserId: string;
+  archived: boolean;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useToast();
@@ -223,7 +225,7 @@ export function MembersPanel({
                       <select
                         id={`role-${member.user_id}`}
                         value={member.role}
-                        disabled={changeRole.isPending}
+                        disabled={archived || changeRole.isPending}
                         onChange={(event) =>
                           changeRole.mutate({
                             userId: member.user_id,
@@ -277,7 +279,9 @@ export function MembersPanel({
                 Приглашения по ссылке
               </h2>
               <p className="text-muted mt-1 text-sm">
-                Ссылка действует 7 дней и принимается одним человеком.
+                {archived
+                  ? "Пространство в архиве: новые приглашения недоступны."
+                  : "Ссылка действует 7 дней и принимается одним человеком."}
               </p>
             </div>
             <div className="flex items-end gap-2">
@@ -300,7 +304,11 @@ export function MembersPanel({
                   ))}
                 </select>
               </div>
-              <Button onClick={() => createInvite.mutate()} loading={createInvite.isPending}>
+              <Button
+                onClick={() => createInvite.mutate()}
+                loading={createInvite.isPending}
+                disabled={archived}
+              >
                 Создать ссылку
               </Button>
             </div>
@@ -312,15 +320,23 @@ export function MembersPanel({
                 Ссылка показывается один раз. Скопируйте её сейчас.
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="bg-surface min-w-0 flex-1 truncate rounded-md px-3 py-2 text-xs">
+                <code className="bg-surface min-w-0 flex-1 overflow-x-auto rounded-md px-3 py-2 text-xs whitespace-nowrap">
                   {freshLink.url}
                 </code>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(freshLink.url);
-                    notify({ tone: "success", title: "Ссылка скопирована" });
+                    try {
+                      await navigator.clipboard.writeText(freshLink.url);
+                      notify({ tone: "success", title: "Ссылка скопирована" });
+                    } catch {
+                      notify({
+                        tone: "error",
+                        title: "Не удалось скопировать",
+                        description: "Выделите ссылку и скопируйте вручную.",
+                      });
+                    }
                   }}
                 >
                   Копировать

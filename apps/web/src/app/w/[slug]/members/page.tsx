@@ -20,6 +20,7 @@ export default async function MembersPage({ params }: { params: Params }) {
         workspaceId={context.workspace.id}
         myRole={context.role}
         myUserId={context.userId}
+        archived={context.workspace.archived}
       />
     </div>
   );
