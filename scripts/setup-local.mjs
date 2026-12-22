@@ -55,6 +55,15 @@ if (start.status !== 0) {
   );
 }
 
+step("Применяем недостающие миграции (данные сохраняются)");
+const migrateCmd = pnpmCommand(["exec", "supabase", "migration", "up"]);
+const migrate = spawnSync(migrateCmd.command, migrateCmd.args, {
+  cwd: root,
+  stdio: "inherit",
+  shell: migrateCmd.shell,
+});
+if (migrate.status !== 0) fail("Миграции не применены. Проверьте журнал выше.");
+
 step("Читаем параметры локального стека");
 const statusCmd = pnpmCommand(["exec", "supabase", "status", "-o", "env"]);
 const raw = execFileSync(statusCmd.command, statusCmd.args, {
