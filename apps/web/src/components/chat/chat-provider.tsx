@@ -7,11 +7,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useLive, type Connection } from "@/components/live/live-provider";
+import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { fetchChannels } from "@/lib/chat/api";
 import type { ChatChannel, ChatSignal, OutboxItem } from "@/lib/chat/types";
 import { channelsKey } from "@/lib/live/members";
@@ -127,7 +129,12 @@ export function ChatProvider({
           })
           .abortSignal(AbortSignal.timeout(SEND_TIMEOUT_MS));
         if (error) {
-          patch({ state: "failed", error: describeAppError(normalizeDbError(error)) });
+          const appError = normalizeDbError(error);
+          patch({
+            state: "failed",
+            error: describeAppError(appError),
+            unconfirmed: appError.code === "TEMPORARY_FAILURE",
+          });
           return;
         }
         patch({ state: "sent", error: undefined });
@@ -170,6 +177,22 @@ export function ChatProvider({
     },
     [deliver, outbox],
   );
+
+  // Связь вернулась: сверяем отправки без ответа сервера по прежнему clientId.
+  const reconcile = useEffectEvent(() => {
+    for (const item of outbox)
+      if (item.state === "failed" && item.unconfirmed) retry(item.clientId);
+  });
+  useEffect(
+    () =>
+      listenLive((event) => {
+        if (event.type === "resync" && navigator.onLine) reconcile();
+      }),
+    [listenLive],
+  );
+
+  useUnsavedWarning(outbox.some((item) => item.state !== "sent"));
+
   const discard = useCallback((clientId: string) => {
     setOutbox((current) => current.filter((entry) => entry.clientId !== clientId));
   }, []);

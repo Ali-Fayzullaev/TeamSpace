@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { useHydrated } from "@/components/ui/use-hydrated";
+import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
+import { readDraft, writeDraft } from "@/lib/chat/drafts";
 import type { TaskComment } from "@/lib/data/chat";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { formatTimestamp } from "@/lib/tasks/format";
@@ -23,14 +26,30 @@ type Props = {
   canWrite: boolean;
 };
 
-export function TaskComments({ taskId, comments, members, userId, timezone, canWrite }: Props) {
+/** Черновик лежит в хранилище вкладки, поэтому читается после гидратации. */
+export function TaskComments(props: Props) {
+  const hydrated = useHydrated();
+  return <Comments key={hydrated ? "ready" : "server"} {...props} hydrated={hydrated} />;
+}
+
+function Comments({
+  taskId,
+  comments,
+  members,
+  userId,
+  timezone,
+  canWrite,
+  hydrated,
+}: Props & { hydrated: boolean }) {
   const router = useRouter();
   const { notify } = useToast();
-  const [body, setBody] = useState("");
+  const draftKey = `${userId}:comment:${taskId}`;
+  const [body, setBody] = useState(() => (hydrated ? readDraft(draftKey) : ""));
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   // Ключ меняется только после успеха: повтор при обрыве не создаёт второй комментарий.
   const [clientId, setClientId] = useState<string | null>(null);
+  useUnsavedWarning(body.trim() !== "");
   const names = new Map(members.map((member) => [member.user_id, member.display_name]));
   const nameOf = (id: string | null) =>
     id ? (names.get(id) ?? "Бывший участник") : "Удалённый пользователь";
@@ -53,6 +72,7 @@ export function TaskComments({ taskId, comments, members, userId, timezone, canW
     setError(rpcError ? describeAppError(normalizeDbError(rpcError)) : undefined);
     if (rpcError) return;
     setBody("");
+    writeDraft(draftKey, "");
     setClientId(null);
     router.refresh();
   }
@@ -123,6 +143,7 @@ export function TaskComments({ taskId, comments, members, userId, timezone, canW
             error={error}
             onChange={(event) => {
               setBody(event.target.value);
+              writeDraft(draftKey, event.target.value);
               // Другой текст — другая команда: прежний ключ вернул бы старый комментарий.
               setClientId(null);
             }}

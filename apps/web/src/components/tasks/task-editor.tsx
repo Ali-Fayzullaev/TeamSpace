@@ -26,6 +26,7 @@ import {
   useTransition,
   type FormEvent,
 } from "react";
+import { useLive } from "@/components/live/live-provider";
 import { ColorDot } from "@/components/projects/color";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -33,6 +34,9 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { useHydrated } from "@/components/ui/use-hydrated";
+import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
+import { readDraft, writeDraft } from "@/lib/chat/drafts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import type { LabelOption, MemberOption, TaskDetailView } from "@/lib/tasks/types";
@@ -60,6 +64,10 @@ export function TaskEditor({
 }) {
   const router = useRouter();
   const { notify } = useToast();
+  const hydrated = useHydrated();
+  const { connection, userId } = useLive();
+  const offline = connection === "offline";
+  const canChange = canWrite && !offline;
   const [saving, startSave] = useTransition();
   const [shown, show] = useOptimistic(task, (current, patch: Partial<TaskDetailView>) => ({
     ...current,
@@ -111,12 +119,14 @@ export function TaskEditor({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-w-0 flex-col gap-6">
         <TaskText
+          key={hydrated ? "ready" : "server"}
           task={task}
+          draftKey={hydrated ? `${userId}:task:${task.id}` : null}
           canWrite={canWrite}
           saving={saving}
           onSave={(text) => update(text, text)}
         />
-        <Checklist task={shown} canWrite={canWrite} run={run} />
+        <Checklist task={shown} canWrite={canWrite} offline={offline} run={run} />
       </div>
 
       <aside
@@ -126,7 +136,7 @@ export function TaskEditor({
         <Select
           label="Статус"
           value={shown.status}
-          disabled={!canWrite}
+          disabled={!canChange}
           onChange={(event) => {
             const status = event.target.value as TaskStatus;
             void run({ status }, async (supabase, expected) => {
@@ -149,7 +159,7 @@ export function TaskEditor({
         <Select
           label="Исполнитель"
           value={shown.assignee_id ?? ""}
-          disabled={!canWrite}
+          disabled={!canChange}
           onChange={(event) => {
             const assignee_id = event.target.value || null;
             void update({ assignee_id }, { assignee_id });
@@ -167,7 +177,7 @@ export function TaskEditor({
         <Select
           label="Приоритет"
           value={shown.priority}
-          disabled={!canWrite}
+          disabled={!canChange}
           onChange={(event) => {
             const priority = event.target.value as TaskPriority;
             void update({ priority }, { priority });
@@ -182,12 +192,18 @@ export function TaskEditor({
         <DueField
           key={shown.due_date ?? "none"}
           value={shown.due_date}
-          canWrite={canWrite}
+          canWrite={canChange}
           onSave={(due_date) => void update({ due_date }, { due_date })}
         />
-        <Labels task={shown} projectId={projectId} labels={labels} canWrite={canWrite} run={run} />
+        <Labels task={shown} projectId={projectId} labels={labels} canWrite={canChange} run={run} />
         <p aria-live="polite" className="text-muted min-h-[18px] text-xs leading-[18px]">
-          {!canWrite ? "Доступно только чтение" : saving ? "Сохраняем…" : "Изменения сохранены"}
+          {!canWrite
+            ? "Доступно только чтение"
+            : offline
+              ? "Нет связи: свойства пока нельзя изменить"
+              : saving
+                ? "Сохраняем…"
+                : "Изменения сохранены"}
         </p>
       </aside>
     </div>
@@ -245,21 +261,35 @@ type TextFields = { title: string; description: string };
 const sameText = (a: TextFields, b: TextFields) =>
   a.title === b.title && a.description === b.description;
 
-/** Название и описание. Несохранённый текст переживает обновления страницы и конфликт версий. */
+type StoredText = { draft: TextFields; base: TextFields };
+
+function readStoredText(key: string | null): StoredText | null {
+  try {
+    return key ? (JSON.parse(readDraft(key) || "null") as StoredText | null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Название и описание. Несохранённый текст переживает перезагрузку вкладки, обрыв связи и конфликт версий. */
 function TaskText({
   task,
+  draftKey,
   canWrite,
   saving,
   onSave,
 }: {
   task: TextFields;
+  /** null на сервере и до гидратации: хранилище вкладки ещё недоступно. */
+  draftKey: string | null;
   canWrite: boolean;
   saving: boolean;
   onSave: (text: TextFields) => Promise<boolean>;
 }) {
   const server: TextFields = { title: task.title, description: task.description };
-  const [draft, setDraft] = useState(server);
-  const [seen, setSeen] = useState(server);
+  const [stored] = useState(() => (canWrite ? readStoredText(draftKey) : null));
+  const [draft, setDraft] = useState(stored?.draft ?? server);
+  const [seen, setSeen] = useState(stored?.base ?? server);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<string>();
   const dirty = !sameText(draft, server);
@@ -271,12 +301,11 @@ function TaskText({
     else setConflict(!sameText(draft, server));
   }
 
+  useUnsavedWarning(dirty);
+  const unsaved = dirty ? JSON.stringify({ draft, base: seen } satisfies StoredText) : "";
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    if (draftKey && canWrite) writeDraft(draftKey, unsaved);
+  }, [canWrite, draftKey, unsaved]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -355,7 +384,17 @@ function TaskText({
   );
 }
 
-function Checklist({ task, canWrite, run }: { task: TaskDetailView; canWrite: boolean; run: Run }) {
+function Checklist({
+  task,
+  canWrite,
+  offline,
+  run,
+}: {
+  task: TaskDetailView;
+  canWrite: boolean;
+  offline: boolean;
+  run: Run;
+}) {
   const [title, setTitle] = useState("");
   const items = task.checklist;
   const full = items.length >= TASK_LIMITS.checklistMax;
@@ -391,7 +430,7 @@ function Checklist({ task, canWrite, run }: { task: TaskDetailView; canWrite: bo
                 <input
                   type="checkbox"
                   checked={item.done}
-                  disabled={!canWrite || item.id.startsWith("new-")}
+                  disabled={!canWrite || offline || item.id.startsWith("new-")}
                   onChange={(event) => {
                     const done = event.target.checked;
                     void run(
@@ -415,7 +454,7 @@ function Checklist({ task, canWrite, run }: { task: TaskDetailView; canWrite: bo
                   variant="ghost"
                   size="icon"
                   aria-label={`Удалить пункт «${item.title}»`}
-                  disabled={item.id.startsWith("new-")}
+                  disabled={offline || item.id.startsWith("new-")}
                   onClick={() =>
                     void run(
                       { checklist: items.filter((other) => other.id !== item.id) },
@@ -443,7 +482,7 @@ function Checklist({ task, canWrite, run }: { task: TaskDetailView; canWrite: bo
               onChange={(event) => setTitle(event.target.value)}
             />
           </div>
-          <Button type="submit" variant="secondary" disabled={!title.trim()}>
+          <Button type="submit" variant="secondary" disabled={offline || !title.trim()}>
             Добавить
           </Button>
         </form>
