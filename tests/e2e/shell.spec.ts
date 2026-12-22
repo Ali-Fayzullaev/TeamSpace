@@ -1,0 +1,105 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Дизайн-система", () => {
+  test("переключает тему и сохраняет выбор", async ({ page }) => {
+    await page.goto("/design");
+    await page.getByRole("radio", { name: "Тёмная" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("radio", { name: "Светлая" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("окно подтверждения закрывается по Escape и возвращает фокус", async ({ page }) => {
+    await page.goto("/design");
+    const trigger = page.getByRole("button", { name: "Открыть окно" });
+    await trigger.click();
+    await expect(page.getByRole("dialog", { name: "Удалить задачу?" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+});
+
+test.describe("Оболочка пространства", () => {
+  test("«Сегодня» показывает нулевое состояние без выдуманных данных", async ({ page }) => {
+    await page.goto("/w/studio-sever/today");
+    await expect(page.getByRole("heading", { level: 1, name: "Сегодня" })).toBeVisible();
+    await expect(page.getByText("На сегодня задач нет")).toBeVisible();
+  });
+
+  test("неизвестное пространство показывает нейтральную страницу", async ({ page }) => {
+    await page.goto("/w/chuzhoe-prostranstvo/today");
+    await expect(page.getByRole("heading", { name: "Материал недоступен" })).toBeVisible();
+    await expect(page.getByText("Студия Север")).toHaveCount(0);
+  });
+
+  test("палитра Ctrl/Cmd+K открывает раздел клавиатурой", async ({ page }) => {
+    await page.goto("/w/studio-sever/today");
+    const dialog = page.getByRole("dialog", { name: "Перейти к разделу" });
+    // Обработчик подключается после гидратации, поэтому повторяем нажатие до открытия.
+    await expect(async () => {
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(dialog).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await page.getByLabel("Название раздела").fill("Мои задачи");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/w\/studio-sever\/my-tasks$/);
+  });
+});
+
+test.describe("Адаптивность", () => {
+  test("на телефоне доступно нижнее меню и меню «Ещё»", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Проверка только для телефона");
+    await page.goto("/w/studio-sever/today");
+    const nav = page.getByRole("navigation", { name: "Основная навигация" });
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole("link")).toHaveCount(4);
+    await page.getByRole("button", { name: "Ещё" }).click();
+    await expect(page.getByRole("dialog", { name: "Разделы" })).toBeVisible();
+  });
+
+  test("на десктопе боковая панель видна, нижнего меню нет", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Проверка только для десктопа");
+    await page.goto("/w/studio-sever/today");
+    await expect(page.getByRole("complementary", { name: "Боковая панель" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Основная навигация" })).toBeHidden();
+  });
+
+  test("клавиатура доходит до раздела в боковой панели", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Проверка только для десктопа");
+    await page.goto("/w/studio-sever/today");
+    const sidebarLink = page
+      .getByRole("complementary", { name: "Боковая панель" })
+      .getByRole("link", { name: "Проекты" });
+    await page.keyboard.press("Tab");
+    for (
+      let i = 0;
+      i < 10 && !(await sidebarLink.evaluate((el) => el === document.activeElement));
+      i++
+    ) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(sidebarLink).toBeFocused();
+  });
+});
+
+test("каждый пункт навигации открывается без ошибки", async ({ page }) => {
+  const segments = [
+    "today",
+    "my-tasks",
+    "projects",
+    "chat",
+    "docs",
+    "inbox",
+    "search",
+    "members",
+    "settings",
+  ];
+  for (const segment of segments) {
+    const response = await page.goto(`/w/studio-sever/${segment}`);
+    expect(response?.status(), segment).toBeLessThan(400);
+    await expect(page.locator("h1").first(), segment).toBeVisible();
+  }
+});
