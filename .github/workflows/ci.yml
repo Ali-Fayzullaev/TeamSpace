@@ -149,13 +149,15 @@ jobs:
         if: always()
         run: pnpm stop:local
 
-      - name: Сохранить отчёт при ошибке
-        if: failure()
+      - name: Сохранить следы упавших и нестабильных проверок
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.browser }}
           path: |
             test-results/
+            !test-results/e2e/
             playwright-report/
             tests/e2e/visual/linux/
+          if-no-files-found: ignore
           retention-days: 7
