@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
 import { E2E_PASSWORD, call, readStatus } from "./global-setup";
 
 /** Помощники для локальной Supabase: отдельные пользователи и вызовы API под их сессиями. */
@@ -90,4 +92,36 @@ export async function mailLink(email: string, seen: string[] = []): Promise<stri
     await new Promise((done) => setTimeout(done, 250));
   }
   throw new Error("Письмо не пришло");
+}
+
+/** Вход через форму с переходом на нужный адрес. */
+export async function openAs(page: Page, account: Account, path: string) {
+  await page.goto(`/login?next=${encodeURIComponent(path)}`);
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Пароль").fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page).toHaveURL((url) => `${url.pathname}${url.search}` === path);
+}
+
+/** Запрос к локальной базе от имени администратора: только для того, что недоступно через API. */
+export function sql(query: string): string {
+  return execFileSync(
+    "docker",
+    ["exec", "supabase_db_teamspace", "psql", "-U", "postgres", "-d", "postgres", "-Atc", query],
+    { encoding: "utf8" },
+  ).trim();
+}
+
+export async function join(owner: Account, workspaceId: string, account: Account, role = "member") {
+  const invite = await createInvite(owner, workspaceId, role);
+  const accepted = await rpc(account, "accept_invite", { p_token: invite.token });
+  if (accepted.status >= 400) throw new Error(`join: ${JSON.stringify(accepted.body)}`);
+}
+
+export async function callFunction(account: Account, path: string, json: unknown) {
+  return call(`${env.API_URL}/functions/v1/attachments/${path}`, {
+    method: "POST",
+    headers: { apikey: env.PUBLISHABLE_KEY, authorization: `Bearer ${account.token}` },
+    json,
+  });
 }

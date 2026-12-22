@@ -9,6 +9,9 @@ export default defineConfig({
   globalSetup: "./tests/e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // При шести потоках запись журнала PostgreSQL в Docker останавливалась на секунды, и команды
+  // отменялись по таймауту. Три потока диск выдерживает.
+  workers: process.env.CI ? 2 : 3,
   timeout: 60_000,
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   outputDir: "test-results",
