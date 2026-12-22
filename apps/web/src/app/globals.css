@@ -1,26 +1,173 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * TeamSpace design tokens (ТЗ, раздел 4.1).
+ * Значения заданы семантическими CSS-переменными. Тема переключается атрибутом
+ * data-theme на <html>: "light" или "dark". Системная тема вычисляется в скрипте
+ * до первой отрисовки, чтобы не было вспышки.
+ */
+
+:root,
+[data-theme="light"] {
+  --ts-background: #f6f8fb;
+  --ts-surface: #ffffff;
+  --ts-surface-muted: #edf1f7;
+  --ts-text: #162033;
+  --ts-muted: #55647b;
+  --ts-border: #dce3ed;
+  --ts-primary: #3451d1;
+  --ts-primary-hover: #2b44b8;
+  --ts-primary-soft: #e8edfc;
+  --ts-on-primary: #ffffff;
+  --ts-success: #087451;
+  --ts-success-soft: #e3f5ee;
+  --ts-warning: #925100;
+  --ts-warning-soft: #fbf0de;
+  --ts-danger: #ba293d;
+  --ts-danger-soft: #fbe9ec;
+  --ts-focus: #3451d1;
+  --ts-overlay: rgb(22 32 51 / 0.4);
+  --ts-shadow-menu: 0 12px 32px -8px rgb(22 32 51 / 0.18), 0 2px 6px rgb(22 32 51 / 0.06);
+  --ts-shadow-drag: 0 18px 40px -12px rgb(22 32 51 / 0.28);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --ts-background: #0e121b;
+  --ts-surface: #171d29;
+  --ts-surface-muted: #202838;
+  --ts-text: #f1f5fc;
+  --ts-muted: #a8b5c9;
+  --ts-border: #303b4e;
+  --ts-primary: #a6b6ff;
+  --ts-primary-hover: #c1ceff;
+  --ts-primary-soft: #222c4d;
+  --ts-on-primary: #111a39;
+  --ts-success: #6edcb0;
+  --ts-success-soft: #173a30;
+  --ts-warning: #f8c66b;
+  --ts-warning-soft: #3d3119;
+  --ts-danger: #ff8997;
+  --ts-danger-soft: #3f1d24;
+  --ts-focus: #a6b6ff;
+  --ts-overlay: rgb(3 6 12 / 0.6);
+  --ts-shadow-menu: 0 16px 36px -8px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
+  --ts-shadow-drag: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-background: var(--ts-background);
+  --color-surface-muted: var(--ts-surface-muted);
+  --color-surface: var(--ts-surface);
+  --color-text: var(--ts-text);
+  --color-muted: var(--ts-muted);
+  --color-border: var(--ts-border);
+  --color-primary-hover: var(--ts-primary-hover);
+  --color-primary-soft: var(--ts-primary-soft);
+  --color-primary: var(--ts-primary);
+  --color-on-primary: var(--ts-on-primary);
+  --color-success-soft: var(--ts-success-soft);
+  --color-success: var(--ts-success);
+  --color-warning-soft: var(--ts-warning-soft);
+  --color-warning: var(--ts-warning);
+  --color-danger-soft: var(--ts-danger-soft);
+  --color-danger: var(--ts-danger);
+  --color-focus: var(--ts-focus);
+  --color-overlay: var(--ts-overlay);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans:
+    "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-modal: 18px;
+
+  --shadow-menu: var(--ts-shadow-menu);
+  --shadow-drag: var(--ts-shadow-drag);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-standard);
+  --animate-slide-up: slide-up 200ms var(--ease-standard);
+  --animate-slide-in-left: slide-in-left 220ms var(--ease-standard);
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    background: var(--ts-background);
+    color: var(--ts-text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  body {
+    background: var(--ts-background);
+    color: var(--ts-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ts-focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
