@@ -1,7 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -14,7 +13,8 @@ import {
   type AppError,
   type WorkspaceRole,
 } from "@teamspace/contracts";
-import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { AvatarField } from "@/components/personal/avatar-field";
+import { OperatorStatus } from "@/components/personal/operator-status";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,8 @@ const TIMEZONES = [
 ];
 
 export function ProfileSettings({ userId }: { userId: string }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const { notify } = useToast();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<"displayName" | "timezone", string>>>({});
@@ -90,17 +92,15 @@ export function ProfileSettings({ userId }: { userId: string }) {
       return;
     }
     notify({ tone: "success", title: "Профиль сохранён" });
-    profile.refetch();
+    void profile.refetch();
+    void queryClient.invalidateQueries({ queryKey: ["members"] });
+    // Имя в панели и время на страницах приходят с сервера.
+    router.refresh();
   }
 
   return (
-    <section
-      aria-labelledby="profile-title"
-      className="border-border bg-surface flex flex-col gap-5 rounded-[var(--radius-card)] border p-5"
-    >
-      <h2 id="profile-title" className="text-base font-semibold">
-        Профиль
-      </h2>
+    <div className="flex flex-col gap-6">
+      <AvatarField />
       {profile.data ? (
         <form
           key={profile.dataUpdatedAt}
@@ -134,19 +134,9 @@ export function ProfileSettings({ userId }: { userId: string }) {
             {errors.timezone ? <p className="text-danger text-xs">{errors.timezone}</p> : null}
           </div>
           <div>
-            <p className="mb-2 text-[13px] font-medium">Тема оформления</p>
-            <ThemeSwitcher />
-          </div>
-          <div>
             <Button type="submit" loading={saving}>
               Сохранить профиль
             </Button>
-            <Link
-              href="/reset-password/new"
-              className="text-primary ml-4 text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Сменить пароль
-            </Link>
           </div>
         </form>
       ) : profile.isError ? (
@@ -162,7 +152,7 @@ export function ProfileSettings({ userId }: { userId: string }) {
           aria-busy="true"
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -266,14 +256,8 @@ export function WorkspaceSettings({
   }
 
   return (
-    <section
-      aria-labelledby="workspace-title"
-      className="border-border bg-surface flex flex-col gap-6 rounded-[var(--radius-card)] border p-5"
-    >
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-5">
-        <h2 id="workspace-title" className="text-base font-semibold">
-          Пространство
-        </h2>
         {archived ? (
           <p className="text-warning text-sm">
             Пространство в архиве: содержимое доступно только для чтения.
@@ -316,6 +300,12 @@ export function WorkspaceSettings({
           </p>
         )}
       </div>
+
+      {canEdit ? (
+        <div className="border-border border-t pt-5 empty:hidden">
+          <OperatorStatus />
+        </div>
+      ) : null}
 
       {isOwner ? <TransferOwnership workspaceId={workspaceId} userId={userId} /> : null}
 
@@ -386,7 +376,7 @@ export function WorkspaceSettings({
         ) : null}
         {role ? <p className="sr-only">Ваша роль: {WORKSPACE_ROLE_LABELS[role]}</p> : null}
       </div>
-    </section>
+    </div>
   );
 }
 

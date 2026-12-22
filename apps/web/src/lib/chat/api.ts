@@ -99,6 +99,26 @@ function toAppError(body: unknown): AppError {
     : { code: "TEMPORARY_FAILURE", detail: null };
 }
 
+/** Вызов обработчика вложений под сессией пользователя. */
+export async function callAttachments(
+  path: string,
+  init: { headers?: Record<string, string>; body?: BodyInit },
+): Promise<{ body: unknown } | { error: AppError }> {
+  const headers = await sessionHeaders();
+  if (!headers) return { error: { code: "SESSION_EXPIRED", detail: null } };
+  try {
+    const response = await fetch(functionUrl(path), {
+      method: "POST",
+      headers: { ...headers, ...init.headers },
+      body: init.body,
+    });
+    const body: unknown = await response.json();
+    return response.ok ? { body } : { error: toAppError(body) };
+  } catch {
+    return { error: { code: "TEMPORARY_FAILURE", detail: null } };
+  }
+}
+
 /** Объект, которому принадлежит файл. */
 export type UploadTarget = { kind: "channel" | "task" | "document"; id: string };
 
@@ -152,18 +172,10 @@ export async function signAttachment(
   id: string,
   download = false,
 ): Promise<{ url: string } | { error: AppError }> {
-  const headers = await sessionHeaders();
-  if (!headers) return { error: { code: "SESSION_EXPIRED", detail: null } };
-  try {
-    const response = await fetch(functionUrl("sign"), {
-      method: "POST",
-      headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ id, download }),
-    });
-    const body: unknown = await response.json();
-    if (!response.ok) return { error: toAppError(body) };
-    return { url: getSupabaseEnv().url + (body as { path: string }).path };
-  } catch {
-    return { error: { code: "TEMPORARY_FAILURE", detail: null } };
-  }
+  const result = await callAttachments("sign", {
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id, download }),
+  });
+  if ("error" in result) return result;
+  return { url: getSupabaseEnv().url + (result.body as { path: string }).path };
 }

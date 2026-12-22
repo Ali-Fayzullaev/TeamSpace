@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import {
   INVITABLE_ROLES,
@@ -9,13 +10,15 @@ import {
   normalizeDbError,
   type WorkspaceRole,
 } from "@teamspace/contracts";
+import { PersonAvatar } from "@/components/chat/person-avatar";
+import { useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { fetchMembers, membersKey } from "@/lib/live/members";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-type Member = { user_id: string; display_name: string; role: WorkspaceRole; joined_at: string };
 type Invite = {
   id: string;
   role: WorkspaceRole;
@@ -50,14 +53,15 @@ export function MembersPanel({
   const [freshLink, setFreshLink] = useState<{ url: string; expires: string } | null>(null);
 
   const members = useQuery({
-    queryKey: ["members", workspaceId],
-    queryFn: async () => {
-      const supabase = createSupabaseBrowserClient();
-      const { data, error } = await supabase.rpc("list_members", { p_workspace: workspaceId });
-      if (error) fail(error);
-      return (data ?? []) as Member[];
-    },
+    queryKey: membersKey(workspaceId),
+    queryFn: () => fetchMembers(workspaceId),
   });
+  const online = useOnline();
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLocaleLowerCase("ru");
+  const visible = (members.data ?? []).filter((member) =>
+    member.display_name.toLocaleLowerCase("ru").includes(needle),
+  );
 
   const invites = useQuery({
     queryKey: ["invites", workspaceId],
@@ -177,10 +181,22 @@ export function MembersPanel({
         aria-labelledby="members-list"
         className="border-border bg-surface rounded-[var(--radius-card)] border"
       >
-        <div className="border-border border-b px-5 py-3.5">
-          <h2 id="members-list" className="text-base font-semibold">
+        <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
+          <h2 id="members-list" className="flex items-center gap-2 text-base font-semibold">
             Состав
+            <span className="text-muted tabular text-sm font-medium">{members.data?.length}</span>
           </h2>
+          <label className="border-border bg-surface focus-within:border-primary flex h-9 items-center gap-2 rounded-[var(--radius-control)] border px-3 max-sm:w-full sm:w-60 pointer-coarse:h-11">
+            <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
+            <span className="sr-only">Поиск участника</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Имя"
+              className="placeholder:text-muted min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
+          </label>
         </div>
         {members.isPending ? (
           <div className="flex flex-col gap-3 p-5">
@@ -189,14 +205,18 @@ export function MembersPanel({
           </div>
         ) : members.isError ? (
           <div className="flex flex-col items-start gap-3 p-5">
-            <p className="text-danger text-sm">{describeAppError(members.error as never)}</p>
+            <p className="text-danger text-sm">
+              {describeAppError(normalizeDbError(members.error))}
+            </p>
             <Button variant="secondary" size="sm" onClick={() => members.refetch()}>
               Повторить
             </Button>
           </div>
+        ) : visible.length === 0 ? (
+          <p className="text-muted px-5 py-8 text-center text-sm">Никого не нашли</p>
         ) : (
           <ul className="divide-border divide-y">
-            {members.data.map((member) => {
+            {visible.map((member) => {
               const isMe = member.user_id === myUserId;
               const editable =
                 canManage &&
@@ -205,8 +225,14 @@ export function MembersPanel({
                 (myRole === "owner" || member.role !== "admin");
               return (
                 <li key={member.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <span className="bg-surface-muted grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold">
-                    {member.display_name.slice(0, 2).toUpperCase()}
+                  <span className="relative">
+                    <PersonAvatar name={member.display_name} userId={member.user_id} />
+                    {online.has(member.user_id) ? (
+                      <span
+                        aria-hidden="true"
+                        className="bg-success border-surface absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2"
+                      />
+                    ) : null}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
@@ -214,7 +240,8 @@ export function MembersPanel({
                       {isMe ? <span className="text-muted"> · вы</span> : null}
                     </p>
                     <p className="text-muted text-xs">
-                      с {new Date(member.joined_at).toLocaleDateString("ru-RU")}
+                      {online.has(member.user_id) ? "В сети · " : ""}с{" "}
+                      {new Date(member.joined_at).toLocaleDateString("ru-RU")}
                     </p>
                   </div>
                   {editable ? (
