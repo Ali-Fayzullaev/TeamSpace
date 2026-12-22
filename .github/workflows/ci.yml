@@ -39,10 +39,46 @@ jobs:
       - name: Production-сборка
         run: pnpm build
 
+  database:
+    name: База данных (pgTAP и типы)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v4
+
+      - name: Установить pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Установить Node.js из .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Установить зависимости по lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Запустить локальный Supabase
+        run: pnpm setup:local
+
+      - name: Прогнать pgTAP-тесты
+        run: pnpm exec supabase test db
+
+      - name: Проверить, что типы БД соответствуют миграциям
+        run: |
+          pnpm exec supabase gen types typescript --local > packages/contracts/src/database.types.ts
+          pnpm exec prettier --write packages/contracts/src/database.types.ts > /dev/null
+          git diff --exit-code -- packages/contracts/src/database.types.ts
+
+      - name: Остановить локальный Supabase
+        if: always()
+        run: pnpm stop:local
+
   e2e:
     name: Браузерные проверки (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     needs: check
     steps:
       - name: Получить код
@@ -63,8 +99,15 @@ jobs:
       - name: Установить Chromium для Playwright
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Запустить локальный Supabase
+        run: pnpm setup:local
+
       - name: Запустить сквозные проверки
         run: pnpm test:e2e
+
+      - name: Остановить локальный Supabase
+        if: always()
+        run: pnpm stop:local
 
       - name: Сохранить отчёт при ошибке
         if: failure()
