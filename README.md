@@ -15,11 +15,11 @@
 
 ## Скриншоты
 
-| Светлая тема                                                                | Тёмная тема                                                                    |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| ![Раздел «Сегодня», светлая тема](docs/screenshots/shell-light-desktop.png) | ![Раздел «Сегодня», тёмная тема](docs/screenshots/shell-dark-desktop.png)      |
-| ![Доска проекта](docs/screenshots/stage-3-board-light.png)                  | ![Карточка задачи, тёмная тема](docs/screenshots/stage-3-task-dark.png)        |
-| ![Канал и ветка](docs/screenshots/stage-4-chat-light.png)                   | ![Чат на телефоне, тёмная тема](docs/screenshots/stage-4-chat-mobile-dark.png) |
+| Светлая тема                                                           | Тёмная тема                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| ![Экран «Сегодня», светлая тема](docs/screenshots/v1-today-light.webp) | ![Экран «Сегодня», тёмная тема](docs/screenshots/v1-today-dark.webp)      |
+| ![Доска проекта](docs/screenshots/v1-board-light.webp)                 | ![Документ, тёмная тема](docs/screenshots/v1-document-dark.webp)          |
+| ![Канал проекта](docs/screenshots/v1-chat-light.webp)                  | ![Чат на телефоне, тёмная тема](docs/screenshots/v1-chat-phone-dark.webp) |
 
 Витрина дизайн-системы: [`/design`](http://localhost:3000/design) (после запуска).
 
@@ -52,6 +52,10 @@ pnpm dev           # приложение на http://localhost:3000
 
 Остановить локальное окружение без потери данных: `pnpm stop:local`. Следующий `pnpm setup:local`
 поднимет его с теми же данными.
+
+Если порт 3000 занят, запустите `pnpm dev --port 3400` и укажите этот адрес в
+`NEXT_PUBLIC_SITE_URL` файла `apps/web/.env.local`, чтобы ссылки из писем вели куда нужно. Порты 3000 и
+3400 уже разрешены в `supabase/config.jsonc`.
 
 ## Посмотреть вдвоём
 
