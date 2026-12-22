@@ -113,8 +113,20 @@ jobs:
       - name: Установить зависимости по lockfile
         run: pnpm install --frozen-lockfile
 
+      - name: Взять браузер из кэша
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Установить браузер для Playwright
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        # Загрузка изредка зависает: обрываем и пробуем ещё раз.
+        timeout-minutes: 15
+        run: |
+          for attempt in 1 2 3; do
+            timeout 270 pnpm exec playwright install --with-deps ${{ matrix.browser }} && exit 0
+          done
+          exit 1
 
       - name: Запустить локальный Supabase
         run: pnpm setup:local
