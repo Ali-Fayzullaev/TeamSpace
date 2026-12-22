@@ -1,13 +1,16 @@
 import { todayInTimezone } from "@teamspace/contracts";
 import { ChevronLeft, MessageSquare } from "lucide-react";
 import Link from "next/link";
+import { LinkedDocuments } from "@/components/docs/linked-items";
 import { ColorDot } from "@/components/projects/color";
 import { TaskComments } from "@/components/tasks/task-comments";
 import { TaskEditor } from "@/components/tasks/task-editor";
+import { TaskFiles } from "@/components/tasks/task-files";
 import { Badge } from "@/components/ui/badge";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { decodeMentions, suggestTaskTitle } from "@/lib/chat/format";
 import { getTaskSource, listTaskComments } from "@/lib/data/chat";
+import { listTaskDocuments, listTaskFiles } from "@/lib/data/docs";
 import { getTaskDetail, listLabels, listMembers } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
 import { describeTaskEvent, formatTimestamp } from "@/lib/tasks/format";
@@ -30,17 +33,20 @@ export default async function TaskPage({
   if (!context || !detail) return <UnavailableState />;
 
   const { task, project, events, completed } = detail;
-  const [members, labels, source, comments] = await Promise.all([
+  const [members, labels, source, comments, documents, files] = await Promise.all([
     listMembers(context.workspace.id),
     listLabels(project.id),
     getTaskSource(task.id),
     listTaskComments(task.id),
+    listTaskDocuments(task.id),
+    listTaskFiles(task.id),
   ]);
   const names = new Map(members.map((member) => [member.user_id, member.display_name]));
   const nameOf = (userId: string | null) =>
     userId ? (names.get(userId) ?? "Бывший участник") : "Удалённый пользователь";
   const today = todayInTimezone(context.workspace.timezone);
   const archived = project.archived_at !== null || context.workspace.archived;
+  const canWrite = !archived && context.role !== "viewer";
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
@@ -98,8 +104,19 @@ export default async function TaskPage({
         projectId={project.id}
         members={members}
         labels={labels}
-        canWrite={!archived && context.role !== "viewer"}
+        canWrite={canWrite}
       />
+
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <LinkedDocuments
+          taskId={task.id}
+          workspaceId={context.workspace.id}
+          slug={slug}
+          documents={documents}
+          canWrite={canWrite}
+        />
+        <TaskFiles taskId={task.id} files={files} canWrite={canWrite} />
+      </div>
 
       <TaskComments
         taskId={task.id}
@@ -107,7 +124,7 @@ export default async function TaskPage({
         members={members}
         userId={context.userId}
         timezone={context.userTimezone}
-        canWrite={!archived && context.role !== "viewer"}
+        canWrite={canWrite}
       />
 
       <section
