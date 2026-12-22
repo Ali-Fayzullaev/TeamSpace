@@ -6,14 +6,17 @@ const BASE_URL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
+  globalSetup: "./tests/e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
   reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
   outputDir: "test-results",
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     locale: "ru-RU",
+    storageState: "test-results/e2e/storage-state.json",
     timezoneId: "Europe/Moscow",
   },
   projects: [
