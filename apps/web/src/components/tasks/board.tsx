@@ -1,0 +1,370 @@
+"use client";
+
+import {
+  TASK_STATUSES,
+  TASK_STATUS_LABELS,
+  describeAppError,
+  normalizeDbError,
+  type TaskStatus,
+} from "@teamspace/contracts";
+import { ListChecks, MoreHorizontal } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  startTransition,
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+  type DragEvent,
+  type KeyboardEvent,
+} from "react";
+import { LabelChip } from "@/components/projects/color";
+import { cn } from "@/components/ui/cn";
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
+import { useToast } from "@/components/ui/toast";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { nullable } from "@/lib/supabase/nullable";
+import { columnOf, moveLocally, stepTarget } from "@/lib/tasks/order";
+import type { LabelOption, MemberOption, TaskRow } from "@/lib/tasks/types";
+import { Avatar, DueBadge, StatusIcon } from "./bits";
+
+type Move = { task: TaskRow; status: TaskStatus; beforeId: string | null };
+type DropTarget = { status: TaskStatus; beforeId: string | null };
+
+export function TaskBoard({
+  tasks,
+  slug,
+  projectKey,
+  members,
+  labels,
+  today,
+  canWrite,
+  orderVisible,
+}: {
+  tasks: TaskRow[];
+  slug: string;
+  projectKey: string;
+  members: MemberOption[];
+  labels: LabelOption[];
+  today: string;
+  canWrite: boolean;
+  /** false, если включён фильтр или сортировка: настоящий порядок скрыт. */
+  orderVisible: boolean;
+}) {
+  const router = useRouter();
+  const { notify } = useToast();
+  const [saving, startMove] = useTransition();
+  const [shown, showMove] = useOptimistic(tasks, (current, move: Move) =>
+    moveLocally(current, move.task.id, move.status, move.beforeId),
+  );
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<DropTarget | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  // На телефоне доска показывает по одному статусу (раздел 4.2 ТЗ).
+  const [phoneStatus, setPhoneStatus] = useState<TaskStatus>("todo");
+  const focusAfterMove = useRef<string | null>(null);
+
+  // Карточка переезжает в другой список и монтируется заново: возвращаем ей фокус.
+  useEffect(() => {
+    if (!focusAfterMove.current) return;
+    document.getElementById(`task-${focusAfterMove.current}`)?.focus();
+    if (!saving) focusAfterMove.current = null;
+  }, [shown, saving]);
+
+  function column(status: TaskStatus) {
+    return orderVisible ? columnOf(shown, status) : shown.filter((task) => task.status === status);
+  }
+
+  function move({ task, status, beforeId }: Move, keepFocus: boolean) {
+    if (!canWrite || saving || beforeId === task.id) return;
+    const name = `${projectKey}-${task.number}`;
+    if (keepFocus) focusAfterMove.current = task.id;
+    if (status !== task.status) setPhoneStatus((current) => (keepFocus ? status : current));
+
+    startMove(async () => {
+      showMove({ task, status, beforeId });
+      const { error } = await createSupabaseBrowserClient().rpc("move_task", {
+        p_task: task.id,
+        p_status: status,
+        p_before: nullable(beforeId),
+        p_expected_revision: task.revision,
+      });
+      if (error) {
+        const appError = normalizeDbError(error);
+        const conflict = appError.code === "CONFLICT";
+        // Снимок не меняли: после обновления карточка вернётся на место с сервера.
+        notify({
+          tone: "error",
+          title: `${name} не перемещена`,
+          description: conflict
+            ? "Карточку уже изменили в другой вкладке. Показано её текущее положение, повторите перемещение."
+            : describeAppError(appError),
+        });
+        setAnnouncement(`${name} не перемещена`);
+      } else {
+        setAnnouncement(`${name}: ${TASK_STATUS_LABELS[status]}`);
+      }
+      startTransition(() => router.refresh());
+    });
+  }
+
+  function step(task: TaskRow, direction: "up" | "down") {
+    const beforeId = stepTarget(column(task.status), task.id, direction);
+    if (beforeId !== undefined) move({ task, status: task.status, beforeId }, true);
+  }
+
+  function onCardKeyDown(event: KeyboardEvent, task: TaskRow) {
+    if (!canWrite || !event.altKey) return;
+    const index = TASK_STATUSES.indexOf(task.status);
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const status = TASK_STATUSES[index + (event.key === "ArrowRight" ? 1 : -1)];
+      if (status) move({ task, status, beforeId: null }, true);
+    } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && orderVisible) {
+      event.preventDefault();
+      step(task, event.key === "ArrowUp" ? "up" : "down");
+    }
+  }
+
+  function onColumnDragOver(event: DragEvent<HTMLElement>, status: TaskStatus) {
+    const dragged = shown.find((task) => task.id === draggedId);
+    if (!dragged) return;
+    // При скрытом порядке разрешён только перенос в другую колонку.
+    if (!orderVisible && dragged.status === status) return setDrop(null);
+    event.preventDefault();
+    let beforeId: string | null = null;
+    if (orderVisible) {
+      const cards = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-task]")];
+      const next = cards.find((card) => {
+        const box = card.getBoundingClientRect();
+        return card.dataset.task !== draggedId && event.clientY < box.top + box.height / 2;
+      });
+      beforeId = next?.dataset.task ?? null;
+    }
+    if (drop?.status !== status || drop.beforeId !== beforeId) setDrop({ status, beforeId });
+  }
+
+  function endDrag() {
+    setDraggedId(null);
+    setDrop(null);
+  }
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault();
+    const task = shown.find((item) => item.id === draggedId);
+    if (task && drop) {
+      const ordered = column(task.status);
+      const currentNext = ordered[ordered.findIndex((item) => item.id === task.id) + 1]?.id ?? null;
+      const samePlace = task.status === drop.status && currentNext === drop.beforeId;
+      if (!samePlace) move({ task, ...drop }, false);
+    }
+    endDrag();
+  }
+
+  const memberNames = new Map(members.map((member) => [member.user_id, member.display_name]));
+  const labelById = new Map(labels.map((label) => [label.id, label]));
+
+  return (
+    <div className="flex flex-col gap-3" aria-busy={saving}>
+      <div className="flex min-h-5 items-center justify-between gap-4">
+        {canWrite ? (
+          <p id="board-help" className="text-muted text-xs leading-[18px] max-md:sr-only">
+            {orderVisible
+              ? "Перетащите карточку или нажмите на ней Alt и стрелку."
+              : "Включён фильтр или сортировка: карточку можно перенести в другую колонку, порядок внутри колонки менять нельзя."}
+          </p>
+        ) : (
+          <p className="text-muted text-xs leading-[18px]">Доступно только чтение.</p>
+        )}
+        <p aria-live="polite" className="text-muted shrink-0 text-xs leading-[18px]">
+          {saving ? "Сохраняем…" : <span className="sr-only">{announcement}</span>}
+        </p>
+      </div>
+
+      <div
+        role="group"
+        aria-label="Статус на доске"
+        className="flex gap-2 overflow-x-auto md:hidden"
+      >
+        {TASK_STATUSES.map((status) => (
+          <button
+            key={status}
+            type="button"
+            aria-pressed={phoneStatus === status}
+            onClick={() => setPhoneStatus(status)}
+            className={cn(
+              "flex h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm font-medium",
+              phoneStatus === status
+                ? "border-primary bg-primary-soft text-primary"
+                : "border-border bg-surface text-muted",
+            )}
+          >
+            {TASK_STATUS_LABELS[status]}
+            <span className="tabular text-xs">{column(status).length}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex gap-4 md:max-h-[calc(100dvh-220px)] md:min-h-[360px] md:overflow-auto md:pb-3">
+        {TASK_STATUSES.map((status) => {
+          const items = column(status);
+          const isTarget = drop?.status === status;
+          return (
+            <section
+              key={status}
+              aria-label={TASK_STATUS_LABELS[status]}
+              data-status={status}
+              onDragOver={(event) => onColumnDragOver(event, status)}
+              onDrop={onDrop}
+              className={cn(
+                "bg-surface-muted/60 min-w-0 flex-1 rounded-[var(--radius-card)] md:h-fit md:min-h-full md:max-w-[320px] md:min-w-[292px]",
+                phoneStatus === status ? "" : "max-md:hidden",
+                isTarget && "ring-primary/50 ring-2 ring-inset",
+              )}
+            >
+              <h2 className="bg-surface-muted sticky top-0 z-10 flex items-center gap-2 rounded-t-[var(--radius-card)] px-3 py-3 text-sm font-semibold max-md:hidden">
+                <StatusIcon status={status} />
+                {TASK_STATUS_LABELS[status]}
+                <span className="text-muted tabular font-medium">{items.length}</span>
+              </h2>
+              <ul className="flex min-h-24 flex-col gap-2 p-2">
+                {items.map((task) => (
+                  <li key={task.id} data-task={task.id}>
+                    {isTarget && drop.beforeId === task.id ? <InsertionMark /> : null}
+                    <article
+                      draggable={canWrite && !saving}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", `${projectKey}-${task.number}`);
+                        setDraggedId(task.id);
+                      }}
+                      onDragEnd={endDrag}
+                      className={cn(
+                        "group bg-surface border-border hover:border-muted relative flex flex-col gap-2.5 rounded-xl border p-3 transition-colors duration-150",
+                        canWrite && "md:cursor-grab",
+                        draggedId === task.id && "opacity-40",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-muted tabular text-xs leading-[18px]">
+                          {projectKey}-{task.number}
+                        </span>
+                        {canWrite ? (
+                          <Menu>
+                            <MenuTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label={`Переместить ${projectKey}-${task.number}`}
+                                className="text-muted hover:bg-surface-muted hover:text-text relative z-10 -mt-1.5 -mr-1.5 grid size-8 place-items-center rounded-lg pointer-coarse:size-11"
+                              >
+                                <MoreHorizontal className="size-4" aria-hidden="true" />
+                              </button>
+                            </MenuTrigger>
+                            <MenuContent label="Переместить" align="end">
+                              <MenuLabel>Переместить в</MenuLabel>
+                              {TASK_STATUSES.filter((target) => target !== task.status).map(
+                                (target) => (
+                                  <MenuItem
+                                    key={target}
+                                    icon={<StatusIcon status={target} />}
+                                    onSelect={() =>
+                                      move({ task, status: target, beforeId: null }, true)
+                                    }
+                                  >
+                                    {TASK_STATUS_LABELS[target]}
+                                  </MenuItem>
+                                ),
+                              )}
+                              {orderVisible ? (
+                                <>
+                                  <MenuItem
+                                    shortcut="Alt ↑"
+                                    disabled={items[0]?.id === task.id}
+                                    onSelect={() => step(task, "up")}
+                                  >
+                                    Выше
+                                  </MenuItem>
+                                  <MenuItem
+                                    shortcut="Alt ↓"
+                                    disabled={items.at(-1)?.id === task.id}
+                                    onSelect={() => step(task, "down")}
+                                  >
+                                    Ниже
+                                  </MenuItem>
+                                </>
+                              ) : null}
+                            </MenuContent>
+                          </Menu>
+                        ) : null}
+                      </div>
+                      <Link
+                        id={`task-${task.id}`}
+                        href={`/w/${slug}/tasks/${task.id}`}
+                        draggable={false}
+                        aria-describedby={canWrite ? "board-help" : undefined}
+                        onKeyDown={(event) => onCardKeyDown(event, task)}
+                        className="line-clamp-3 text-sm leading-[22px] font-medium break-words after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ts-focus)]"
+                      >
+                        {task.title}
+                      </Link>
+                      {task.labelIds.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {task.labelIds.slice(0, 2).map((id) => {
+                            const label = labelById.get(id);
+                            return label ? (
+                              <LabelChip key={id} name={label.name} color={label.color} />
+                            ) : null;
+                          })}
+                          {task.labelIds.length > 2 ? (
+                            <span className="text-muted text-xs leading-6">
+                              +{task.labelIds.length - 2}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {task.due_date || task.checklist.total > 0 || task.assignee_id ? (
+                        <div className="flex min-h-6 items-center gap-2">
+                          {task.due_date ? (
+                            <DueBadge due={task.due_date} status={task.status} today={today} />
+                          ) : null}
+                          {task.checklist.total > 0 ? (
+                            <span className="text-muted tabular inline-flex items-center gap-1 text-xs">
+                              <ListChecks className="size-3.5" aria-hidden="true" />
+                              <span className="sr-only">Чек-лист: </span>
+                              {task.checklist.done}/{task.checklist.total}
+                            </span>
+                          ) : null}
+                          {task.assignee_id ? (
+                            <span className="ml-auto">
+                              <Avatar name={memberNames.get(task.assignee_id) ?? "Участник"} />
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </article>
+                  </li>
+                ))}
+                {isTarget && drop.beforeId === null ? (
+                  <li>
+                    <InsertionMark />
+                  </li>
+                ) : null}
+                {items.length === 0 && !isTarget ? (
+                  <li className="text-muted px-2 py-6 text-center text-xs leading-[18px]">
+                    {orderVisible ? "Нет задач" : "Нет задач по фильтру"}
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function InsertionMark() {
+  return <div aria-hidden="true" className="bg-primary my-1 h-0.5 rounded-full" />;
+}
