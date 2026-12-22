@@ -13,7 +13,7 @@ export function PendingMessage({ item }: { item: OutboxItem }) {
   const failed = item.state === "failed";
   return (
     <div className="flex gap-3 px-4 py-1.5 md:px-5" aria-busy={item.state === "sending"}>
-      <PersonAvatar name={nameOf(userId)} />
+      <PersonAvatar name={nameOf(userId)} userId={userId} />
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-2 text-sm">
           <span className="truncate font-semibold">{nameOf(userId)}</span>

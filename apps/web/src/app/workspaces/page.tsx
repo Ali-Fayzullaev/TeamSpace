@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FormMessage } from "@/components/auth/auth-shell";
 import { Logo } from "@/components/brand/logo";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
 import { WORKSPACE_ROLE_LABELS, type WorkspaceRole } from "@teamspace/contracts";
@@ -9,7 +10,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Пространства" };
 export const instant = false;
 
-export default async function WorkspacesPage() {
+export default async function WorkspacesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ closed?: string | string[] }>;
+}) {
+  const { closed } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -48,6 +54,11 @@ export default async function WorkspacesPage() {
           <h1 id="my-workspaces" className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">
             Пространства
           </h1>
+          {closed ? (
+            <FormMessage tone="error">
+              Доступ к пространству закрыт. Обратитесь к его администратору, если это ошибка.
+            </FormMessage>
+          ) : null}
           {items.length === 0 ? (
             <div className="border-border bg-surface rounded-[var(--radius-card)] border border-dashed px-6 py-12 text-center">
               <p className="text-sm font-medium">У вас пока нет пространств</p>

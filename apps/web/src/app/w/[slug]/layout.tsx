@@ -1,8 +1,10 @@
 import { Suspense, type ReactNode } from "react";
+import { LiveProvider } from "@/components/live/live-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { listMembers } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
 
 type Params = Promise<{ slug: string }>;
@@ -30,15 +32,25 @@ async function ResolvedWorkspace({ children, params }: { children: ReactNode; pa
     return <UnavailableState />;
   }
 
+  const { workspace } = context;
+  const members = await listMembers(workspace.id);
   return (
-    <QueryProvider>
-      <AppShell
-        workspaceSlug={context.workspace.slug}
-        workspaceName={context.workspace.name}
-        userName={context.userName}
+    // Ключ: при смене пространства подписки и кэш прежней команды сбрасываются.
+    <QueryProvider key={workspace.id}>
+      <LiveProvider
+        workspaceId={workspace.id}
+        slug={workspace.slug}
+        userId={context.userId}
+        role={context.role}
+        archived={workspace.archived}
+        timezone={context.userTimezone}
+        members={members}
+        presenceTopic={workspace.presenceTopic}
       >
-        {children}
-      </AppShell>
+        <AppShell workspaceName={workspace.name} userName={context.userName}>
+          {children}
+        </AppShell>
+      </LiveProvider>
     </QueryProvider>
   );
 }

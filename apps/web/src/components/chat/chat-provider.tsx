@@ -1,23 +1,23 @@
 "use client";
 
 import { describeAppError, normalizeDbError, type WorkspaceRole } from "@teamspace/contracts";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useLive, type Connection } from "@/components/live/live-provider";
 import { fetchChannels } from "@/lib/chat/api";
 import type { ChatChannel, ChatSignal, OutboxItem } from "@/lib/chat/types";
+import { channelsKey } from "@/lib/live/members";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import type { MemberOption } from "@/lib/tasks/types";
-
-type Connection = "connecting" | "online" | "offline";
 
 type ChatContextValue = {
   workspaceId: string;
@@ -47,28 +47,26 @@ export function useChat(): ChatContextValue {
   return value;
 }
 
-const POLL_MS = 30_000;
 const SEND_TIMEOUT_MS = 15_000;
 
-type Props = Pick<
-  ChatContextValue,
-  "workspaceId" | "slug" | "timezone" | "userId" | "role" | "archived" | "members" | "channels"
-> & { children: ReactNode };
-
-/** Одна подписка Realtime на пространство, счётчики каналов и очередь отправки. */
+/** Сигналы и счётчики каналов из общей подписки, очередь отправки сообщений. */
 export function ChatProvider({
   children,
-  members: initialMembers,
   channels: initialChannels,
-  ...props
-}: Props) {
-  const { workspaceId, userId } = props;
-  const [channels, setChannels] = useState(initialChannels);
-  const [members, setMembers] = useState(initialMembers);
-  const [connection, setConnection] = useState<Connection>("connecting");
+}: {
+  channels: ChatChannel[];
+  children: ReactNode;
+}) {
+  const live = useLive();
+  const { workspaceId, listen: listenLive } = live;
+  const queryClient = useQueryClient();
+  const { data: channels } = useQuery({
+    queryKey: channelsKey(workspaceId),
+    queryFn: () => fetchChannels(workspaceId),
+    initialData: initialChannels,
+  });
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
   const listeners = useRef(new Set<(signal: ChatSignal) => void>());
-  const knownMembers = useRef(new Set(initialMembers.map((member) => member.user_id)));
 
   const listen = useCallback((listener: (signal: ChatSignal) => void) => {
     listeners.current.add(listener);
@@ -80,111 +78,33 @@ export function ChatProvider({
     for (const listener of listeners.current) listener(signal);
   }, []);
 
-  const channelRequest = useRef(0);
-  const refreshChannels = useCallback(async () => {
-    const request = ++channelRequest.current;
-    try {
-      const next = await fetchChannels(workspaceId);
-      if (request === channelRequest.current) setChannels(next);
-    } catch {
-      // Счётчики обновит следующее событие или опрос.
-    }
-  }, [workspaceId]);
+  const refreshChannels = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),
+    [queryClient, workspaceId],
+  );
 
-  const refreshMembers = useCallback(async () => {
-    const { data } = await createSupabaseBrowserClient().rpc("list_members", {
-      p_workspace: workspaceId,
-    });
-    if (!data) return;
-    for (const member of data) knownMembers.current.add(member.user_id);
-    setMembers(data.map((member) => ({ ...member, role: member.role as WorkspaceRole })));
-  }, [workspaceId]);
-
-  useEffect(() => {
-    const supabase = createSupabaseBrowserClient();
-    let active = true;
-    let countsTimer: ReturnType<typeof setTimeout> | undefined;
-    let online = false;
-
-    const updateCounts = () => {
-      countsTimer ??= setTimeout(() => {
-        countsTimer = undefined;
-        void refreshChannels();
-      }, 200);
-    };
-    const resync = () => {
-      updateCounts();
-      emit({ type: "resync" });
-    };
-    const setOnline = (next: boolean) => {
-      if (!active) return;
-      online = next;
-      setConnection(next ? "online" : "offline");
-    };
-
-    type Row = Record<string, string | null>;
-    const watch = (table: string, onRow: (row: Row, event: string) => void) => {
-      realtime.on(
-        "postgres_changes",
-        { event: "*", schema: "public", table, filter: `workspace_id=eq.${workspaceId}` },
-        (payload) => {
-          // DELETE не проходит через RLS и строк не содержит: физических удалений в чате нет.
-          if (payload.eventType !== "DELETE") onRow(payload.new as Row, payload.eventType);
-        },
-      );
-    };
-    const realtime = supabase.channel(`workspace:${workspaceId}:chat`);
-    watch("messages", (row, event) => {
-      if (row.author_id && !knownMembers.current.has(row.author_id)) {
-        knownMembers.current.add(row.author_id);
-        void refreshMembers();
-      }
-      emit({
-        type: "message",
-        id: String(row.id),
-        channelId: String(row.channel_id),
-        parentId: row.parent_id ?? null,
-        inserted: event === "INSERT",
-      });
-      if (!row.parent_id) updateCounts();
-    });
-    watch("reactions", (row) => emit({ type: "related", messageId: String(row.message_id) }));
-    watch("message_tasks", (row) => emit({ type: "related", messageId: String(row.message_id) }));
-    watch("tasks", (row) => emit({ type: "task", taskId: String(row.id) }));
-    watch("channel_reads", updateCounts);
-    watch("channels", updateCounts);
-    // Подписка на базу готова позже, чем канал: события между ними закрывает повторная сверка.
-    realtime.on("system", {}, (payload: { extension?: string; status?: string }) => {
-      if (payload.extension !== "postgres_changes") return;
-      setOnline(payload.status === "ok");
-      if (payload.status === "ok") resync();
-    });
-
-    void (async () => {
-      // Без токена пользователя RLS отфильтрует все события.
-      await supabase.auth.getSession();
-      await supabase.realtime.setAuth();
-      if (!active) return;
-      realtime.subscribe((status) => {
-        if (status !== "SUBSCRIBED") setOnline(false);
-      });
-    })();
-
-    const onOffline = () => setOnline(false);
-    window.addEventListener("offline", onOffline);
-    window.addEventListener("online", resync);
-    const poll = setInterval(() => {
-      if (!online) resync();
-    }, POLL_MS);
-    return () => {
-      active = false;
-      clearTimeout(countsTimer);
-      clearInterval(poll);
-      window.removeEventListener("offline", onOffline);
-      window.removeEventListener("online", resync);
-      void supabase.removeChannel(realtime);
-    };
-  }, [workspaceId, emit, refreshChannels, refreshMembers]);
+  useEffect(
+    () =>
+      listenLive((event) => {
+        if (event.type === "resync") {
+          emit(event);
+          return;
+        }
+        const { table, row, inserted } = event;
+        if (table === "messages") {
+          emit({
+            type: "message",
+            id: String(row.id),
+            channelId: String(row.channel_id),
+            parentId: row.parent_id ?? null,
+            inserted,
+          });
+        } else if (table === "reactions" || table === "message_tasks") {
+          emit({ type: "related", messageId: String(row.message_id) });
+        } else if (table === "tasks") emit({ type: "task", taskId: String(row.id) });
+      }),
+    [listenLive, emit],
+  );
 
   // Сообщения уходят по одному, иначе при плохой связи второе может обогнать первое.
   const chain = useRef<Promise<void>>(Promise.resolve());
@@ -254,20 +174,18 @@ export function ChatProvider({
     setOutbox((current) => current.filter((entry) => entry.clientId !== clientId));
   }, []);
 
-  const nameOf = useMemo(() => {
-    const names = new Map(members.map((member) => [member.user_id, member.display_name]));
-    return (id: string | null) =>
-      id ? (names.get(id) ?? "Бывший участник") : "Удалённый пользователь";
-  }, [members]);
-
   const value: ChatContextValue = {
-    ...props,
-    userId,
-    members,
+    workspaceId,
+    slug: live.slug,
+    timezone: live.timezone,
+    userId: live.userId,
+    role: live.role,
+    archived: live.archived,
+    members: live.members,
+    connection: live.connection,
+    nameOf: live.nameOf,
     channels,
-    connection,
     outbox,
-    nameOf,
     listen,
     emit,
     refreshChannels,

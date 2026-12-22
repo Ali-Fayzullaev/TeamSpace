@@ -9,7 +9,15 @@ export type WorkspaceContext = {
   userName: string;
   /** Зона профиля: в ней показывается время истории и сообщений (раздел 5.2 ТЗ). */
   userTimezone: string;
-  workspace: { id: string; slug: string; name: string; timezone: string; archived: boolean };
+  workspace: {
+    id: string;
+    slug: string;
+    name: string;
+    timezone: string;
+    archived: boolean;
+    /** Идентификатор приватной темы присутствия: меняется при уходе участника. */
+    presenceTopic: string;
+  };
   role: WorkspaceRole;
 };
 
@@ -33,7 +41,7 @@ export const getWorkspaceContext = cache(async function getWorkspaceContext(
     await Promise.all([
       supabase
         .from("workspaces")
-        .select("id, slug, name, timezone, archived_at")
+        .select("id, slug, name, timezone, archived_at, presence_topic")
         .eq("slug", slug)
         .maybeSingle(),
       supabase
@@ -64,6 +72,7 @@ export const getWorkspaceContext = cache(async function getWorkspaceContext(
       name: workspace.name,
       timezone: workspace.timezone,
       archived: Boolean(workspace.archived_at),
+      presenceTopic: workspace.presence_topic,
     },
     role: membership.role as WorkspaceRole,
   };
