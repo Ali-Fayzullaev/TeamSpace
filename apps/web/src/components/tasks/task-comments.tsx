@@ -140,6 +140,7 @@ function Comments({
             rows={3}
             maxLength={CHAT_LIMITS.messageMax}
             value={body}
+            readOnly={!hydrated}
             error={error}
             onChange={(event) => {
               setBody(event.target.value);

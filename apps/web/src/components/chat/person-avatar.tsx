@@ -10,6 +10,11 @@ const TONES = [
   "bg-danger-soft text-danger",
 ] as const;
 
+/** Буквы рисует CSS: для голосового управления и поиска по странице это картинка, а не подпись кнопки. */
+export function Initials({ text }: { text: string }) {
+  return <span aria-hidden="true" data-text={text} className="before:content-[attr(data-text)]" />;
+}
+
 /** Фото или инициалы. Имя написано рядом, поэтому для чтения с экрана аватар скрыт. */
 export function PersonAvatar({
   name,
@@ -42,7 +47,7 @@ export function PersonAvatar({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" className="size-full object-cover" />
       ) : (
-        initials
+        <Initials text={initials} />
       )}
     </span>
   );

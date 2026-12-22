@@ -67,7 +67,8 @@ export function TaskEditor({
   const hydrated = useHydrated();
   const { connection, userId } = useLive();
   const offline = connection === "offline";
-  const canChange = canWrite && !offline;
+  // До загрузки скриптов выбор в списке потерялся бы без следа.
+  const canChange = canWrite && !offline && hydrated;
   const [saving, startSave] = useTransition();
   const [shown, show] = useOptimistic(task, (current, patch: Partial<TaskDetailView>) => ({
     ...current,
@@ -126,11 +127,12 @@ export function TaskEditor({
           saving={saving}
           onSave={(text) => update(text, text)}
         />
-        <Checklist task={shown} canWrite={canWrite} offline={offline} run={run} />
+        <Checklist task={shown} canWrite={canWrite} offline={offline || !hydrated} run={run} />
       </div>
 
       <aside
         aria-label="Свойства задачи"
+        data-hydrating={hydrated ? undefined : ""}
         className="border-border bg-surface flex h-fit flex-col gap-4 rounded-[var(--radius-card)] border p-5"
       >
         <Select
@@ -352,7 +354,7 @@ function TaskText({
         label="Название"
         value={draft.title}
         maxLength={TASK_LIMITS.titleMax}
-        readOnly={!canWrite}
+        readOnly={!canWrite || !draftKey}
         error={error}
         onChange={(event) => setDraft({ ...draft, title: event.target.value })}
       />
@@ -361,7 +363,7 @@ function TaskText({
         rows={8}
         value={draft.description}
         maxLength={TASK_LIMITS.descriptionMax}
-        readOnly={!canWrite}
+        readOnly={!canWrite || !draftKey}
         placeholder={canWrite ? "Что нужно сделать и как понять, что готово" : "Описания нет"}
         onChange={(event) => setDraft({ ...draft, description: event.target.value })}
       />

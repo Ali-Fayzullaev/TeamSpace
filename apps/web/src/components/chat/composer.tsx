@@ -166,7 +166,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         attach([...event.dataTransfer.files]);
       }}
       className={cn(
-        "bg-surface focus-within:border-primary rounded-[var(--radius-card)] border transition-colors duration-150",
+        "bg-surface field-focus rounded-[var(--radius-card)] border transition-colors duration-150",
         dragging ? "border-primary bg-primary-soft" : "border-border",
       )}
     >

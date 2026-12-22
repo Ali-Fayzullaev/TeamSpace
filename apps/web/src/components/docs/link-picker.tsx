@@ -67,7 +67,7 @@ export function LinkPicker<T extends { id: string }>({
       <DialogContent title={title}>
         <div className="flex flex-col gap-3">
           {error ? <FormMessage tone="error">{describeAppError(error)}</FormMessage> : null}
-          <label className="border-border bg-background focus-within:border-primary flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
+          <label className="border-border bg-background field-focus flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
             <input
               autoFocus

@@ -83,7 +83,7 @@ export default async function ProjectsPage({
         </nav>
         <form role="search" className="min-w-0 flex-1 sm:max-w-[320px]">
           {archived ? <input type="hidden" name="archived" value="1" /> : null}
-          <label className="border-border bg-surface focus-within:border-primary flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
+          <label className="border-border bg-surface field-focus flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">Поиск проекта</span>
             <input

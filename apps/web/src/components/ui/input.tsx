@@ -26,7 +26,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <div
         className={cn(
           "bg-surface flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3",
-          "focus-within:border-primary transition-colors duration-150",
+          "field-focus transition-colors duration-150",
           error ? "border-danger" : "border-border",
         )}
       >
