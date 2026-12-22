@@ -1,0 +1,40 @@
+{
+  "name": "teamspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TeamSpace — командная платформа для задач, документов и обсуждений",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "lint": "pnpm --filter web lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "test": "pnpm --filter @teamspace/web test",
+    "test:e2e": "playwright test",
+    "setup:local": "node scripts/setup-local.mjs",
+    "stop:local": "node scripts/stop-local.mjs",
+    "start:local": "pnpm exec supabase start"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@vitejs/plugin-react": "6.4.0",
+    "jsdom": "29.1.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "supabase": "3.7.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

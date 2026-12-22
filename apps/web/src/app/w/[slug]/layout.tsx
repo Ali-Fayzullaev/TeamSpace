@@ -1,0 +1,49 @@
+import { Suspense, type ReactNode } from "react";
+import { AppShell } from "@/components/shell/app-shell";
+import { UnavailableState } from "@/components/ui/unavailable-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { findDemoWorkspace } from "@/lib/demo-workspaces";
+
+type Params = Promise<{ slug: string }>;
+
+/** Оболочка пространства. Параметры маршрута читаются внутри Suspense, чтобы каркас предрисовывался. */
+export default function WorkspaceLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Params;
+}) {
+  return (
+    <Suspense fallback={<ShellFallback />}>
+      <ResolvedWorkspace params={params}>{children}</ResolvedWorkspace>
+    </Suspense>
+  );
+}
+
+async function ResolvedWorkspace({ children, params }: { children: ReactNode; params: Params }) {
+  const { slug } = await params;
+  const workspace = findDemoWorkspace(slug);
+
+  if (!workspace) {
+    return <UnavailableState />;
+  }
+
+  return (
+    <AppShell workspaceSlug={workspace.slug} workspaceName={workspace.name}>
+      {children}
+    </AppShell>
+  );
+}
+
+function ShellFallback() {
+  return (
+    <div className="flex min-h-dvh flex-col" aria-busy="true" aria-live="polite">
+      <div className="border-border h-16 border-b" />
+      <div className="flex flex-1 flex-col gap-4 p-8">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-40 w-full max-w-[1040px]" />
+      </div>
+    </div>
+  );
+}
