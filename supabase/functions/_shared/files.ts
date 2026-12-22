@@ -4,6 +4,7 @@
  */
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 export const MAX_PIXELS = 16_000_000;
 
 export type FileMime = "image/png" | "image/jpeg" | "image/webp" | "application/pdf";

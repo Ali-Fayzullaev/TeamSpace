@@ -1,26 +1,31 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
+  Bell,
+  ChevronsUpDown,
+  Hash,
   Menu as MenuIcon,
   Monitor,
   Moon,
   MoreHorizontal,
-  Search,
   Sun,
-  ChevronsUpDown,
+  WifiOff,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { LogoMark } from "@/components/brand/logo";
+import { PersonAvatar } from "@/components/chat/person-avatar";
+import { useLive } from "@/components/live/live-provider";
+import { ColorDot } from "@/components/projects/color";
+import { SearchPalette } from "@/components/search/search-palette";
 import {
   THEME_LABELS,
   THEME_PREFERENCES,
   type ThemePreference,
 } from "@/components/theme/constants";
 import { useTheme } from "@/components/theme/theme-provider";
-import { clearDrafts } from "@/lib/chat/drafts";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -32,12 +37,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
+import { fetchChannels } from "@/lib/chat/api";
+import { clearDrafts } from "@/lib/chat/drafts";
+import { channelsKey, myTasksKey, notificationsKey, projectsKey } from "@/lib/live/members";
+import { countMyTasks, countUnread, fetchNavProjects, type NavProject } from "@/lib/live/nav";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { CreateMenu } from "./create-menu";
 import { WORKSPACE_NAV, type NavItem } from "./nav-items";
-
-function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
-}
 
 const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
   system: Monitor,
@@ -46,7 +52,6 @@ const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
 };
 
 type ShellProps = {
-  workspaceSlug: string;
   workspaceName: string;
   userName: string;
   children: ReactNode;
@@ -60,16 +65,35 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function Counter({ value, label }: { value: number; label: string }) {
+  if (value === 0) return null;
+  return (
+    <span className="bg-primary text-on-primary tabular min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold">
+      <span aria-hidden="true">{value > 99 ? "99+" : value}</span>
+      <span className="sr-only">
+        , {value} {label}
+      </span>
+    </span>
+  );
+}
+
 function SidebarLink({
   item,
   href,
   active,
+  count = 0,
+  countLabel = "",
+  strong = false,
   onNavigate,
   expanded = false,
 }: {
   item: NavItem;
   href: string;
   active: boolean;
+  count?: number;
+  countLabel?: string;
+  /** Счётчик требует внимания: выделяется цветом и виден точкой в узкой панели. */
+  strong?: boolean;
   onNavigate?: () => void;
   expanded?: boolean;
 }) {
@@ -81,18 +105,137 @@ function SidebarLink({
       title={item.label}
       onClick={onNavigate}
       className={cn(
-        "group flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium",
+        "group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium",
         "transition-colors duration-150",
-        expanded ? "px-3" : "xl:px-3",
+        expanded ? "px-3 pointer-coarse:h-11" : "xl:px-3",
         active ? "bg-primary-soft text-primary" : "text-text hover:bg-surface-muted",
       )}
     >
       <Icon className="size-[18px] shrink-0" aria-hidden="true" strokeWidth={1.75} />
-      <span className={cn("truncate", expanded ? "inline" : "hidden xl:inline")}>{item.label}</span>
-      {expanded ? null : <span className="sr-only xl:hidden">{item.label}</span>}
+      <span className={cn("flex-1 truncate", expanded ? "inline" : "sr-only xl:not-sr-only")}>
+        {item.label}
+      </span>
+      {strong && count > 0 && !expanded ? (
+        <span
+          aria-hidden="true"
+          className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full xl:hidden"
+        />
+      ) : null}
+      <span className={expanded ? "contents" : "hidden xl:contents"}>
+        {strong ? (
+          <Counter value={count} label={countLabel} />
+        ) : count > 0 ? (
+          <span className="text-muted tabular text-xs">
+            <span className="sr-only">, </span>
+            {count}
+            <span className="sr-only"> {countLabel}</span>
+          </span>
+        ) : null}
+      </span>
     </Link>
   );
 }
+
+/** Проекты и каналы в развёрнутой панели. */
+function SidebarGroup({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="mt-5">
+      <h2 id={id} className="text-muted px-3 pb-1 text-xs font-medium">
+        {title}
+      </h2>
+      <ul className="flex flex-col gap-0.5">{children}</ul>
+    </section>
+  );
+}
+
+const groupLink = (active: boolean) =>
+  cn(
+    "flex h-8 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150 pointer-coarse:h-11",
+    active ? "bg-primary-soft text-primary font-medium" : "text-text hover:bg-surface-muted",
+  );
+
+const GROUP_LIMIT = 6;
+
+function SidebarGroups({
+  slug,
+  pathname,
+  projects,
+  onNavigate,
+}: {
+  slug: string;
+  pathname: string;
+  projects: NavProject[];
+  onNavigate?: () => void;
+}) {
+  const { workspaceId } = useLive();
+  const { data: channels = [] } = useQuery({
+    queryKey: channelsKey(workspaceId),
+    queryFn: () => fetchChannels(workspaceId),
+  });
+  const favorites = projects.filter((project) => project.favorite);
+  const shownProjects = favorites.length > 0 ? favorites : projects.slice(0, GROUP_LIMIT);
+  const active = channels.filter((channel) => !channel.archived);
+  // Непрочитанные каналы поднимаются в видимую часть списка.
+  const shownChannels = [
+    ...active.filter((channel) => channel.unread > 0),
+    ...active.filter((channel) => channel.unread === 0),
+  ].slice(0, GROUP_LIMIT);
+  return (
+    <>
+      {shownProjects.length > 0 ? (
+        <SidebarGroup title={favorites.length > 0 ? "Избранные проекты" : "Проекты"}>
+          {shownProjects.map((project) => {
+            const href = `/w/${slug}/projects/${project.key}`;
+            return (
+              <li key={project.id}>
+                <Link
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={groupLink(pathname === href)}
+                >
+                  <ColorDot color={project.color} className="mx-1 size-2" />
+                  <span className="truncate">{project.name}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </SidebarGroup>
+      ) : null}
+      {shownChannels.length > 0 ? (
+        <SidebarGroup title="Каналы">
+          {shownChannels.map((channel) => {
+            const href = `/w/${slug}/chat/${channel.id}`;
+            return (
+              <li key={channel.id}>
+                <Link
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={cn(
+                    groupLink(pathname === href),
+                    channel.unread > 0 && "font-semibold",
+                  )}
+                >
+                  <Hash className="text-muted size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{channel.name}</span>
+                  <Counter value={channel.unread} label="непрочитанных" />
+                </Link>
+              </li>
+            );
+          })}
+        </SidebarGroup>
+      ) : null}
+    </>
+  );
+}
+
+const CONNECTION = {
+  online: { label: "На связи", dot: "bg-success" },
+  connecting: { label: "Подключаемся", dot: "bg-warning" },
+  offline: { label: "Нет связи", dot: "bg-danger" },
+} as const;
 
 function ThemeMenu() {
   const { preference, setPreference } = useTheme();
@@ -146,87 +289,9 @@ function WorkspaceSwitcher({ name, expanded = false }: { name: string; expanded?
   );
 }
 
-function CommandPalette({
-  slug,
-  open,
-  onOpenChange,
-}: {
-  slug: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const router = useRouter();
-  const hrefFor = useHrefFor(slug);
-  const items = WORKSPACE_NAV.filter((item) =>
-    item.label.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) setQuery("");
-      }}
-    >
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          className="border-border bg-surface text-muted hover:border-primary/40 flex h-9 w-full max-w-[360px] items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm"
-        >
-          <Search className="size-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1 truncate text-left">Перейти к разделу</span>
-          <kbd className="border-border tabular hidden rounded border px-1.5 text-xs sm:inline">
-            Ctrl K
-          </kbd>
-        </button>
-      </DialogTrigger>
-      <DialogContent
-        title="Перейти к разделу"
-        description="Введите название раздела и нажмите Enter."
-        size="sm"
-      >
-        <input
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && items[0]) {
-              event.preventDefault();
-              onOpenChange(false);
-              router.push(hrefFor(items[0]));
-            }
-          }}
-          aria-label="Название раздела"
-          placeholder="Например, «Мои задачи»"
-          className="border-border bg-background focus:border-primary h-10 w-full rounded-[var(--radius-control)] border px-3 text-sm outline-none"
-        />
-        <ul className="mt-3 flex flex-col gap-1">
-          {items.length === 0 ? (
-            <li className="text-muted px-3 py-6 text-center text-sm">Ничего не найдено</li>
-          ) : (
-            items.map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={hrefFor(item)}
-                  onClick={() => onOpenChange(false)}
-                  className="hover:bg-surface-muted flex items-center gap-3 rounded-lg px-3 py-2 text-sm"
-                >
-                  <item.icon className="text-muted size-4" aria-hidden="true" />
-                  {item.label}
-                </Link>
-              </li>
-            ))
-          )}
-        </ul>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHref: string }) {
   const router = useRouter();
+  const { userId } = useLive();
   async function signOut() {
     const supabase = createSupabaseBrowserClient();
     await supabase.auth.signOut();
@@ -240,9 +305,9 @@ function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHre
         <button
           type="button"
           aria-label="Меню профиля"
-          className="bg-surface-muted text-text hover:ring-border grid size-9 place-items-center rounded-full text-[13px] font-semibold hover:ring-2"
+          className="hover:ring-border grid size-9 shrink-0 place-items-center rounded-full hover:ring-2 pointer-coarse:size-11"
         >
-          {initialsOf(userName)}
+          <PersonAvatar name={userName} userId={userId} />
         </button>
       </MenuTrigger>
       <MenuContent label="Профиль" align="end">
@@ -262,10 +327,12 @@ function ProfileMenu({ userName, settingsHref }: { userName: string; settingsHre
 function MobileNav({
   slug,
   pathname,
+  unread,
   onMore,
 }: {
   slug: string;
   pathname: string;
+  unread: number;
   onMore: () => void;
 }) {
   const hrefFor = useHrefFor(slug);
@@ -300,7 +367,15 @@ function MobileNav({
             onClick={onMore}
             className="text-muted flex h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium"
           >
-            <MoreHorizontal className="size-5" aria-hidden="true" strokeWidth={1.75} />
+            <span className="relative">
+              <MoreHorizontal className="size-5" aria-hidden="true" strokeWidth={1.75} />
+              {unread > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="bg-primary absolute -top-0.5 -right-1 size-2 rounded-full"
+                />
+              ) : null}
+            </span>
             Ещё
           </button>
         </li>
@@ -309,33 +384,95 @@ function MobileNav({
   );
 }
 
-export function AppShell({ workspaceSlug, workspaceName, userName, children }: ShellProps) {
-  const pathname = usePathname();
-  const hrefFor = useHrefFor(workspaceSlug);
-  const navList = (onNavigate?: () => void, expanded = false) => (
-    <nav aria-label="Разделы" className="flex flex-col gap-0.5">
-      {WORKSPACE_NAV.map((item) => {
-        const href = hrefFor(item);
-        return (
-          <SidebarLink
-            key={item.key}
-            item={item}
-            href={href}
-            active={isActive(pathname, href)}
-            onNavigate={onNavigate}
-            expanded={expanded}
-          />
-        );
-      })}
+/** Путь в верхней панели: раздел и открытый проект. */
+function Breadcrumbs({
+  slug,
+  pathname,
+  projects,
+}: {
+  slug: string;
+  pathname: string;
+  projects: NavProject[];
+}) {
+  const [, , , segment, object] = pathname.split("/");
+  const section = WORKSPACE_NAV.find(
+    (item) => item.segment === (segment === "tasks" ? "projects" : segment),
+  );
+  const project = projects.find((item) => segment === "projects" && item.key === object);
+  if (!section) return null;
+  return (
+    <nav aria-label="Путь" className="min-w-0">
+      <ol className="flex min-w-0 items-center gap-2 text-sm">
+        <li className="shrink-0">
+          {object ? (
+            <Link
+              href={`/w/${slug}/${section.segment}`}
+              className="text-muted hover:text-text font-medium"
+            >
+              {section.label}
+            </Link>
+          ) : (
+            <span className="font-medium">{section.label}</span>
+          )}
+        </li>
+        {project ? (
+          <li className="flex min-w-0 items-center gap-2">
+            <span aria-hidden="true" className="text-muted">
+              /
+            </span>
+            <span className="truncate font-medium">{project.name}</span>
+          </li>
+        ) : null}
+      </ol>
     </nav>
   );
+}
+
+export function AppShell({ workspaceName, userName, children }: ShellProps) {
+  const { workspaceId, slug, userId, connection } = useLive();
+  const pathname = usePathname();
+  const hrefFor = useHrefFor(slug);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const closeDrawer = () => setDrawerOpen(false);
 
+  const { data: unread = 0 } = useQuery({
+    queryKey: [...notificationsKey(workspaceId), "unread"],
+    queryFn: () => countUnread(workspaceId),
+  });
+  const { data: openTasks = 0 } = useQuery({
+    queryKey: [...myTasksKey(workspaceId), "count"],
+    queryFn: () => countMyTasks(workspaceId, userId),
+  });
+  const { data: projects = [] } = useQuery({
+    queryKey: projectsKey(workspaceId),
+    queryFn: () => fetchNavProjects(workspaceId),
+  });
+
+  const counters: Record<string, { count: number; countLabel: string; strong?: boolean }> = {
+    "my-tasks": { count: openTasks, countLabel: "незавершённых" },
+    inbox: { count: unread, countLabel: "непрочитанных", strong: true },
+  };
+  const navList = (onNavigate?: () => void, expanded = false) => (
+    <nav aria-label="Разделы" className="flex flex-col gap-0.5">
+      {WORKSPACE_NAV.map((item) => (
+        <SidebarLink
+          key={item.key}
+          item={item}
+          href={hrefFor(item)}
+          active={isActive(pathname, hrefFor(item))}
+          onNavigate={onNavigate}
+          expanded={expanded}
+          {...counters[item.key]}
+        />
+      ))}
+    </nav>
+  );
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      // По коду клавиши: в русской раскладке event.key равен «л».
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === "KeyK") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
       }
@@ -344,6 +481,7 @@ export function AppShell({ workspaceSlug, workspaceName, userName, children }: S
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const status = CONNECTION[connection];
   return (
     <div className="bg-background text-text flex min-h-dvh">
       <aside
@@ -357,46 +495,97 @@ export function AppShell({ workspaceSlug, workspaceName, userName, children }: S
           </span>
         </div>
         <WorkspaceSwitcher name={workspaceName} />
-        <div className="mt-5 flex-1 overflow-y-auto">{navList()}</div>
-        <div className="border-border flex items-center gap-2 border-t pt-3">
-          <span className="bg-surface-muted grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold">
-            {initialsOf(userName)}
+        <div className="-mx-1 mt-5 flex-1 overflow-y-auto px-1 pb-4">
+          {navList()}
+          <div className="hidden xl:block">
+            <SidebarGroups slug={slug} pathname={pathname} projects={projects} />
+          </div>
+        </div>
+        <div className="border-border flex items-center gap-2.5 border-t pt-3">
+          <span className="relative">
+            <PersonAvatar name={userName} userId={userId} className="size-8" />
+            <span
+              title={status.label}
+              aria-hidden="true"
+              className={cn(
+                "border-surface absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2",
+                status.dot,
+              )}
+            />
           </span>
-          <span className="hidden min-w-0 flex-1 truncate text-sm xl:block">{userName}</span>
+          <span className="hidden min-w-0 flex-1 xl:block">
+            <span className="block truncate text-sm leading-5 font-medium">{userName}</span>
+            <span className="text-muted block text-xs">{status.label}</span>
+          </span>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-border bg-surface/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur md:px-6">
-          <div className="hidden md:block lg:hidden">
-            <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Открыть меню разделов">
-                  <MenuIcon className="size-5" aria-hidden="true" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent title="Разделы" size="sm" side="left">
-                <div className="px-3 pb-6">
-                  <WorkspaceSwitcher name={workspaceName} expanded />
-                  <div className="mt-5">{navList(closeDrawer, true)}</div>
-                </div>
-              </DialogContent>
-            </Dialog>
+        <header className="border-border bg-surface/90 sticky top-0 z-20 flex h-16 items-center gap-2 border-b px-4 backdrop-blur md:gap-3 md:px-6">
+          <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <DialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Открыть меню разделов"
+                className="max-md:hidden lg:hidden pointer-coarse:size-11"
+              >
+                <MenuIcon className="size-5" aria-hidden="true" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent title="Разделы" size="sm" side="left">
+              <div className="-mx-3 pb-6">
+                <WorkspaceSwitcher name={workspaceName} expanded />
+                <div className="mt-5">{navList(closeDrawer, true)}</div>
+                <SidebarGroups
+                  slug={slug}
+                  pathname={pathname}
+                  projects={projects}
+                  onNavigate={closeDrawer}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <Breadcrumbs slug={slug} pathname={pathname} projects={projects} />
+            <span role="status" className="shrink-0">
+              {connection === "offline" ? (
+                <span className="bg-warning-soft text-warning flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
+                  <WifiOff className="size-3.5" aria-hidden="true" />
+                  <span className="max-sm:sr-only">Нет связи</span>
+                </span>
+              ) : null}
+            </span>
           </div>
-          <div className="text-muted hidden min-w-0 flex-1 items-center gap-2 text-sm md:flex">
-            <Logo showWordmark={false} className="lg:hidden" />
-            <span className="truncate">{workspaceName}</span>
-          </div>
-          <div className="flex min-w-0 flex-1 justify-end gap-2 md:flex-none">
-            <CommandPalette slug={workspaceSlug} open={paletteOpen} onOpenChange={setPaletteOpen} />
-            <ProfileMenu userName={userName} settingsHref={`/w/${workspaceSlug}/settings`} />
-          </div>
+          <SearchPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+          <CreateMenu projects={projects} />
+          <Link
+            href={`/w/${slug}/inbox`}
+            aria-label={
+              unread > 0 ? `Уведомления, ${unread} непрочитанных` : "Уведомления, новых нет"
+            }
+            className="text-muted hover:bg-surface-muted hover:text-text relative grid size-10 shrink-0 place-items-center rounded-[var(--radius-control)] max-md:hidden pointer-coarse:size-11"
+          >
+            <Bell className="size-5" aria-hidden="true" strokeWidth={1.75} />
+            {unread > 0 ? (
+              <span
+                aria-hidden="true"
+                className="bg-primary border-surface absolute top-2 right-2 size-2.5 rounded-full border-2"
+              />
+            ) : null}
+          </Link>
+          <ProfileMenu userName={userName} settingsHref={`/w/${slug}/settings`} />
         </header>
 
         <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-10 lg:pt-8">{children}</main>
       </div>
 
-      <MobileNav slug={workspaceSlug} pathname={pathname} onMore={() => setDrawerOpen(true)} />
+      <MobileNav
+        slug={slug}
+        pathname={pathname}
+        unread={unread}
+        onMore={() => setDrawerOpen(true)}
+      />
     </div>
   );
 }

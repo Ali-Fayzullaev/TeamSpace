@@ -8,11 +8,13 @@ import {
   ChevronLeft,
   MessagesSquare,
   MoreHorizontal,
+  Search,
   WifiOff,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
@@ -26,6 +28,7 @@ import { useChat } from "./chat-provider";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 import { MessageList } from "./message-list";
+import { PersonAvatar } from "./person-avatar";
 import { useFeed } from "./use-feed";
 
 /** Канал по адресу. Ключ пересоздаёт ленту при переходе в другой канал или по другой ссылке. */
@@ -228,6 +231,15 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
       <h2 className="min-w-0 truncate text-base font-semibold">{channel.name}</h2>
       {channel.archived ? <Badge tone="warning">В архиве</Badge> : null}
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <OnlinePeople />
+        <Link
+          href={`/w/${slug}/search?channel=${channel.id}`}
+          aria-label="Поиск в канале"
+          title="Поиск в канале"
+          className="text-muted hover:bg-surface-muted hover:text-text grid size-9 place-items-center rounded-lg pointer-coarse:size-11"
+        >
+          <Search className="size-4" aria-hidden="true" />
+        </Link>
         {channel.project_key ? (
           <Link
             href={`/w/${slug}/projects/${channel.project_key}`}
@@ -287,6 +299,37 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
         />
       </Dialog>
     </header>
+  );
+}
+
+const FACES = 4;
+
+/** Кто сейчас в пространстве. Две вкладки одного человека дают один аватар. */
+function OnlinePeople() {
+  const { members } = useChat();
+  const online = useOnline();
+  const people = members.filter((member) => online.has(member.user_id));
+  if (people.length === 0) return null;
+  const names = people.map((member) => member.display_name).join(", ");
+  return (
+    <div
+      role="img"
+      aria-label={`Сейчас в сети: ${names}`}
+      title={`Сейчас в сети: ${names}`}
+      className="mr-1 flex items-center max-sm:hidden"
+    >
+      {people.slice(0, FACES).map((member) => (
+        <PersonAvatar
+          key={member.user_id}
+          name={member.display_name}
+          userId={member.user_id}
+          className="ring-surface -ml-1.5 size-7 text-[10px] ring-2"
+        />
+      ))}
+      {people.length > FACES ? (
+        <span className="text-muted tabular ml-1.5 text-xs">+{people.length - FACES}</span>
+      ) : null}
+    </div>
   );
 }
 

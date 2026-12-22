@@ -11,10 +11,17 @@ import {
   type ProjectColor,
 } from "@teamspace/contracts";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+  useDialogOpen,
+  type DialogControl,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,13 +48,18 @@ type Props = {
   project?: EditableProject;
 };
 
-export function ProjectDialog({ children, ...props }: Props & { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function ProjectDialog({
+  children,
+  open: controlled,
+  onOpenChange,
+  ...props
+}: Props & DialogControl) {
+  const [open, setOpen] = useDialogOpen({ open: controlled, onOpenChange });
   const [pending, setPending] = useState(false);
   const formId = useId();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {children ? <DialogTrigger asChild>{children}</DialogTrigger> : null}
       <DialogContent
         title={props.project ? "Настройки проекта" : "Новый проект"}
         description={

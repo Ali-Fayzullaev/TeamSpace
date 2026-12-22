@@ -1,7 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -14,10 +13,12 @@ import {
   type AppError,
   type WorkspaceRole,
 } from "@teamspace/contracts";
-import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { AvatarField } from "@/components/personal/avatar-field";
+import { OperatorStatus } from "@/components/personal/operator-status";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -43,6 +44,8 @@ const TIMEZONES = [
 ];
 
 export function ProfileSettings({ userId }: { userId: string }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const { notify } = useToast();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<"displayName" | "timezone", string>>>({});
@@ -90,17 +93,15 @@ export function ProfileSettings({ userId }: { userId: string }) {
       return;
     }
     notify({ tone: "success", title: "Профиль сохранён" });
-    profile.refetch();
+    void profile.refetch();
+    void queryClient.invalidateQueries({ queryKey: ["members"] });
+    // Имя в панели и время на страницах приходят с сервера.
+    router.refresh();
   }
 
   return (
-    <section
-      aria-labelledby="profile-title"
-      className="border-border bg-surface flex flex-col gap-5 rounded-[var(--radius-card)] border p-5"
-    >
-      <h2 id="profile-title" className="text-base font-semibold">
-        Профиль
-      </h2>
+    <div className="flex flex-col gap-6">
+      <AvatarField />
       {profile.data ? (
         <form
           key={profile.dataUpdatedAt}
@@ -115,38 +116,22 @@ export function ProfileSettings({ userId }: { userId: string }) {
             error={errors.displayName}
             required
           />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="timezone" className="text-[13px] font-medium">
-              Часовой пояс
-            </label>
-            <select
-              id="timezone"
-              name="timezone"
-              defaultValue={profile.data.timezone}
-              className="border-border bg-surface h-10 rounded-[var(--radius-control)] border px-3 text-sm"
-            >
-              {Array.from(new Set([profile.data.timezone, ...TIMEZONES])).map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
-                </option>
-              ))}
-            </select>
-            {errors.timezone ? <p className="text-danger text-xs">{errors.timezone}</p> : null}
-          </div>
-          <div>
-            <p className="mb-2 text-[13px] font-medium">Тема оформления</p>
-            <ThemeSwitcher />
-          </div>
+          <Select
+            label="Часовой пояс"
+            error={errors.timezone}
+            name="timezone"
+            defaultValue={profile.data.timezone}
+          >
+            {Array.from(new Set([profile.data.timezone, ...TIMEZONES])).map((zone) => (
+              <option key={zone} value={zone}>
+                {zone}
+              </option>
+            ))}
+          </Select>
           <div>
             <Button type="submit" loading={saving}>
               Сохранить профиль
             </Button>
-            <Link
-              href="/reset-password/new"
-              className="text-primary ml-4 text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Сменить пароль
-            </Link>
           </div>
         </form>
       ) : profile.isError ? (
@@ -162,7 +147,7 @@ export function ProfileSettings({ userId }: { userId: string }) {
           aria-busy="true"
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -266,14 +251,8 @@ export function WorkspaceSettings({
   }
 
   return (
-    <section
-      aria-labelledby="workspace-title"
-      className="border-border bg-surface flex flex-col gap-6 rounded-[var(--radius-card)] border p-5"
-    >
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-5">
-        <h2 id="workspace-title" className="text-base font-semibold">
-          Пространство
-        </h2>
         {archived ? (
           <p className="text-warning text-sm">
             Пространство в архиве: содержимое доступно только для чтения.
@@ -287,23 +266,13 @@ export function WorkspaceSettings({
               error={nameError ?? undefined}
               required
             />
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="workspace-tz" className="text-[13px] font-medium">
-                Часовой пояс пространства
-              </label>
-              <select
-                id="workspace-tz"
-                name="timezone"
-                defaultValue={timezone}
-                className="border-border bg-surface h-10 rounded-[var(--radius-control)] border px-3 text-sm"
-              >
-                {Array.from(new Set([timezone, ...TIMEZONES])).map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select label="Часовой пояс пространства" name="timezone" defaultValue={timezone}>
+              {Array.from(new Set([timezone, ...TIMEZONES])).map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone}
+                </option>
+              ))}
+            </Select>
             <div>
               <Button type="submit" loading={save.isPending}>
                 Сохранить
@@ -316,6 +285,12 @@ export function WorkspaceSettings({
           </p>
         )}
       </div>
+
+      {canEdit ? (
+        <div className="border-border border-t pt-5 empty:hidden">
+          <OperatorStatus />
+        </div>
+      ) : null}
 
       {isOwner ? <TransferOwnership workspaceId={workspaceId} userId={userId} /> : null}
 
@@ -386,7 +361,7 @@ export function WorkspaceSettings({
         ) : null}
         {role ? <p className="sr-only">Ваша роль: {WORKSPACE_ROLE_LABELS[role]}</p> : null}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -440,24 +415,19 @@ function TransferOwnership({ workspaceId, userId }: { workspaceId: string; userI
         владельца.
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="transfer-target" className="text-[13px] font-medium">
-            Новый владелец
-          </label>
-          <select
-            id="transfer-target"
-            value={target}
-            onChange={(event) => setTarget(event.target.value)}
-            className="border-border bg-surface h-10 min-w-[220px] rounded-[var(--radius-control)] border px-3 text-sm"
-          >
-            <option value="">Выберите участника</option>
-            {candidates.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
-                {m.display_name} · {WORKSPACE_ROLE_LABELS[m.role as WorkspaceRole]}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="Новый владелец"
+          value={target}
+          onChange={(event) => setTarget(event.target.value)}
+          className="w-full sm:w-72"
+        >
+          <option value="">Выберите участника</option>
+          {candidates.map((m) => (
+            <option key={m.user_id} value={m.user_id}>
+              {m.display_name} · {WORKSPACE_ROLE_LABELS[m.role as WorkspaceRole]}
+            </option>
+          ))}
+        </Select>
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="secondary" disabled={!target}>

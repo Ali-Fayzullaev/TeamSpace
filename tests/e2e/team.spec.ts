@@ -116,7 +116,9 @@ test("A06: владелец архивирует, восстанавливает
   });
   expect(code(selfPromotion)).toBe("FORBIDDEN");
 
-  await page.goto(`/login?next=${encodeURIComponent(`/w/${workspace.slug}/settings`)}`);
+  await page.goto(
+    `/login?next=${encodeURIComponent(`/w/${workspace.slug}/settings?tab=workspace`)}`,
+  );
   await loginAt(page, owner.email);
   await page.getByRole("button", { name: "Архивировать пространство" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Архивировать" }).click();

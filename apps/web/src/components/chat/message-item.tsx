@@ -140,7 +140,7 @@ export const MessageItem = memo(function MessageItem({
           {time}
         </time>
       ) : (
-        <PersonAvatar name={author} className="mt-0.5" />
+        <PersonAvatar name={author} userId={message.author_id} className="mt-0.5" />
       )}
       <div className={cn("min-w-0 flex-1", !hidden && "pointer-coarse:pr-9")}>
         {compact ? null : (

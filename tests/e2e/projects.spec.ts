@@ -279,6 +279,7 @@ test("«Сегодня» показывает мои задачи со срок�
   });
   await addTask(owner, project, "Чужая без срока");
   await openAs(page, owner, `${base}/today`);
-  await expect(page.getByRole("link", { name: /Просроченный отчёт/ })).toBeVisible();
+  const list = page.getByRole("region", { name: "Мои задачи на сегодня" });
+  await expect(list.getByRole("link", { name: "Просроченный отчёт" })).toBeVisible();
   await expect(page.getByText("Чужая без срока")).toHaveCount(0);
 });

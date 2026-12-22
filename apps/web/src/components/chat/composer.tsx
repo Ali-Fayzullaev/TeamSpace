@@ -3,6 +3,8 @@
 import { CHAT_LIMITS, FILE_ACCEPT, describeAppError } from "@teamspace/contracts";
 import { FileText, ImageIcon, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTyping } from "@/components/live/live-provider";
+import { typingPlace } from "@/components/live/use-presence";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { useToast } from "@/components/ui/toast";
@@ -13,6 +15,7 @@ import { decodeMentions, encodeMentions, formatBytes } from "@/lib/chat/format";
 import type { AttachmentView, MessageView } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
+import { TypingLine } from "./typing-line";
 
 type Upload = {
   key: string;
@@ -38,12 +41,13 @@ type Props = {
 export function Composer(props: Props) {
   const hydrated = useHydrated();
   return (
-    <div className="px-3 pb-3 md:px-5 md:pb-4">
+    <div className="px-3 pb-1 md:px-5">
       {hydrated ? (
         <ComposerForm key={`${props.channelId}:${props.rootId ?? ""}`} {...props} />
       ) : (
         <div className="border-border bg-surface h-[86px] rounded-[var(--radius-card)] border" />
       )}
+      <TypingLine channelId={props.channelId} rootId={props.rootId} />
     </div>
   );
 }
@@ -51,6 +55,7 @@ export function Composer(props: Props) {
 function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFocus }: Props) {
   const { members, nameOf, send, userId } = useChat();
   const { notify } = useToast();
+  const { sendTyping } = useTyping();
   const draftKey = `${userId}:${channelId}:${rootId ?? ""}`;
   const [text, setText] = useState(() => decodeMentions(readDraft(draftKey), nameOf));
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -185,7 +190,10 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
       ) : null}
       <MentionTextarea
         value={text}
-        onValue={change}
+        onValue={(next) => {
+          change(next);
+          if (next.trim()) sendTyping(typingPlace(channelId, rootId));
+        }}
         onSubmit={submit}
         onChoose={(name, id) => chosen.current.set(name, id)}
         onPaste={(event) => {

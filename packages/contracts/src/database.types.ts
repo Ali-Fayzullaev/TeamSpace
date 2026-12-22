@@ -275,6 +275,43 @@ export type Database = {
           },
         ];
       };
+      document_visits: {
+        Row: {
+          document_id: string;
+          user_id: string;
+          visited_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          document_id: string;
+          user_id: string;
+          visited_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          document_id?: string;
+          user_id?: string;
+          visited_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_visits_workspace_id_document_id_fkey";
+            columns: ["workspace_id", "document_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "document_visits_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
       documents: {
         Row: {
           archived_at: string | null;
@@ -533,6 +570,101 @@ export type Database = {
           },
         ];
       };
+      notification_preferences: {
+        Row: {
+          enabled: boolean;
+          kind: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled: boolean;
+          kind: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          enabled?: boolean;
+          kind?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          actor_id: string | null;
+          amount: number | null;
+          created_at: string;
+          event_key: string;
+          id: string;
+          kind: string;
+          message_id: string | null;
+          read_at: string | null;
+          recipient_id: string;
+          task_id: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          amount?: number | null;
+          created_at?: string;
+          event_key: string;
+          id?: string;
+          kind: string;
+          message_id?: string | null;
+          read_at?: string | null;
+          recipient_id: string;
+          task_id?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          actor_id?: string | null;
+          amount?: number | null;
+          created_at?: string;
+          event_key?: string;
+          id?: string;
+          kind?: string;
+          message_id?: string | null;
+          read_at?: string | null;
+          recipient_id?: string;
+          task_id?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_workspace_id_message_id_fkey";
+            columns: ["workspace_id", "message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "notifications_workspace_id_recipient_id_fkey";
+            columns: ["workspace_id", "recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+          {
+            foreignKeyName: "notifications_workspace_id_task_id_fkey";
+            columns: ["workspace_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_path: string | null;
@@ -563,6 +695,43 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      project_favorites: {
+        Row: {
+          created_at: string;
+          project_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          project_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          project_id?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_favorites_workspace_id_project_id_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "project_favorites_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
       };
       projects: {
         Row: {
@@ -962,6 +1131,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           name: string;
+          presence_topic: string;
           slug: string;
           timezone: string;
           updated_at: string;
@@ -973,6 +1143,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           name: string;
+          presence_topic?: string;
           slug: string;
           timezone?: string;
           updated_at?: string;
@@ -983,6 +1154,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           name?: string;
+          presence_topic?: string;
           slug?: string;
           timezone?: string;
           updated_at?: string;
@@ -1085,6 +1257,10 @@ export type Database = {
         };
         Returns: string;
       };
+      create_sample_project: {
+        Args: { p_command_key: string; p_workspace: string };
+        Returns: string;
+      };
       create_task: {
         Args: {
           p_assignee: string;
@@ -1156,6 +1332,7 @@ export type Database = {
       list_members: {
         Args: { p_workspace: string };
         Returns: {
+          avatar_path: string;
           display_name: string;
           joined_at: string;
           role: Database["public"]["Enums"]["workspace_role"];
@@ -1163,6 +1340,10 @@ export type Database = {
         }[];
       };
       mark_channel_read: { Args: { p_channel: string; p_message: string }; Returns: undefined };
+      mark_notifications: {
+        Args: { p_ids?: string[]; p_read?: boolean; p_workspace: string };
+        Returns: number;
+      };
       move_document: {
         Args: { p_document: string; p_parent: string; p_project: string };
         Returns: undefined;
@@ -1173,6 +1354,16 @@ export type Database = {
           new_position: number;
           new_revision: number;
           new_status: string;
+        }[];
+      };
+      operator_status: {
+        Args: { p_workspace: string };
+        Returns: {
+          maintenance_at: string;
+          maintenance_late: boolean;
+          reminders_at: string;
+          reminders_late: boolean;
+          stuck_uploads: number;
         }[];
       };
       preview_invite: {
@@ -1231,6 +1422,34 @@ export type Database = {
           saved_at: string;
         }[];
       };
+      search_workspace: {
+        Args: {
+          p_author?: string;
+          p_channel?: string;
+          p_cursor?: Json;
+          p_limit?: number;
+          p_project?: string;
+          p_query: string;
+          p_types?: string[];
+          p_workspace: string;
+        };
+        Returns: {
+          archived: boolean;
+          author_id: string;
+          channel_id: string;
+          channel_name: string;
+          cursor: Json;
+          kind: string;
+          number: number;
+          object_id: string;
+          parent_id: string;
+          project_key: string;
+          snippet: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       send_message: {
         Args: {
           p_body: string;
@@ -1241,6 +1460,7 @@ export type Database = {
         };
         Returns: string;
       };
+      set_avatar: { Args: { p_path: string; p_user: string }; Returns: undefined };
       set_channel_archived: {
         Args: { p_archived: boolean; p_channel: string };
         Returns: undefined;
@@ -1250,8 +1470,16 @@ export type Database = {
         Args: { p_archived: boolean; p_document: string };
         Returns: undefined;
       };
+      set_notification_preference: {
+        Args: { p_enabled: boolean; p_kind: string; p_workspace: string };
+        Returns: undefined;
+      };
       set_project_archived: {
         Args: { p_archived: boolean; p_project: string };
+        Returns: undefined;
+      };
+      set_project_favorite: {
+        Args: { p_favorite: boolean; p_project: string };
         Returns: undefined;
       };
       set_reaction: {
@@ -1266,6 +1494,7 @@ export type Database = {
       take_storage_garbage: {
         Args: { p_limit?: number };
         Returns: {
+          bucket: string;
           storage_path: string;
         }[];
       };
@@ -1293,6 +1522,7 @@ export type Database = {
         Args: { p_name: string; p_timezone: string; p_workspace: string };
         Returns: undefined;
       };
+      visit_document: { Args: { p_document: string }; Returns: undefined };
     };
     Enums: {
       task_priority: "low" | "normal" | "high" | "urgent";

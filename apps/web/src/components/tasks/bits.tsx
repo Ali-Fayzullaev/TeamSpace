@@ -11,6 +11,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
+import { PersonAvatar } from "@/components/chat/person-avatar";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
 import { dueState, formatDueDate } from "@/lib/tasks/format";
@@ -69,21 +70,10 @@ export function DueBadge({
   );
 }
 
-export function Avatar({ name }: { name: string }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+export function Avatar({ name, userId }: { name: string; userId?: string | null }) {
   return (
-    <span
-      role="img"
-      aria-label={`Исполнитель: ${name}`}
-      title={name}
-      className="bg-primary-soft text-primary grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold"
-    >
-      {initials}
+    <span role="img" aria-label={`Исполнитель: ${name}`} title={name} className="shrink-0">
+      <PersonAvatar name={name} userId={userId} className="size-6 text-[10px]" />
     </span>
   );
 }
