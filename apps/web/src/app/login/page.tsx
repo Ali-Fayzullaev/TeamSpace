@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { LoginForm } from "@/components/auth/login-form";
+import { safeInternalPath } from "@/lib/safe-redirect";
+
+export const metadata: Metadata = { title: "Вход" };
+
+// Страница читает параметры запроса: рендерится на каждый запрос.
+export const instant = false;
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  return (
+    <AuthShell
+      title="Вход"
+      description="Войдите, чтобы открыть свои пространства."
+      footer={
+        <>
+          Нет аккаунта?{" "}
+          <Link
+            href="/register"
+            className="text-primary font-medium underline-offset-4 hover:underline"
+          >
+            Зарегистрироваться
+          </Link>
+          <br />
+          <Link
+            href="/reset-password"
+            className="text-primary font-medium underline-offset-4 hover:underline"
+          >
+            Забыли пароль?
+          </Link>
+        </>
+      }
+    >
+      <LoginForm next={safeInternalPath(params.next)} linkError={params.error === "link"} />
+    </AuthShell>
+  );
+}
