@@ -198,3 +198,21 @@ export async function getTaskDetail(workspaceId: string, taskId: string) {
     events,
   };
 }
+
+/** Незавершённые задачи пользователя со сроком сегодня или раньше, только из активных проектов. */
+export async function listMyDueTasks(workspaceId: string, userId: string, today: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("tasks")
+    .select("id, number, title, status, due_date, projects!inner(key, archived_at)")
+    .eq("workspace_id", workspaceId)
+    .eq("assignee_id", userId)
+    .neq("status", "done")
+    .lte("due_date", today)
+    .is("projects.archived_at", null)
+    .order("due_date")
+    .order("number")
+    .limit(TASK_PAGE_LIMIT);
+  if (error) throw error;
+  return data.map(({ projects, ...task }) => ({ ...task, projectKey: projects.key }));
+}
