@@ -51,7 +51,7 @@ where w.slug = 'projects-ws';
 -- Владелец создаёт проект и получает канал проекта (A07 — основа).
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$ select public.create_project((select id from public.workspaces where slug = 'projects-ws'), 'WEB', 'Веб-сайт', 'blue', 'Сайт студии', null, 'dddddddd-0000-0000-0000-000000000001') $$,
+  $$ select public.create_project((select id from public.workspaces where slug = 'projects-ws'), 'PGTAP', 'Веб-сайт', 'blue', 'Сайт студии', null, 'dddddddd-0000-0000-0000-000000000001') $$,
   'владелец создаёт проект'
 );
 select throws_ok(
@@ -59,17 +59,17 @@ select throws_ok(
   null, 'INVALID_INPUT', 'ключ в нижнем регистре отклоняется'
 );
 select throws_ok(
-  $$ select public.create_project((select id from public.workspaces where slug = 'projects-ws'), 'WEB', 'Дубликат', 'blue', '', null, 'dddddddd-0000-0000-0000-000000000003') $$,
+  $$ select public.create_project((select id from public.workspaces where slug = 'projects-ws'), 'PGTAP', 'Дубликат', 'blue', '', null, 'dddddddd-0000-0000-0000-000000000003') $$,
   null, 'CONFLICT', 'повторный ключ в пространстве отклоняется'
 );
 select pg_temp.as_postgres();
 select is(
-  (select count(*)::int from public.channels c join public.projects p on p.id = c.project_id where p.key = 'WEB' and c.kind = 'project'),
+  (select count(*)::int from public.channels c join public.projects p on p.id = c.project_id where p.key = 'PGTAP' and c.kind = 'project'),
   1,
   'создание проекта создаёт один канал проекта'
 );
 
-insert into t_ids select 'project', id, 0 from public.projects where key = 'WEB';
+insert into t_ids select 'project', id, 0 from public.projects where key = 'PGTAP';
 
 -- Матрица прав: участник не создаёт и не изменяет проекты.
 select pg_temp.as_user('55555555-5555-5555-5555-555555555555');
@@ -83,7 +83,7 @@ select throws_ok(
 );
 select pg_temp.as_postgres();
 select throws_ok(
-  $$ update public.projects set key = 'NEW' where key = 'WEB' $$,
+  $$ update public.projects set key = 'NEW' where key = 'PGTAP' $$,
   null, 'INVALID_INPUT', 'ключ проекта фиксируется после создания'
 );
 
@@ -92,12 +92,12 @@ select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 insert into t_ids
 select 'first', task_id, task_number
 from public.create_task(
-  (select id from public.projects where key = 'WEB'), 'Первая задача', 'Описание', 'todo', 'normal', null, null,
+  (select id from public.projects where key = 'PGTAP'), 'Первая задача', 'Описание', 'todo', 'normal', null, null,
   'eeeeeeee-0000-0000-0000-000000000001');
 insert into t_ids
 select 'second', task_id, task_number
 from public.create_task(
-  (select id from public.projects where key = 'WEB'), 'Вторая задача', '', 'todo', 'high', null, date '2026-12-30',
+  (select id from public.projects where key = 'PGTAP'), 'Вторая задача', '', 'todo', 'high', null, date '2026-12-30',
   'eeeeeeee-0000-0000-0000-000000000002');
 
 select pg_temp.as_postgres();
@@ -107,24 +107,24 @@ select is((select number from t_ids where name = 'second'), 2, 'вторая з�
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select is(
   (select task_number from public.create_task(
-    (select id from public.projects where key = 'WEB'), 'Первая задача', 'Описание', 'todo', 'normal', null, null,
+    (select id from public.projects where key = 'PGTAP'), 'Первая задача', 'Описание', 'todo', 'normal', null, null,
     'eeeeeeee-0000-0000-0000-000000000001')),
   1,
   'повтор с тем же ключом возвращает прежний номер'
 );
 select throws_ok(
-  $$ select * from public.create_task((select id from public.projects where key = 'WEB'), 'Другая', '', 'todo', 'normal', null, null, 'eeeeeeee-0000-0000-0000-000000000001') $$,
+  $$ select * from public.create_task((select id from public.projects where key = 'PGTAP'), 'Другая', '', 'todo', 'normal', null, null, 'eeeeeeee-0000-0000-0000-000000000001') $$,
   null, 'CONFLICT', 'тот же ключ с другими параметрами отклоняется'
 );
 
 -- Права: наблюдатель и посторонний.
 select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select throws_ok(
-  $$ select * from public.create_task((select id from public.projects where key = 'WEB'), 'Нельзя', '', 'todo', 'normal', null, null, 'eeeeeeee-0000-0000-0000-000000000003') $$,
+  $$ select * from public.create_task((select id from public.projects where key = 'PGTAP'), 'Нельзя', '', 'todo', 'normal', null, null, 'eeeeeeee-0000-0000-0000-000000000003') $$,
   null, 'FORBIDDEN', 'наблюдатель не создаёт задачи'
 );
 select is(
-  (select count(*)::int from public.tasks), 2,
+  (select count(*)::int from public.tasks where workspace_id = (select id from public.workspaces where slug = 'projects-ws')), 2,
   'наблюдатель видит все задачи проекта'
 );
 
@@ -192,7 +192,7 @@ select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 insert into t_ids
 select 'third', task_id, task_number
 from public.create_task(
-  (select id from public.projects where key = 'WEB'), 'Третья задача', '', 'todo', 'normal', null, null,
+  (select id from public.projects where key = 'PGTAP'), 'Третья задача', '', 'todo', 'normal', null, null,
   'eeeeeeee-0000-0000-0000-000000000005');
 select lives_ok(
   $$ select * from public.move_task((select id from t_ids where name = 'second'), 'todo', (select id from t_ids where name = 'third'), 1) $$,
@@ -250,7 +250,7 @@ select is((select count(*)::int from public.project_progress), 0, 'постор�
 -- Метки проекта и чек-лист.
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$ select public.create_label((select id from public.projects where key = 'WEB'), 'Баг', 'rose') $$,
+  $$ select public.create_label((select id from public.projects where key = 'PGTAP'), 'Баг', 'rose') $$,
   'метка создаётся в проекте'
 );
 select lives_ok(
@@ -280,12 +280,12 @@ select is(
 -- Архив (A11): владелец архивирует, участник не может; запись в архиве запрещена, чтение открыто.
 select pg_temp.as_user('55555555-5555-5555-5555-555555555555');
 select throws_ok(
-  $$ select public.set_project_archived((select id from public.projects where key = 'WEB'), true) $$,
+  $$ select public.set_project_archived((select id from public.projects where key = 'PGTAP'), true) $$,
   null, 'FORBIDDEN', 'участник не архивирует проект'
 );
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$ select public.set_project_archived((select id from public.projects where key = 'WEB'), true) $$,
+  $$ select public.set_project_archived((select id from public.projects where key = 'PGTAP'), true) $$,
   'владелец архивирует проект'
 );
 select throws_ok(
@@ -298,7 +298,7 @@ select throws_ok(
 );
 select pg_temp.as_postgres();
 select is(
-  (select count(*)::int from public.channels c join public.projects p on p.id = c.project_id where p.key = 'WEB' and c.archived_at is not null),
+  (select count(*)::int from public.channels c join public.projects p on p.id = c.project_id where p.key = 'PGTAP' and c.archived_at is not null),
   1,
   'архив проекта закрывает его канал'
 );
@@ -325,17 +325,17 @@ select is(
 -- Прямые записи из Data API закрыты.
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 select throws_ok(
-  $$ insert into public.tasks (workspace_id, project_id, number, title, position) values ((select id from public.workspaces where slug = 'projects-ws'), (select id from public.projects where key = 'WEB'), 99, 'Прямая', 1) $$,
+  $$ insert into public.tasks (workspace_id, project_id, number, title, position) values ((select id from public.workspaces where slug = 'projects-ws'), (select id from public.projects where key = 'PGTAP'), 99, 'Прямая', 1) $$,
   '42501', null, 'прямая вставка задачи запрещена'
 );
 
 select pg_temp.as_postgres();
 select is(
-  (select count(*)::int from public.tasks where status = 'done' and completed_at is null), 0,
+  (select count(*)::int from public.tasks where workspace_id = (select id from public.workspaces where slug = 'projects-ws') and status = 'done' and completed_at is null), 0,
   'инвариант: завершённые задачи имеют отметку времени'
 );
 select is(
-  (select count(*)::int from public.tasks t join public.task_events e on e.task_id = t.id where t.number > 0 and e.event_type = 'created'),
+  (select count(*)::int from public.tasks t join public.task_events e on e.task_id = t.id where t.workspace_id = (select id from public.workspaces where slug = 'projects-ws') and e.event_type = 'created'),
   3,
   'каждая задача имеет событие создания'
 );
