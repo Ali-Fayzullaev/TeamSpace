@@ -696,6 +696,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      project_favorites: {
+        Row: {
+          created_at: string;
+          project_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          project_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          project_id?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_favorites_workspace_id_project_id_fkey";
+            columns: ["workspace_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "project_favorites_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           archived_at: string | null;
@@ -1220,6 +1257,10 @@ export type Database = {
         };
         Returns: string;
       };
+      create_sample_project: {
+        Args: { p_command_key: string; p_workspace: string };
+        Returns: string;
+      };
       create_task: {
         Args: {
           p_assignee: string;
@@ -1435,6 +1476,10 @@ export type Database = {
       };
       set_project_archived: {
         Args: { p_archived: boolean; p_project: string };
+        Returns: undefined;
+      };
+      set_project_favorite: {
+        Args: { p_favorite: boolean; p_project: string };
         Returns: undefined;
       };
       set_reaction: {

@@ -155,6 +155,22 @@ select is((select count(*)::int from public.document_visits), 1, 'посещен
 select pg_temp.act('outsider');
 select throws_ok($$ select public.visit_document(pg_temp.g('doc')) $$, null, 'NOT_FOUND', 'чужой документ не отмечается');
 
+-- Избранное и пример
+select throws_ok($$ select public.set_project_favorite(pg_temp.g('project'), true) $$, null, 'NOT_FOUND', 'чужой проект не попадает в избранное');
+select throws_ok($$ select public.create_sample_project(pg_temp.g('ws'), gen_random_uuid()) $$, null, 'NOT_FOUND', 'пример в чужом пространстве не создаётся');
+select pg_temp.s('ws3', public.create_workspace('Первый запуск', 'pgtap-personal-3', 'UTC', gen_random_uuid()));
+select pg_temp.s('sample', public.create_sample_project(pg_temp.g('ws3'), 'eeeeeeee-0000-0000-0000-000000000001'));
+select is(public.create_sample_project(pg_temp.g('ws3'), 'eeeeeeee-0000-0000-0000-000000000001'), pg_temp.g('sample'), 'повтор возвращает тот же пример');
+select is((select count(*)::int from public.tasks where project_id = pg_temp.g('sample')), 5, 'в примере пять задач без дублей');
+select is((select count(*)::int from public.task_documents where workspace_id = pg_temp.g('ws3')), 1, 'документ примера связан с задачей');
+select pg_temp.act('viewer');
+select throws_ok($$ select public.create_sample_project(pg_temp.g('ws'), gen_random_uuid()) $$, null, 'FORBIDDEN', 'наблюдатель не создаёт пример');
+select public.set_project_favorite(pg_temp.g('project'), true);
+select public.set_project_favorite(pg_temp.g('project'), true);
+select is((select count(*)::int from public.project_favorites), 1, 'избранное не дублируется');
+select pg_temp.act('owner');
+select is((select count(*)::int from public.project_favorites), 0, 'чужое избранное не видно');
+
 -- Аватары
 select pg_temp.act('service_role');
 select public.set_avatar(pg_temp.u('member'), 'e2/one');

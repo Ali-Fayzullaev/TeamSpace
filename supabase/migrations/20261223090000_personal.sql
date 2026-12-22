@@ -84,8 +84,7 @@ create policy document_visits_select on public.document_visits for select to aut
   using (user_id = (select auth.uid()) and private.is_member(workspace_id));
 
 alter publication supabase_realtime add table
-  public.notifications, public.workspaces, public.workspace_members, public.projects,
-  public.documents;
+  public.notifications, public.workspaces, public.workspace_members, public.projects;
 
 -- Одно событие — одно уведомление. Настройка проверяется до записи.
 create or replace function private.notify(
@@ -867,3 +866,114 @@ grant execute on function
 to authenticated;
 grant execute on function public.set_avatar(uuid, text), public.take_storage_garbage(integer)
 to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Избранные проекты и пример для первого запуска
+-- ---------------------------------------------------------------------------
+
+create table public.project_favorites (
+  workspace_id uuid not null,
+  user_id uuid not null,
+  project_id uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, project_id),
+  foreign key (workspace_id, user_id)
+    references public.workspace_members (workspace_id, user_id) on delete cascade,
+  foreign key (workspace_id, project_id)
+    references public.projects (workspace_id, id) on delete cascade
+);
+create index project_favorites_project_idx on public.project_favorites (project_id);
+alter table public.project_favorites enable row level security;
+revoke all on public.project_favorites from anon, authenticated;
+grant select on public.project_favorites to authenticated;
+create policy project_favorites_select on public.project_favorites for select to authenticated
+  using (user_id = (select auth.uid()) and private.is_member(workspace_id));
+
+create or replace function public.set_project_favorite(p_project uuid, p_favorite boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_workspace uuid := (select p.workspace_id from public.projects p where p.id = p_project);
+begin
+  if v_workspace is null or private.member_role(v_workspace) is null then
+    raise exception 'NOT_FOUND';
+  end if;
+  if p_favorite then
+    insert into public.project_favorites (workspace_id, user_id, project_id)
+    values (v_workspace, (select auth.uid()), p_project)
+    on conflict do nothing;
+  else
+    delete from public.project_favorites
+    where user_id = (select auth.uid()) and project_id = p_project;
+  end if;
+end;
+$$;
+
+-- Пример создаётся только по явному выбору и теми же командами, что и обычная работа.
+create or replace function public.create_sample_project(p_workspace uuid, p_command_key uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := (select auth.uid());
+  v_hash text := md5(p_workspace::text);
+  v_project uuid;
+  v_task uuid;
+  v_document uuid;
+  v_today date;
+  v_item text;
+begin
+  perform private.require_workspace_role(p_workspace, '{owner,admin}', false);
+  v_project := private.command_replay('create_sample', p_command_key, v_hash);
+  if v_project is not null then
+    return v_project;
+  end if;
+  select (now() at time zone w.timezone)::date into v_today
+  from public.workspaces w where w.id = p_workspace;
+
+  v_project := public.create_project(p_workspace, 'WEB', 'Запуск сайта', 'blue',
+    'Пример проекта. Меняйте его как угодно или отправьте в архив.', v_actor, gen_random_uuid());
+
+  perform public.create_task(v_project, 'Согласовать макет главной страницы', '', 'done', 'normal',
+    v_actor, v_today - 2, gen_random_uuid());
+  perform public.create_task(v_project, 'Проверить форму оплаты', 'Пройти оплату тестовой картой.',
+    'review', 'high', v_actor, v_today + 1, gen_random_uuid());
+  perform public.create_task(v_project, 'Сократить меню до пяти разделов', '', 'in_progress', 'normal',
+    v_actor, v_today + 3, gen_random_uuid());
+  perform public.create_task(v_project, 'Подготовить тексты раздела «Доставка»', '', 'todo', 'low',
+    null, null, gen_random_uuid());
+  select c.task_id into v_task from public.create_task(v_project,
+    'Показать кнопку оформления заказа на телефоне',
+    'На узком экране кнопка скрывается за нижней панелью.', 'todo', 'urgent',
+    v_actor, v_today, gen_random_uuid()) c;
+  foreach v_item in array array['Экран 360 px', 'Открытая клавиатура', 'Увеличенный шрифт'] loop
+    perform public.add_checklist_item(v_task, v_item);
+  end loop;
+
+  v_document := public.create_document(p_workspace, v_project, null, 'Оформление заказа на телефоне',
+    jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
+      jsonb_build_object('type', 'heading', 'attrs', jsonb_build_object('level', 2),
+        'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Что проверяем'))),
+      jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(jsonb_build_object(
+        'type', 'text', 'text',
+        'Кнопка оформления видна на узком экране, при открытой клавиатуре и при увеличенном шрифте.'))))),
+    gen_random_uuid());
+  perform public.link_task_document(v_task, v_document);
+  perform public.send_message(c.id, null,
+    'На телефоне кнопка оформления заказа скрывается за нижней панелью.', gen_random_uuid())
+  from public.channels c where c.project_id = v_project;
+
+  perform private.command_store('create_sample', p_command_key, v_hash, v_project);
+  return v_project;
+end;
+$$;
+
+revoke all on function public.set_project_favorite(uuid, boolean),
+  public.create_sample_project(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.set_project_favorite(uuid, boolean),
+  public.create_sample_project(uuid, uuid) to authenticated;
