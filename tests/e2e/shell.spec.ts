@@ -46,13 +46,16 @@ test.describe("Оболочка пространства", () => {
 
   test("палитра Ctrl/Cmd+K открывает раздел клавиатурой", async ({ page }) => {
     await page.goto("/w/e2e-studio/today");
-    const dialog = page.getByRole("dialog", { name: "Перейти к разделу" });
+    const dialog = page.getByRole("dialog", { name: "Поиск по пространству" });
     // Обработчик подключается после гидратации, поэтому повторяем нажатие до открытия.
     await expect(async () => {
       await page.keyboard.press("ControlOrMeta+k");
       await expect(dialog).toBeVisible({ timeout: 1000 });
     }).toPass();
-    await page.getByLabel("Название раздела").fill("Мои задачи");
+    await page.getByRole("combobox", { name: "Поиск по пространству" }).fill("Мои задачи");
+    await expect(page.getByRole("option", { name: "Мои задачи" })).toBeVisible();
+    // Enter не срабатывает, пока идёт поиск по содержимому.
+    await expect(page.getByText("ничего не найдено")).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/w\/e2e-studio\/my-tasks$/);
   });
