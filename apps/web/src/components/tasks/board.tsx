@@ -128,12 +128,10 @@ export function TaskBoard({
     }
   }
 
-  function onColumnDragOver(event: DragEvent<HTMLElement>, status: TaskStatus) {
+  function dropTargetAt(event: DragEvent<HTMLElement>, status: TaskStatus): DropTarget | null {
     const dragged = shown.find((task) => task.id === draggedId);
-    if (!dragged) return;
     // При скрытом порядке разрешён только перенос в другую колонку.
-    if (!orderVisible && dragged.status === status) return setDrop(null);
-    event.preventDefault();
+    if (!dragged || (!orderVisible && dragged.status === status)) return null;
     let beforeId: string | null = null;
     if (orderVisible) {
       const cards = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-task]")];
@@ -143,7 +141,13 @@ export function TaskBoard({
       });
       beforeId = next?.dataset.task ?? null;
     }
-    if (drop?.status !== status || drop.beforeId !== beforeId) setDrop({ status, beforeId });
+    return { status, beforeId };
+  }
+
+  function onColumnDragOver(event: DragEvent<HTMLElement>, status: TaskStatus) {
+    const target = dropTargetAt(event, status);
+    if (target) event.preventDefault();
+    if (drop?.status !== target?.status || drop?.beforeId !== target?.beforeId) setDrop(target);
   }
 
   function endDrag() {
@@ -151,14 +155,16 @@ export function TaskBoard({
     setDrop(null);
   }
 
-  function onDrop(event: DragEvent) {
+  function onDrop(event: DragEvent<HTMLElement>, status: TaskStatus) {
     event.preventDefault();
     const task = shown.find((item) => item.id === draggedId);
-    if (task && drop) {
+    // Место берём из самого события: при быстром броске состояние подсветки ещё не обновилось.
+    const target = dropTargetAt(event, status);
+    if (task && target) {
       const ordered = column(task.status);
       const currentNext = ordered[ordered.findIndex((item) => item.id === task.id) + 1]?.id ?? null;
-      const samePlace = task.status === drop.status && currentNext === drop.beforeId;
-      if (!samePlace) move({ task, ...drop }, false);
+      const samePlace = task.status === target.status && currentNext === target.beforeId;
+      if (!samePlace) move({ task, ...target }, false);
     }
     endDrag();
   }
@@ -217,7 +223,7 @@ export function TaskBoard({
               aria-label={TASK_STATUS_LABELS[status]}
               data-status={status}
               onDragOver={(event) => onColumnDragOver(event, status)}
-              onDrop={onDrop}
+              onDrop={(event) => onDrop(event, status)}
               className={cn(
                 "bg-surface-muted/60 min-w-0 flex-1 rounded-[var(--radius-card)] md:h-fit md:min-h-full md:max-w-[320px] md:min-w-[292px]",
                 phoneStatus === status ? "" : "max-md:hidden",
@@ -351,8 +357,14 @@ export function TaskBoard({
                     <InsertionMark />
                   </li>
                 ) : null}
-                {items.length === 0 && !isTarget ? (
-                  <li className="text-muted px-2 py-6 text-center text-xs leading-[18px]">
+                {/* Во время переноса строка остаётся в DOM: удаление элемента под курсором отменяет сброс. */}
+                {items.length === 0 ? (
+                  <li
+                    className={cn(
+                      "text-muted px-2 py-6 text-center text-xs leading-[18px]",
+                      isTarget && "invisible",
+                    )}
+                  >
                     {orderVisible ? "Нет задач" : "Нет задач по фильтру"}
                   </li>
                 ) : null}

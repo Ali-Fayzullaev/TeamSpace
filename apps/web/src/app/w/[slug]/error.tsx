@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 
 /** Ошибка раздела: причина без технических подробностей и повтор. */
-export default function SectionError({ reset }: { error: Error; reset: () => void }) {
+export default function SectionError({ retry }: { error: Error; retry: () => void }) {
   return (
     <div
       role="alert"
@@ -13,7 +13,7 @@ export default function SectionError({ reset }: { error: Error; reset: () => voi
       <p className="text-muted text-sm">
         Сервис временно недоступен. Проверьте соединение и повторите.
       </p>
-      <Button onClick={() => reset()}>Повторить</Button>
+      <Button onClick={() => retry()}>Повторить</Button>
     </div>
   );
 }

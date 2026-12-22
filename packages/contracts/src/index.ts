@@ -61,6 +61,7 @@ const CONFLICT_DETAILS: Record<string, string> = {
 };
 
 const INPUT_DETAILS: Record<string, string> = {
+  timezone: "Укажите часовой пояс в формате «Europe/Moscow».",
   key: "Ключ: 2–8 заглавных латинских букв или цифр, начинается с буквы.",
   key_immutable: "Ключ проекта нельзя изменить после создания.",
   lead: "Ответственный должен состоять в пространстве.",
