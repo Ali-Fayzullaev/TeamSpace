@@ -123,13 +123,14 @@ async function setup() {
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("[aria-busy=true]:visible")).toHaveCount(0);
+  // «Сохранено: 18:40» меняется с каждым запуском, вместе с шириной строки.
+  await page.addStyleTag({ content: "main [data-status='saved'] { visibility: hidden }" });
   await expect(page).toHaveScreenshot(`${name}.png`, {
     animations: "disabled",
     caret: "hide",
     // Пропавший логотип — это меньше 0,2 % экрана: допуск должен быть строже.
     maxDiffPixels: 60,
-    // Время и «сейчас» зависят от запуска.
-    mask: [page.locator("main time"), page.locator("main [data-status='saved']")],
+    mask: [page.locator("main time")],
     maskColor: "#8a93a5",
   });
 }
