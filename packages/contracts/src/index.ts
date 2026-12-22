@@ -93,7 +93,8 @@ const FILE_DETAILS: Record<string, string> = {
   file_type: "Можно прикрепить PNG, JPEG, WebP или PDF.",
   file_mismatch: "Содержимое файла не соответствует расширению.",
   file_damaged: "Файл повреждён.",
-  image_only: "В документ можно вставить только PNG, JPEG или WebP.",
+  image_only: "Подходит только изображение PNG, JPEG или WebP.",
+  avatar_size: "Фото больше 2 МБ.",
 };
 
 /** Текст для пользователя по коду приложения. */
@@ -129,6 +130,7 @@ export function describeAppError(error: AppError): string {
 export * from "./tasks";
 export * from "./chat";
 export * from "./documents";
+export * from "./personal";
 
 export {
   createWorkspaceSchema,
