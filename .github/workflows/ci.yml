@@ -84,7 +84,7 @@ jobs:
   e2e:
     name: Playwright (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     needs: check
     strategy:
       fail-fast: false
@@ -113,18 +113,23 @@ jobs:
       - name: Установить зависимости по lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Взять браузер из кэша
+      - name: Взять браузер и системные пакеты из кэша
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-cache/*.deb
+          key: playwright-deb-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Установить браузер для Playwright
-        # Загрузка изредка зависает: обрываем и пробуем ещё раз. Системные пакеты ставим отдельно,
-        # потому что прерванный apt оставляет блокировку.
-        timeout-minutes: 20
+        # Зеркало Ubuntu и загрузка браузера изредка идут в сотни раз медленнее обычного.
+        timeout-minutes: 30
         run: |
+          mkdir -p ~/apt-cache/partial
+          printf 'Dir::Cache::archives "%s";\nAPT::Keep-Downloaded-Packages "true";\n' "$HOME/apt-cache" \
+            | sudo tee /etc/apt/apt.conf.d/99teamspace
           pnpm exec playwright install-deps ${{ matrix.browser }}
+          sudo chown -R "$USER" ~/apt-cache
           for attempt in 1 2 3; do
             timeout 240 pnpm exec playwright install ${{ matrix.browser }} && exit 0
           done
