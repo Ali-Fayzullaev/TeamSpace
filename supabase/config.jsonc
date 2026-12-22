@@ -449,6 +449,12 @@
     }
   },
 
+  // Сессию проверяет сам обработчик: ключи подписи новых проектов шлюз не поддерживает,
+  // а уборка приходит без пользователя.
+  "functions": {
+    "attachments": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
