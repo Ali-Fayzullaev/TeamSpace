@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3400);
 const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
