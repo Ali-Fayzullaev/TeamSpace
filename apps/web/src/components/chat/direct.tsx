@@ -79,13 +79,7 @@ export function PeerAvatar({
 }
 
 /** Выбор человека для новой переписки. */
-export function NewDirectDialog({
-  className,
-  onOpened,
-}: {
-  className?: string;
-  onOpened?: () => void;
-}) {
+export function NewDirectDialog({ className }: { className?: string }) {
   const { members, userId } = useLive();
   const online = useOnline();
   const { open: openDirect, opening } = useOpenDirect();
@@ -146,7 +140,6 @@ export function NewDirectDialog({
                     void openDirect(member.user_id).then((done) => {
                       if (!done) return;
                       setOpen(false);
-                      onOpened?.();
                     })
                   }
                   className="hover:bg-surface-muted flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left disabled:opacity-60"
