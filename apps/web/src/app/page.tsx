@@ -11,6 +11,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/components/ui/cn";
+import boardDark from "@/assets/landing/board-dark.webp";
+import boardLight from "@/assets/landing/board-light.webp";
+import chatDark from "@/assets/landing/chat-dark.webp";
+import chatLight from "@/assets/landing/chat-light.webp";
+
+// Импорт добавляет к адресу хеш содержимого: после обновления снимка кэш не отдаст прежний.
+const SHOTS = {
+  board: { light: boardLight, dark: boardDark },
+  chat: { light: chatLight, dark: chatDark },
+};
 
 const STEPS = [
   [
@@ -69,25 +79,19 @@ const SECONDARY = cn(BUTTON, "border-border bg-surface hover:border-border-stron
 function Shot({
   name,
   alt,
-  width,
-  height,
   sizes,
   className,
 }: {
   name: "board" | "chat";
   alt: string;
-  width: number;
-  height: number;
   sizes: string;
   className?: string;
 }) {
   return (["light", "dark"] as const).map((theme) => (
     <Image
       key={theme}
-      src={`/landing/${name}-${theme}.webp`}
+      src={SHOTS[name][theme]}
       alt={alt}
-      width={width}
-      height={height}
       sizes={sizes}
       className={cn(theme === "light" ? "theme-light-only" : "theme-dark-only", className)}
     />
@@ -146,8 +150,6 @@ export default function HomePage() {
               <Shot
                 name="board"
                 alt="Доска проекта «Запуск сайта»: задачи в колонках «К работе», «В работе», «На проверке» и «Готово»"
-                width={2880}
-                height={1800}
                 sizes="(min-width: 1200px) 1136px, 95vw"
                 className="h-auto w-full"
               />
@@ -156,8 +158,6 @@ export default function HomePage() {
               <Shot
                 name="chat"
                 alt="Канал проекта на телефоне: дизайнер показывает снимок корзины со скрытой кнопкой"
-                width={780}
-                height={1688}
                 sizes="(min-width: 768px) 250px, 320px"
                 className="h-auto w-full"
               />
