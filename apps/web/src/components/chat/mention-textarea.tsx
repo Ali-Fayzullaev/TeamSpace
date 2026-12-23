@@ -1,7 +1,14 @@
 "use client";
 
 import { CHAT_LIMITS } from "@teamspace/contracts";
-import { useId, useRef, useState, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type TextareaHTMLAttributes,
+} from "react";
 import { cn } from "@/components/ui/cn";
 import { useChat } from "./chat-provider";
 
@@ -30,6 +37,15 @@ export function MentionTextarea({
   const listId = useId();
   const [query, setQuery] = useState<{ start: number; text: string } | null>(null);
   const [active, setActive] = useState(0);
+  const caret = useRef<number | null>(null);
+
+  // Сразу вместе с новым текстом: если ждать кадра, курсор прыгнет посреди уже набранного слова.
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    field.current?.focus();
+    field.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
 
   const needle = query?.text.toLocaleLowerCase("ru") ?? "";
   const options = query
@@ -50,16 +66,12 @@ export function MentionTextarea({
 
   function choose(index: number) {
     const member = options[index];
-    const element = field.current;
-    if (!member || !query || !element) return;
+    if (!member || !query) return;
     const head = `${value.slice(0, query.start)}@${member.display_name} `;
+    caret.current = head.length;
     onChoose(member.display_name, member.user_id);
     onValue(head + value.slice(query.start + 1 + query.text.length));
     setQuery(null);
-    requestAnimationFrame(() => {
-      element.focus();
-      element.setSelectionRange(head.length, head.length);
-    });
   }
 
   function handleKey(event: KeyboardEvent<HTMLTextAreaElement>) {
