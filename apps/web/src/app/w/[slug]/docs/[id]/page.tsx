@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 import { DocumentView } from "@/components/docs/document-view";
-import { ColorDot } from "@/components/projects/color";
+import { ProjectTile } from "@/components/projects/color";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { getDocument, listDocumentTasks, listDocuments } from "@/lib/data/docs";
 import { listMembers, listProjects } from "@/lib/data/projects";
@@ -39,30 +39,36 @@ export default async function DocumentPage({
   const crumb =
     "text-muted hover:text-text flex min-h-6 min-w-0 items-center gap-1.5 pointer-coarse:min-h-11";
 
+  const path = (
+    <nav
+      aria-label="Путь к документу"
+      className="flex min-w-0 flex-wrap items-center gap-1 text-[13px]"
+    >
+      <Link href={`/w/${slug}/docs`} className={crumb}>
+        Документы
+      </Link>
+      {project ? (
+        <>
+          <ChevronRight className="text-muted size-3.5 shrink-0" aria-hidden="true" />
+          <Link href={`/w/${slug}/projects/${project.key}`} className={crumb}>
+            <ProjectTile projectKey={project.key} color={project.color} />
+            <span className="truncate">{project.name}</span>
+          </Link>
+        </>
+      ) : null}
+      {ancestors.map((node) => (
+        <Fragment key={node.id}>
+          <ChevronRight className="text-muted size-3.5 shrink-0" aria-hidden="true" />
+          <Link href={`/w/${slug}/docs/${node.id}`} className={crumb}>
+            <span className="truncate">{node.title}</span>
+          </Link>
+        </Fragment>
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="mx-auto flex w-full max-w-[1020px] flex-col gap-4">
-      <nav aria-label="Путь к документу" className="flex flex-wrap items-center gap-1 text-sm">
-        <Link href={`/w/${slug}/docs`} className={crumb}>
-          Документы
-        </Link>
-        {project ? (
-          <>
-            <ChevronRight className="text-muted size-4 shrink-0" aria-hidden="true" />
-            <Link href={`/w/${slug}/projects/${project.key}`} className={crumb}>
-              <ColorDot color={project.color} />
-              <span className="truncate">{project.name}</span>
-            </Link>
-          </>
-        ) : null}
-        {ancestors.map((node) => (
-          <Fragment key={node.id}>
-            <ChevronRight className="text-muted size-4 shrink-0" aria-hidden="true" />
-            <Link href={`/w/${slug}/docs/${node.id}`} className={crumb}>
-              <span className="truncate">{node.title}</span>
-            </Link>
-          </Fragment>
-        ))}
-      </nav>
+    <div className="mx-auto w-full max-w-[1080px]">
       <DocumentView
         key={document.id}
         document={{ ...document, archived: archived_at !== null }}
@@ -82,6 +88,7 @@ export default async function DocumentPage({
         userId={context.userId}
         timezone={context.userTimezone}
         canManage={canManage}
+        path={path}
       />
     </div>
   );

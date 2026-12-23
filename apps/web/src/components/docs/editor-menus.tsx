@@ -158,7 +158,7 @@ export function EditorToolbar({ editor, onImage }: { editor: Editor; onImage: ()
     <div
       role="toolbar"
       aria-label="Форматирование"
-      className="border-border bg-surface flex gap-0.5 overflow-x-auto rounded-[var(--radius-control)] border p-1"
+      className="flex max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto"
     >
       <Tool
         label="Отменить"

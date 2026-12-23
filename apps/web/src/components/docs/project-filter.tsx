@@ -21,6 +21,7 @@ export function ProjectFilter({
   return (
     <Select
       label="Проект"
+      hideLabel
       className="w-full sm:w-64"
       value={value}
       aria-busy={pending || undefined}

@@ -14,12 +14,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLive } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
+import { SECTION_TITLE } from "@/components/ui/page";
 import { useToast } from "@/components/ui/toast";
 import {
   createDocument,
@@ -69,6 +70,8 @@ type Props = {
   timezone: string;
   /** Роль и проект допускают правку. Архивный документ при этом можно только восстановить. */
   canManage: boolean;
+  /** Путь к документу в первой строке страницы. */
+  path: ReactNode;
 };
 
 export function DocumentView(props: Props) {
@@ -344,67 +347,71 @@ export function DocumentView(props: Props) {
   return (
     <div className="grid grid-cols-[minmax(0,760px)] justify-center gap-10 xl:grid-cols-[minmax(0,760px)_220px]">
       <article className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          {props.path}
+          <div className="flex items-center gap-1 max-sm:-ml-2">
+            {doc.archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
+            {!editable && !doc.archived ? <Badge>Только чтение</Badge> : null}
+            <OutlineMenu saver={saver} onGo={goToHeading} />
+            <Button
+              variant="quiet"
+              size="sm"
+              className="px-2.5! pointer-coarse:h-11!"
+              onClick={() => setDialog("history")}
+            >
+              <History className="size-4" aria-hidden="true" />
+              История
+            </Button>
+            <Menu>
+              <MenuTrigger asChild>
+                <Button
+                  variant="quiet"
+                  size="icon"
+                  aria-label="Действия с документом"
+                  title="Действия с документом"
+                  className="size-8! rounded-lg! pointer-coarse:size-11!"
+                >
+                  <Ellipsis className="size-4" aria-hidden="true" />
+                </Button>
+              </MenuTrigger>
+              <MenuContent label="Действия с документом">
+                <MenuItem icon={<Link2 className="size-4" />} onSelect={() => void copyLink()}>
+                  Скопировать ссылку
+                </MenuItem>
+                {editable ? (
+                  <>
+                    <MenuItem
+                      icon={<FolderInput className="size-4" />}
+                      onSelect={() => setDialog("move")}
+                    >
+                      Перенести
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem
+                      icon={<Archive className="size-4" />}
+                      onSelect={() => setDialog("archive")}
+                    >
+                      В архив
+                    </MenuItem>
+                  </>
+                ) : null}
+                {canManage && doc.archived ? (
+                  <MenuItem
+                    icon={<ArchiveRestore className="size-4" />}
+                    onSelect={() => void setArchived(false)}
+                  >
+                    Восстановить из архива
+                  </MenuItem>
+                ) : null}
+              </MenuContent>
+            </Menu>
+          </div>
+        </div>
         <TitleField
           saver={saver}
           editable={editable}
           onEnter={() => editor.current?.commands.focus("start")}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <OutlineMenu saver={saver} onGo={goToHeading} />
-          <Button
-            variant="secondary"
-            className="pointer-coarse:h-11"
-            onClick={() => setDialog("history")}
-          >
-            <History className="size-4" aria-hidden="true" />
-            История
-          </Button>
-          <Menu>
-            <MenuTrigger asChild>
-              <Button
-                variant="secondary"
-                size="icon"
-                aria-label="Действия с документом"
-                title="Действия с документом"
-                className="pointer-coarse:size-11"
-              >
-                <Ellipsis className="size-4" aria-hidden="true" />
-              </Button>
-            </MenuTrigger>
-            <MenuContent label="Действия с документом" align="start">
-              <MenuItem icon={<Link2 className="size-4" />} onSelect={() => void copyLink()}>
-                Скопировать ссылку
-              </MenuItem>
-              {editable ? (
-                <>
-                  <MenuItem
-                    icon={<FolderInput className="size-4" />}
-                    onSelect={() => setDialog("move")}
-                  >
-                    Перенести
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem
-                    icon={<Archive className="size-4" />}
-                    onSelect={() => setDialog("archive")}
-                  >
-                    В архив
-                  </MenuItem>
-                </>
-              ) : null}
-              {canManage && doc.archived ? (
-                <MenuItem
-                  icon={<ArchiveRestore className="size-4" />}
-                  onSelect={() => void setArchived(false)}
-                >
-                  Восстановить из архива
-                </MenuItem>
-              ) : null}
-            </MenuContent>
-          </Menu>
-          {doc.archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
-          {!editable && !doc.archived ? <Badge>Только чтение</Badge> : null}
-        </div>
         {editable ? null : saveStatus}
 
         <DocumentEditor
@@ -416,14 +423,11 @@ export function DocumentView(props: Props) {
           onChange={(content) => saver.change({ content })}
         />
 
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="border-border mt-10 flex flex-col gap-8 border-t pt-7">
           {props.childPages.length > 0 || canNest ? (
-            <section
-              aria-labelledby="children-title"
-              className="border-border bg-surface flex flex-col gap-3 rounded-[var(--radius-card)] border p-5"
-            >
+            <section aria-labelledby="children-title" className="flex flex-col gap-2">
               <div className="flex min-h-8 items-center justify-between gap-3">
-                <h2 id="children-title" className="text-base font-semibold">
+                <h2 id="children-title" className={SECTION_TITLE}>
                   Вложенные страницы
                 </h2>
                 {canNest ? (
@@ -434,7 +438,7 @@ export function DocumentView(props: Props) {
                     projects={props.projects}
                     place={{ parentId: doc.id, projectId: doc.project_id }}
                   >
-                    <Button size="sm" variant="secondary" className="pointer-coarse:h-11">
+                    <Button size="sm" variant="quiet" className="pointer-coarse:h-11!">
                       <FilePlus2 className="size-3.5" aria-hidden="true" />
                       Добавить
                     </Button>
@@ -470,7 +474,7 @@ export function DocumentView(props: Props) {
         </div>
       </article>
       <aside aria-label="Навигация по документу" className="hidden xl:block">
-        <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
+        <div className="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto">
           <OutlinePanel saver={saver} onGo={goToHeading} />
         </div>
       </aside>
