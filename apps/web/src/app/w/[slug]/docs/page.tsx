@@ -5,7 +5,7 @@ import { CreateDocumentDialog } from "@/components/docs/place-dialogs";
 import { ProjectFilter } from "@/components/docs/project-filter";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/components/ui/cn";
+import { EmptyState, PageHeader, SECTION_TITLE, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listDocuments } from "@/lib/data/docs";
 import { listMembers, listProjects } from "@/lib/data/projects";
@@ -74,12 +74,7 @@ export default async function DocumentsPage({
       <Link
         href={`/w/${slug}/docs${text ? `?${text}` : ""}`}
         aria-current={target === archived ? "page" : undefined}
-        className={cn(
-          "flex h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11",
-          target === archived
-            ? "bg-primary-soft text-primary"
-            : "text-muted hover:bg-surface-muted",
-        )}
+        className={tabClass(target === archived)}
       >
         {label}
       </Link>
@@ -87,17 +82,14 @@ export default async function DocumentsPage({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
       <LiveRefresh tables={["projects"]} />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Документы</h1>
-        {visible.length > 0 ? createButton : null}
-      </header>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <nav aria-label="Состояние документов" className="flex gap-1">
+      <PageHeader title="Документы" actions={visible.length > 0 ? createButton : null} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabBar label="Состояние документов">
           {tab(false, "Активные")}
           {tab(true, "Архив")}
-        </nav>
+        </TabBar>
         {allProjects.length > 0 ? (
           <ProjectFilter
             slug={slug}
@@ -109,24 +101,19 @@ export default async function DocumentsPage({
       </div>
 
       {visible.length === 0 ? (
-        <div className="border-border bg-surface flex flex-col items-center gap-4 rounded-[var(--radius-card)] border px-6 py-14 text-center">
-          <FileText className="text-muted size-8" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">
-              {archived ? "В архиве пусто" : "Пока нет документов"}
-            </h2>
-            <p className="text-muted max-w-[420px] text-sm">
-              {archived
-                ? "Здесь появятся документы, отправленные в архив."
-                : canWrite
-                  ? "Соберите требования, планы и решения рядом с задачами."
-                  : "Здесь появятся документы команды."}
-            </p>
-          </div>
-          {archived ? null : createButton}
-        </div>
+        <EmptyState
+          icon={<FileText />}
+          title={archived ? "В архиве пусто" : "Пока нет документов"}
+          action={archived ? null : createButton}
+        >
+          {archived
+            ? "Здесь появятся документы, отправленные в архив."
+            : canWrite
+              ? "Соберите требования, планы и решения рядом с задачами."
+              : "Здесь появятся документы команды."}
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 items-start gap-6 gap-x-12 xl:grid-cols-[minmax(0,1fr)_300px]">
           <section aria-label="Страницы" className="min-w-0">
             <DocumentTree
               items={buildTree(visible)}
@@ -139,11 +126,8 @@ export default async function DocumentsPage({
               canWrite={canWrite}
             />
           </section>
-          <section
-            aria-labelledby="recent-title"
-            className="border-border bg-surface rounded-[var(--radius-card)] border p-5"
-          >
-            <h2 id="recent-title" className="text-base font-semibold">
+          <section aria-labelledby="recent-title">
+            <h2 id="recent-title" className={SECTION_TITLE}>
               Последние изменения
             </h2>
             <ul className="mt-3 flex flex-col gap-3">

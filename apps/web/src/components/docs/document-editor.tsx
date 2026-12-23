@@ -193,9 +193,9 @@ export function DocumentEditor({
   return (
     <div className="flex flex-col gap-5">
       {editable ? (
-        <div className="bg-background sticky top-16 z-10 -mx-1 flex flex-col gap-1 px-1 py-2">
-          {status}
+        <div className="bg-surface border-border sticky top-14 z-10 -mx-2 flex flex-wrap items-center justify-between gap-x-4 border-b px-1 py-1.5 lg:top-2">
           <EditorToolbar editor={editor} onImage={() => picker.current?.click()} />
+          <div className="px-1 max-sm:order-first">{status}</div>
         </div>
       ) : null}
       <input

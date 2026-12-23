@@ -7,7 +7,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { apiFor, ensureUser, fail, readStack, root, signIn, sql } from "../lib/local-stack.mjs";
-import { BEACON, DEMO_PASSWORD, DESIGNER_CLIENT_ID, DESIGNER_MESSAGE, STUDIO } from "./data.mjs";
+import {
+  BEACON,
+  DEMO_PASSWORD,
+  DESIGNER_CLIENT_ID,
+  DESIGNER_MESSAGE,
+  DIRECT,
+  STUDIO,
+} from "./data.mjs";
 
 const q = (value) => (value === null ? "null" : `'${String(value).replaceAll("'", "''")}'`);
 const json = (value) => `${q(JSON.stringify(value))}::jsonb`;
@@ -156,6 +163,39 @@ async function seedWorkspace(stack, space) {
   console.log(`  «${space.name}» создано, задач: ${space.tasks.length}`);
 }
 
+/** Личные переписки. Добавляются один раз, если в студии ещё никто никому лично не писал. */
+function seedDirect(stack) {
+  const workspace = sql(`select id from public.workspaces where slug = ${q(STUDIO.slug)}`, stack);
+  if (
+    !workspace ||
+    sql(
+      `select 1 from public.channels where workspace_id = ${q(workspace)} and kind = 'direct' limit 1`,
+      stack,
+    )
+  ) {
+    return;
+  }
+  const emails = Object.fromEntries(STUDIO.people.map((person) => [person.key, person.email]));
+  const idOf = (key) => `(select id from auth.users where email = ${q(emails[key])})`;
+  const as = (key) => `perform set_config('request.jwt.claim.sub', ${idOf(key)}::text, true);`;
+  const body = DIRECT.flatMap(({ people: [first, second], rows, unread }) => [
+    as(first),
+    `v_channel := public.open_direct(${q(workspace)}, ${idOf(second)});`,
+    ...rows.flatMap(([author, minutes, text]) => [
+      as(author),
+      `v_id := public.send_message(v_channel, null, ${q(text)}, gen_random_uuid());`,
+      `update public.messages set created_at = now() - interval '${minutes} minutes' where id = v_id;`,
+      `update public.notifications set created_at = now() - interval '${minutes} minutes' where message_id = v_id;`,
+    ]),
+    ...(unread ? [] : [first, second]).flatMap((key) => [
+      as(key),
+      "perform public.mark_channel_read(v_channel, v_id);",
+    ]),
+  ]);
+  sql(`do $seed$ declare v_channel uuid; v_id uuid; begin ${body.join("\n")} end $seed$;`, stack);
+  console.log(`  Личные переписки добавлены: ${DIRECT.length}`);
+}
+
 /** Сообщение дизайнера со снимком экрана. Файл идёт через обработчик вложений, как в приложении. */
 async function sendDesignerMessage(stack) {
   const eva = STUDIO.people.find((person) => person.key === "eva");
@@ -202,6 +242,7 @@ try {
   console.log("Данные для показа (локальная база):");
   await seedWorkspace(stack, STUDIO);
   await sendDesignerMessage(stack);
+  seedDirect(stack);
   await seedWorkspace(stack, BEACON);
   console.log(`
 Войти: http://localhost:3000/login, пароль у всех — ${DEMO_PASSWORD}

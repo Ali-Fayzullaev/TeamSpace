@@ -8,6 +8,7 @@ import {
   describeAppError,
   normalizeDbError,
   taskTitleSchema,
+  type TaskStatus,
 } from "@teamspace/contracts";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
@@ -35,6 +36,8 @@ type Props = {
   /** Один проект на его странице или список для выбора из общего меню. */
   projects: readonly ProjectOption[];
   members: MemberOption[];
+  /** Колонка, из которой открыли окно. */
+  status?: TaskStatus;
 };
 
 export function CreateTaskDialog({
@@ -77,6 +80,7 @@ function CreateTaskForm({
   slug,
   projects,
   members,
+  status = "todo",
   formId,
   onPending,
   onDone,
@@ -139,7 +143,7 @@ function CreateTaskForm({
       <Input name="title" label="Название" maxLength={160} error={titleError} required />
       <Textarea name="description" label="Описание" rows={3} maxLength={20000} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Select name="status" label="Статус" defaultValue="todo">
+        <Select name="status" label="Статус" defaultValue={status}>
           {TASK_STATUSES.map((status) => (
             <option key={status} value={status}>
               {TASK_STATUS_LABELS[status]}

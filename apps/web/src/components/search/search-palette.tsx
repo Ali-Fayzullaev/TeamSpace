@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Loader2, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { PeerAvatar, useOpenDirect } from "@/components/chat/direct";
 import { useLive } from "@/components/live/live-provider";
 import { WORKSPACE_NAV } from "@/components/shell/nav-items";
 import { cn } from "@/components/ui/cn";
@@ -15,7 +16,16 @@ import { useDebounced } from "./use-debounced";
 
 const PALETTE_LIMIT = 8;
 
-type Item = { key: string; href: string; icon: ReactNode; title: string; note?: ReactNode };
+const PEOPLE_LIMIT = 4;
+
+type Item = {
+  key: string;
+  href?: string;
+  run?: () => void;
+  icon: ReactNode;
+  title: string;
+  note?: ReactNode;
+};
 
 /** Быстрый поиск: стрелки двигают выделение, Enter открывает, Escape закрывает. */
 export function SearchPalette({
@@ -27,19 +37,6 @@ export function SearchPalette({
 }) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Trigger asChild>
-        <button
-          type="button"
-          aria-keyshortcuts="Control+K Meta+K"
-          className="border-border bg-surface text-muted hover:border-primary/40 flex h-10 min-w-0 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-sm max-sm:w-10 max-sm:justify-center max-sm:px-0 sm:w-[240px] pointer-coarse:h-11 pointer-coarse:max-sm:w-11"
-        >
-          <Search className="size-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1 truncate text-left max-sm:sr-only">Поиск</span>
-          <kbd className="border-border tabular hidden rounded border px-1.5 text-xs sm:inline">
-            Ctrl K
-          </kbd>
-        </button>
-      </RadixDialog.Trigger>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="bg-overlay animate-fade-in fixed inset-0 z-40" />
         <RadixDialog.Content
@@ -55,7 +52,8 @@ export function SearchPalette({
 }
 
 function PaletteBody({ onClose }: { onClose: () => void }) {
-  const { workspaceId, slug, nameOf } = useLive();
+  const { workspaceId, slug, nameOf, members, userId } = useLive();
+  const { open: openDirect } = useOpenDirect();
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -92,7 +90,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     title: resultTitle(result, nameOf),
     note: (
       <>
-        {resultPlace(result)}
+        {resultPlace(result, nameOf)}
         {result.snippet ? (
           <>
             {" · "}
@@ -102,6 +100,29 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       </>
     ),
   }));
+  // Имя открывает личную переписку. Без запроса список людей только мешал бы разделам.
+  const people: Item[] = needle
+    ? members
+        .filter(
+          (member) =>
+            member.user_id !== userId &&
+            member.display_name.toLocaleLowerCase("ru").includes(needle),
+        )
+        .slice(0, PEOPLE_LIMIT)
+        .map((member) => ({
+          key: member.user_id,
+          run: () => void openDirect(member.user_id),
+          icon: (
+            <PeerAvatar
+              name={member.display_name}
+              userId={member.user_id}
+              className="size-5 text-[9px]"
+            />
+          ),
+          title: member.display_name,
+          note: "Личное сообщение",
+        }))
+    : [];
   const more: Item[] =
     searchable && !waiting && found.length > 0
       ? [
@@ -114,6 +135,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         ]
       : [];
   const groups = [
+    { title: "Люди", items: people },
     { title: "Найдено", items: [...found, ...more] },
     { title: "Разделы", items: sections },
   ].filter((group) => group.items.length > 0);
@@ -128,7 +150,8 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   function open(item: Item | undefined) {
     if (!item) return;
     onClose();
-    router.push(item.href);
+    if (item.href) router.push(item.href);
+    else item.run?.();
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -140,8 +163,9 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       setSelected((current + step + items.length) % items.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      // Пока идёт поиск, выделение относится к прежнему списку.
-      if (!waiting) open(items[current]);
+      // Пока идёт поиск, выделение может сместиться. Люди известны сразу и стоят первыми.
+      const item = items[current];
+      if (!waiting || item?.run) open(item);
     }
   }
 
@@ -223,7 +247,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
             <span className="text-danger block py-6">
               {describeAppError(normalizeDbError(search.error))}
             </span>
-          ) : searchable && !waiting && found.length === 0 ? (
+          ) : searchable && !waiting && found.length === 0 && people.length === 0 ? (
             <span className="block py-6">По запросу «{text}» ничего не найдено</span>
           ) : null}
         </div>

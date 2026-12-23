@@ -12,6 +12,8 @@ export type SearchResult = {
   authorId: string | null;
   channelId: string | null;
   channelName: string | null;
+  /** Собеседник, если сообщение из личной переписки. */
+  peerId: string | null;
   updatedAt: string;
   archived: boolean;
   cursor: Json;
@@ -67,6 +69,7 @@ export async function searchWorkspace(
     authorId: row.author_id,
     channelId: row.channel_id,
     channelName: row.channel_name,
+    peerId: row.peer_id,
     updatedAt: row.updated_at,
     archived: row.archived,
     cursor: row.cursor,

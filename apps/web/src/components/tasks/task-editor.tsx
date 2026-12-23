@@ -15,24 +15,29 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "@teamspace/contracts";
-import { Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Plus, Trash2, UserRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
   useEffect,
+  useId,
+  useLayoutEffect,
   useOptimistic,
   useRef,
   useState,
   useTransition,
   type FormEvent,
+  type ReactNode,
+  type TextareaHTMLAttributes,
 } from "react";
+import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { ColorDot } from "@/components/projects/color";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { SECTION_TITLE } from "@/components/ui/page";
+import { PROPERTY_ROW, Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
@@ -40,6 +45,7 @@ import { readDraft, writeDraft } from "@/lib/chat/drafts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import type { LabelOption, MemberOption, TaskDetailView } from "@/lib/tasks/types";
+import { PriorityIcon, StatusIcon } from "./status-icon";
 
 type Supabase = ReturnType<typeof createSupabaseBrowserClient>;
 type DbError = Parameters<typeof normalizeDbError>[0];
@@ -55,12 +61,18 @@ export function TaskEditor({
   members,
   labels,
   canWrite,
+  heading,
+  children,
 }: {
   task: TaskDetailView;
   projectId: string;
   members: MemberOption[];
   labels: LabelOption[];
   canWrite: boolean;
+  /** Путь и отметки над названием. */
+  heading: ReactNode;
+  /** Документы, файлы, обсуждение и история под чек-листом. */
+  children: ReactNode;
 }) {
   const router = useRouter();
   const { notify } = useToast();
@@ -117,8 +129,9 @@ export function TaskEditor({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-w-0 flex-col gap-6">
+    <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_312px]">
+      <div className="flex min-w-0 flex-col gap-4">
+        {heading}
         <TaskText
           key={hydrated ? "ready" : "server"}
           task={task}
@@ -127,15 +140,16 @@ export function TaskEditor({
           saving={saving}
           onSave={(text) => update(text, text)}
         />
-        <Checklist task={shown} canWrite={canWrite} offline={offline || !hydrated} run={run} />
       </div>
 
       <aside
         aria-label="Свойства задачи"
         data-hydrating={hydrated ? undefined : ""}
-        className="border-border bg-surface flex h-fit flex-col gap-4 rounded-[var(--radius-card)] border p-5"
+        className="border-border flex h-fit flex-col gap-1 rounded-[var(--radius-card)] border p-3 pl-4 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
         <Select
+          inline
+          leading={<StatusIcon status={shown.status} />}
           label="Статус"
           value={shown.status}
           disabled={!canChange}
@@ -159,6 +173,21 @@ export function TaskEditor({
           ))}
         </Select>
         <Select
+          inline
+          leading={
+            shown.assignee_id ? (
+              <PersonAvatar
+                name={
+                  members.find((member) => member.user_id === shown.assignee_id)?.display_name ??
+                  "Участник"
+                }
+                userId={shown.assignee_id}
+                className="-ml-0.5 size-5 text-[9px]"
+              />
+            ) : (
+              <UserRound className="text-muted size-4" aria-hidden="true" />
+            )
+          }
           label="Исполнитель"
           value={shown.assignee_id ?? ""}
           disabled={!canChange}
@@ -177,6 +206,8 @@ export function TaskEditor({
             ))}
         </Select>
         <Select
+          inline
+          leading={<PriorityIcon priority={shown.priority} />}
           label="Приоритет"
           value={shown.priority}
           disabled={!canChange}
@@ -198,7 +229,10 @@ export function TaskEditor({
           onSave={(due_date) => void update({ due_date }, { due_date })}
         />
         <Labels task={shown} projectId={projectId} labels={labels} canWrite={canChange} run={run} />
-        <p aria-live="polite" className="text-muted min-h-[18px] text-xs leading-[18px]">
+        <p
+          aria-live="polite"
+          className="text-muted border-border mt-2 min-h-[18px] border-t pt-2.5 text-xs leading-[18px]"
+        >
           {!canWrite
             ? "Доступно только чтение"
             : offline
@@ -208,6 +242,11 @@ export function TaskEditor({
                 : "Изменения сохранены"}
         </p>
       </aside>
+
+      <div className="flex min-w-0 flex-col gap-9 lg:col-start-1">
+        <Checklist task={shown} canWrite={canWrite} offline={offline || !hydrated} run={run} />
+        {children}
+      </div>
     </div>
   );
 }
@@ -229,32 +268,46 @@ function DueField({
     if (next !== (value ?? "")) onSave(next || null);
   };
   return (
-    <div className="flex flex-col gap-1.5">
-      <Input
-        type="date"
-        label="Срок"
-        value={draft}
-        max="9999-12-31"
-        disabled={!canWrite}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={(event) => {
-          // Частично введённая дата даёт пустое значение: не считаем это очисткой срока.
-          if (event.target.validity.badInput) return setDraft(value ?? "");
-          commit(draft);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") commit(draft);
-        }}
-      />
-      {canWrite && value ? (
-        <button
-          type="button"
-          onClick={() => onSave(null)}
-          className="text-primary w-fit text-xs leading-6 font-medium hover:underline"
-        >
-          Убрать срок
-        </button>
-      ) : null}
+    <div className={PROPERTY_ROW}>
+      <label htmlFor="task-due" className="text-muted text-[13px]">
+        Срок
+      </label>
+      <div className="flex min-w-0 items-center">
+        <div className="field-focus hover:has-enabled:bg-surface-muted flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-transparent px-2 transition-colors duration-150 pointer-coarse:h-11">
+          <CalendarDays className="text-muted size-4 shrink-0" aria-hidden="true" />
+          <input
+            id="task-due"
+            type="date"
+            value={draft}
+            max="9999-12-31"
+            disabled={!canWrite}
+            className={cn(
+              "min-w-0 flex-1 bg-transparent text-sm outline-none disabled:opacity-60",
+              !draft && "text-muted",
+            )}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={(event) => {
+              // Частично введённая дата даёт пустое значение: не считаем это очисткой срока.
+              if (event.target.validity.badInput) return setDraft(value ?? "");
+              commit(draft);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") commit(draft);
+            }}
+          />
+        </div>
+        {canWrite && value ? (
+          <button
+            type="button"
+            aria-label="Убрать срок"
+            title="Убрать срок"
+            onClick={() => onSave(null)}
+            className="text-muted hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -320,11 +373,7 @@ function TaskText({
   }
 
   return (
-    <form
-      onSubmit={(event) => void onSubmit(event)}
-      noValidate
-      className="border-border bg-surface flex flex-col gap-5 rounded-[var(--radius-card)] border p-5"
-    >
+    <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-col gap-3">
       {conflict ? (
         <div role="alert" className="bg-warning-soft flex flex-col gap-3 rounded-xl p-4 text-sm">
           <p className="text-warning font-medium">Текст изменили в другой вкладке</p>
@@ -350,24 +399,27 @@ function TaskText({
           </div>
         </div>
       ) : null}
-      <Input
+      <PlainField
         label="Название"
         value={draft.title}
         maxLength={TASK_LIMITS.titleMax}
         readOnly={!canWrite || !draftKey}
         error={error}
+        singleLine
+        className="text-[26px] leading-[34px] font-semibold tracking-[-0.02em]"
         onChange={(event) => setDraft({ ...draft, title: event.target.value })}
       />
-      <Textarea
+      <PlainField
         label="Описание"
-        rows={8}
+        rows={canWrite ? 3 : 1}
+        className="text-[15px] leading-6"
         value={draft.description}
         maxLength={TASK_LIMITS.descriptionMax}
         readOnly={!canWrite || !draftKey}
         placeholder={canWrite ? "Что нужно сделать и как понять, что готово" : "Описания нет"}
         onChange={(event) => setDraft({ ...draft, description: event.target.value })}
       />
-      {canWrite ? (
+      {canWrite && (dirty || conflict) ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!dirty} loading={dirty && saving}>
             {conflict ? "Сохранить мою версию" : "Сохранить текст"}
@@ -386,6 +438,72 @@ function TaskText({
   );
 }
 
+/** Поле без рамки: текст выглядит как на странице, а при наведении видно, что его можно править. */
+function PlainField({
+  label,
+  error,
+  singleLine = false,
+  className,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  error?: string;
+  /** Enter сохраняет, переносов строк нет. */
+  singleLine?: boolean;
+}) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const id = useId();
+  const { value, readOnly } = rest;
+  // Высота следует за текстом, в том числе когда меняется ширина окна.
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    const fit = () => {
+      element.style.height = "auto";
+      element.style.height = `${element.scrollHeight}px`;
+    };
+    fit();
+    let width = element.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetWidth === width) return;
+      width = element.offsetWidth;
+      fit();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [value]);
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <textarea
+        ref={field}
+        id={id}
+        rows={1}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onKeyDown={(event) => {
+          if (!singleLine || event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
+        className={cn(
+          "text-text placeholder:text-muted -mx-2 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg bg-transparent px-2 py-1 transition-colors duration-150",
+          !readOnly && "hover:bg-surface-muted/60 focus:bg-transparent",
+          className,
+        )}
+        {...rest}
+      />
+      {error ? (
+        <p id={`${id}-error`} className="text-danger text-xs leading-[18px]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Checklist({
   task,
   canWrite,
@@ -400,6 +518,7 @@ function Checklist({
   const [title, setTitle] = useState("");
   const items = task.checklist;
   const full = items.length >= TASK_LIMITS.checklistMax;
+  const done = items.filter((item) => item.done).length;
 
   async function onAdd(event: FormEvent) {
     event.preventDefault();
@@ -414,35 +533,51 @@ function Checklist({
   }
 
   return (
-    <section
-      aria-labelledby="checklist-title"
-      className="border-border bg-surface flex flex-col gap-3 rounded-[var(--radius-card)] border p-5"
-    >
-      <h2 id="checklist-title" className="flex items-baseline gap-2 text-base font-semibold">
-        Чек-лист
-        <span className="text-muted tabular text-xs font-medium">
-          {items.filter((item) => item.done).length}/{items.length}
-        </span>
-      </h2>
+    <section aria-labelledby="checklist-title" className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <h2 id="checklist-title" className={SECTION_TITLE}>
+          Чек-лист
+          <span className="text-muted tabular font-medium">
+            {done}/{items.length}
+          </span>
+        </h2>
+        {items.length > 0 ? (
+          <span
+            aria-hidden="true"
+            className="bg-surface-muted h-1 w-24 overflow-hidden rounded-full"
+          >
+            <span
+              className="bg-success block h-full rounded-full transition-[width] duration-200"
+              style={{ width: `${(done / items.length) * 100}%` }}
+            />
+          </span>
+        ) : null}
+      </div>
       {items.length > 0 ? (
         <ul className="flex flex-col">
           {items.map((item) => (
-            <li key={item.id} className="group flex items-center gap-2">
-              <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm pointer-coarse:min-h-11">
+            <li
+              key={item.id}
+              className="group hover:bg-surface-muted/60 -mx-2 flex items-center gap-2 rounded-lg px-2 transition-colors duration-150"
+            >
+              <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   checked={item.done}
                   disabled={!canWrite || offline || item.id.startsWith("new-")}
                   onChange={(event) => {
-                    const done = event.target.checked;
+                    const checked = event.target.checked;
                     void run(
                       {
                         checklist: items.map((other) =>
-                          other.id === item.id ? { ...other, done } : other,
+                          other.id === item.id ? { ...other, done: checked } : other,
                         ),
                       },
                       async (supabase) =>
-                        supabase.rpc("set_checklist_item_done", { p_item: item.id, p_done: done }),
+                        supabase.rpc("set_checklist_item_done", {
+                          p_item: item.id,
+                          p_done: checked,
+                        }),
                     );
                   }}
                   className="size-[18px] shrink-0 accent-[var(--ts-primary)]"
@@ -453,8 +588,9 @@ function Checklist({
               </label>
               {canWrite ? (
                 <Button
-                  variant="ghost"
+                  variant="quiet"
                   size="icon"
+                  className="size-8! rounded-md! group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-11! pointer-fine:opacity-0"
                   aria-label={`Удалить пункт «${item.title}»`}
                   disabled={offline || item.id.startsWith("new-")}
                   onClick={() =>
@@ -471,20 +607,30 @@ function Checklist({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : canWrite ? null : (
         <p className="text-muted text-sm">Пунктов пока нет.</p>
       )}
       {canWrite && !full ? (
-        <form onSubmit={(event) => void onAdd(event)} className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <Input
-              label="Новый пункт"
-              value={title}
-              maxLength={TASK_LIMITS.checklistTitleMax}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </div>
-          <Button type="submit" variant="secondary" disabled={offline || !title.trim()}>
+        <form
+          onSubmit={(event) => void onAdd(event)}
+          className="field-focus border-border flex h-10 items-center gap-2.5 rounded-[var(--radius-control)] border pr-1 pl-3 pointer-coarse:h-12"
+        >
+          <Plus className="text-muted size-4 shrink-0" aria-hidden="true" />
+          <input
+            aria-label="Новый пункт"
+            placeholder="Новый пункт"
+            value={title}
+            maxLength={TASK_LIMITS.checklistTitleMax}
+            onChange={(event) => setTitle(event.target.value)}
+            className="placeholder:text-muted min-w-0 flex-1 bg-transparent text-sm outline-none"
+          />
+          <Button
+            type="submit"
+            variant="quiet"
+            size="sm"
+            className="pointer-coarse:h-11!"
+            disabled={offline || !title.trim()}
+          >
             Добавить
           </Button>
         </form>
@@ -542,18 +688,20 @@ function Labels({
   }
 
   return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-[13px] leading-[18px] font-medium">Метки</legend>
+    <fieldset className="mt-1.5 flex flex-col gap-1.5">
+      <legend className="text-muted mb-1.5 text-[13px]">Метки</legend>
       {visible.length === 0 ? <p className="text-muted text-sm">Меток нет.</p> : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {visible.map((label) => {
           const checked = task.labelIds.includes(label.id);
           return (
             <label
               key={label.id}
               className={cn(
-                "has-focus-visible:outline-focus inline-flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-xs font-medium has-focus-visible:outline-2 pointer-coarse:min-h-11",
-                checked ? "border-primary bg-primary-soft" : "border-border",
+                "has-focus-visible:outline-focus inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-150 has-focus-visible:outline-2 pointer-coarse:min-h-11",
+                checked
+                  ? "border-primary bg-primary-soft"
+                  : "border-border text-muted hover:border-border-strong hover:text-text",
                 (!canWrite || (full && !checked)) && "cursor-default opacity-80",
               )}
             >
@@ -577,7 +725,12 @@ function Labels({
         })}
       </div>
       {canWrite && !adding ? (
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => setAdding(true)}>
+        <Button
+          variant="quiet"
+          size="sm"
+          className="-ml-2 w-fit px-2! pointer-coarse:h-11!"
+          onClick={() => setAdding(true)}
+        >
           <Plus className="size-4" aria-hidden="true" />
           Новая метка
         </Button>

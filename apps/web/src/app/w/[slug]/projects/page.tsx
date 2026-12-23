@@ -1,10 +1,11 @@
 import { FolderKanban, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
-import { ColorDot, ProjectProgress } from "@/components/projects/color";
+import { PersonAvatar } from "@/components/chat/person-avatar";
+import { ProjectProgress, ProjectTile } from "@/components/projects/color";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/components/ui/cn";
+import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listMembers, listProjects } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
@@ -50,38 +51,29 @@ export default async function ProjectsPage({
     </ProjectDialog>
   ) : null;
 
-  const tab = (active: boolean) =>
-    cn(
-      "flex h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11",
-      active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-muted",
-    );
-
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
       <LiveRefresh tables={["projects", "tasks"]} />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Проекты</h1>
-        {projects.length > 0 ? createButton : null}
-      </header>
+      <PageHeader title="Проекты" actions={projects.length > 0 ? createButton : null} />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Состояние проектов" className="flex gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabBar label="Состояние проектов">
           <Link
             href={`/w/${slug}/projects`}
             aria-current={archived ? undefined : "page"}
-            className={tab(!archived)}
+            className={tabClass(!archived)}
           >
             Активные
           </Link>
           <Link
             href={`/w/${slug}/projects?archived=1`}
             aria-current={archived ? "page" : undefined}
-            className={tab(archived)}
+            className={tabClass(archived)}
           >
             Архив
           </Link>
-        </nav>
-        <form role="search" className="min-w-0 flex-1 sm:max-w-[320px]">
+        </TabBar>
+        <form role="search" className="min-w-0 flex-1 sm:max-w-[280px]">
           {archived ? <input type="hidden" name="archived" value="1" /> : null}
           <label className="border-border bg-surface field-focus flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
@@ -103,31 +95,42 @@ export default async function ProjectsPage({
           {visible.map((project) => (
             <li
               key={project.id}
-              className="border-border bg-surface hover:border-muted relative flex flex-col gap-4 rounded-[var(--radius-card)] border p-5 transition-colors duration-150"
+              className="border-border hover:border-border-strong relative flex flex-col gap-5 rounded-[var(--radius-card)] border p-5 transition-colors duration-150"
             >
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <ColorDot color={project.color} />
-                  <span className="text-muted text-xs leading-[18px] font-medium">
-                    {project.key}
-                  </span>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <ProjectTile
+                    projectKey={project.key}
+                    color={project.color}
+                    className="size-10 rounded-[10px]! text-lg"
+                  />
+                  <div className="min-w-0">
+                    <h2 className="text-[15px] leading-[22px] font-semibold break-words">
+                      <Link
+                        href={`/w/${slug}/projects/${project.key}`}
+                        className="after:absolute after:inset-0 after:rounded-[var(--radius-card)]"
+                      >
+                        {project.name}
+                      </Link>
+                    </h2>
+                    <p className="text-muted text-xs leading-[18px]">{project.key}</p>
+                  </div>
                 </div>
-                <h2 className="text-base leading-6 font-semibold break-words">
-                  <Link
-                    href={`/w/${slug}/projects/${project.key}`}
-                    className="after:absolute after:inset-0 after:rounded-[var(--radius-card)]"
-                  >
-                    {project.name}
-                  </Link>
-                </h2>
                 {project.description ? (
                   <p className="text-muted line-clamp-2 text-sm">{project.description}</p>
                 ) : null}
               </div>
               <div className="mt-auto flex flex-col gap-3">
                 <ProjectProgress {...project.progress} />
-                <p className="text-muted flex justify-between gap-3 text-xs leading-[18px]">
-                  <span className="truncate">
+                <p className="text-muted flex items-center justify-between gap-3 text-xs leading-[18px]">
+                  <span className="flex min-w-0 items-center gap-2 truncate">
+                    {project.lead_id ? (
+                      <PersonAvatar
+                        name={names.get(project.lead_id) ?? "Участник"}
+                        userId={project.lead_id}
+                        className="size-5 text-[9px]"
+                      />
+                    ) : null}
                     {project.lead_id
                       ? (names.get(project.lead_id) ?? "Участник")
                       : "Без ответственного"}
@@ -141,24 +144,19 @@ export default async function ProjectsPage({
           ))}
         </ul>
       ) : (
-        <div className="border-border bg-surface flex flex-col items-center gap-4 rounded-[var(--radius-card)] border px-6 py-14 text-center">
-          <FolderKanban className="text-muted size-8" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">
-              {query ? "Ничего не найдено" : archived ? "В архиве пусто" : "Пока нет проектов"}
-            </h2>
-            <p className="text-muted max-w-[420px] text-sm">
-              {query
-                ? `По запросу «${query}» нет проектов в этом разделе.`
-                : archived
-                  ? "Здесь появятся проекты, отправленные в архив."
-                  : canManage
-                    ? "Проект объединяет задачи и канал команды."
-                    : "Проекты создают владелец и администраторы пространства."}
-            </p>
-          </div>
-          {!query && !archived ? createButton : null}
-        </div>
+        <EmptyState
+          icon={<FolderKanban />}
+          title={query ? "Ничего не найдено" : archived ? "В архиве пусто" : "Пока нет проектов"}
+          action={!query && !archived ? createButton : null}
+        >
+          {query
+            ? `По запросу «${query}» нет проектов в этом разделе.`
+            : archived
+              ? "Здесь появятся проекты, отправленные в архив."
+              : canManage
+                ? "Проект объединяет задачи и канал команды."
+                : "Проекты создают владелец и администраторы пространства."}
+        </EmptyState>
       )}
     </div>
   );

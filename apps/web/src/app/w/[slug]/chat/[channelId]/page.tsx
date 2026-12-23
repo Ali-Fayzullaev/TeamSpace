@@ -24,7 +24,7 @@ export default async function ChannelPage({
       <div className="grid h-full place-items-center px-6 text-center">
         <div>
           <h2 className="text-xl leading-7 font-semibold">Материал недоступен</h2>
-          <p className="text-muted mt-2 text-sm">Такого канала нет в этом пространстве.</p>
+          <p className="text-muted mt-2 text-sm">Такого чата нет или он вам не открыт.</p>
         </div>
       </div>
     );

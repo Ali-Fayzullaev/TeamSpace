@@ -3,11 +3,16 @@ import type { TaskStatus } from "@teamspace/contracts";
 export type ChatChannel = {
   id: string;
   name: string;
-  kind: "general" | "project" | "custom";
+  kind: "general" | "project" | "custom" | "direct";
   project_key: string | null;
   archived: boolean;
   last_read_at: string;
   unread: number;
+  /** Собеседник личной переписки. Её название — его имя. */
+  peer_id: string | null;
+  last_message_at: string | null;
+  /** Пустая переписка, которую открыл собеседник: в списках её нет, пока он не написал. */
+  dormant: boolean;
 };
 
 export type AttachmentView = { id: string; name: string; mime: string; byte_size: number };

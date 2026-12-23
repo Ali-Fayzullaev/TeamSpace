@@ -82,7 +82,7 @@ test("A07: одновременные задачи получают разные
   );
 });
 
-test("A08: свойства и фильтры совпадают на доске и в списке", async ({ page, isMobile }) => {
+test("A08: свойства и фильтры совпадают на доске и в списке", async ({ page }) => {
   const { owner, project, base } = await setup();
   const task = await addTask(owner, project, "Настроить оплату");
   await addTask(owner, project, "Посторонняя задача");
@@ -101,7 +101,7 @@ test("A08: свойства и фильтры совпадают на доске
   await expect(page.getByText("Изменения сохранены")).toBeVisible();
 
   await page.goto(`${base}/projects/WEB?view=board`);
-  if (isMobile) await page.getByRole("button", { name: "Фильтры" }).click();
+  await page.getByRole("button", { name: "Фильтры" }).click();
   await page.getByLabel("Приоритет").selectOption("high");
   await expect(page).toHaveURL(/priority=high/);
   await expect(page.getByRole("link", { name: "Посторонняя задача" })).toHaveCount(0);

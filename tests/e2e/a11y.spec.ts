@@ -75,6 +75,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         ["Доска", "projects/WEB?view=board"],
         ["Список", "projects/WEB?view=list"],
         ["Карточка", `tasks/${task}`],
+        ["Чаты", "chat"],
         ["Чат", `chat/${channel}`],
         ["Документы", "docs"],
         ["Документ", `docs/${doc}`],

@@ -33,6 +33,9 @@ type ChatContextValue = {
   connection: Connection;
   outbox: OutboxItem[];
   nameOf: (userId: string | null) => string;
+  /** Кого можно упомянуть: в личной переписке только двух её участников. */
+  audienceOf: (channelId: string) => MemberOption[];
+  isDirect: (channelId: string) => boolean;
   listen: (listener: (signal: ChatSignal) => void) => () => void;
   emit: (signal: ChatSignal) => void;
   refreshChannels: () => Promise<void>;
@@ -197,6 +200,15 @@ export function ChatProvider({
     setOutbox((current) => current.filter((entry) => entry.clientId !== clientId));
   }, []);
 
+  const isDirect = (channelId: string) =>
+    channels.some((channel) => channel.id === channelId && channel.kind === "direct");
+  const audienceOf = (channelId: string) => {
+    const channel = channels.find((item) => item.id === channelId);
+    return channel?.kind === "direct"
+      ? live.members.filter((member) => [channel.peer_id, live.userId].includes(member.user_id))
+      : live.members;
+  };
+
   const value: ChatContextValue = {
     workspaceId,
     slug: live.slug,
@@ -207,6 +219,8 @@ export function ChatProvider({
     members: live.members,
     connection: live.connection,
     nameOf: live.nameOf,
+    audienceOf,
+    isDirect,
     channels,
     outbox,
     listen,

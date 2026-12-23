@@ -143,6 +143,8 @@ export type Database = {
           archived_at: string | null;
           created_at: string;
           created_by: string | null;
+          direct_high: string | null;
+          direct_low: string | null;
           id: string;
           kind: string;
           name: string;
@@ -154,6 +156,8 @@ export type Database = {
           archived_at?: string | null;
           created_at?: string;
           created_by?: string | null;
+          direct_high?: string | null;
+          direct_low?: string | null;
           id?: string;
           kind: string;
           name: string;
@@ -164,6 +168,8 @@ export type Database = {
           archived_at?: string | null;
           created_at?: string;
           created_by?: string | null;
+          direct_high?: string | null;
+          direct_low?: string | null;
           id?: string;
           kind?: string;
           name?: string;
@@ -1310,10 +1316,13 @@ export type Database = {
         Args: { p_workspace: string };
         Returns: {
           archived: boolean;
+          dormant: boolean;
           id: string;
           kind: string;
+          last_message_at: string;
           last_read_at: string;
           name: string;
+          peer_id: string;
           project_key: string;
           unread: number;
         }[];
@@ -1356,6 +1365,7 @@ export type Database = {
           new_status: string;
         }[];
       };
+      open_direct: { Args: { p_user: string; p_workspace: string }; Returns: string };
       operator_status: {
         Args: { p_workspace: string };
         Returns: {
@@ -1443,6 +1453,7 @@ export type Database = {
           number: number;
           object_id: string;
           parent_id: string;
+          peer_id: string;
           project_key: string;
           snippet: string;
           status: string;

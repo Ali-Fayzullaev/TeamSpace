@@ -192,6 +192,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
       ) : null}
       <MentionTextarea
         value={text}
+        channelId={channelId}
         onValue={(next) => {
           change(next);
           if (next.trim()) sendTyping(typingPlace(channelId, rootId));

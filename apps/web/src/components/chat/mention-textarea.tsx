@@ -1,12 +1,20 @@
 "use client";
 
 import { CHAT_LIMITS } from "@teamspace/contracts";
-import { useId, useRef, useState, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type TextareaHTMLAttributes,
+} from "react";
 import { cn } from "@/components/ui/cn";
 import { useChat } from "./chat-provider";
 
 type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value"> & {
   value: string;
+  channelId: string;
   onValue: (value: string) => void;
   onSubmit: () => void;
   /** Человек, выбранный из списка: нужен, если имена совпадают. */
@@ -16,6 +24,7 @@ type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "val
 /** Поле ввода с подсказкой упоминаний после «@». */
 export function MentionTextarea({
   value,
+  channelId,
   onValue,
   onSubmit,
   onChoose,
@@ -23,15 +32,24 @@ export function MentionTextarea({
   className,
   ...rest
 }: Props) {
-  const { members } = useChat();
+  const { audienceOf } = useChat();
   const field = useRef<HTMLTextAreaElement>(null);
   const listId = useId();
   const [query, setQuery] = useState<{ start: number; text: string } | null>(null);
   const [active, setActive] = useState(0);
+  const caret = useRef<number | null>(null);
+
+  // Сразу вместе с новым текстом: если ждать кадра, курсор прыгнет посреди уже набранного слова.
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    field.current?.focus();
+    field.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
 
   const needle = query?.text.toLocaleLowerCase("ru") ?? "";
   const options = query
-    ? members
+    ? audienceOf(channelId)
         .filter((member) => member.display_name.toLocaleLowerCase("ru").includes(needle))
         .slice(0, 6)
     : [];
@@ -48,16 +66,12 @@ export function MentionTextarea({
 
   function choose(index: number) {
     const member = options[index];
-    const element = field.current;
-    if (!member || !query || !element) return;
+    if (!member || !query) return;
     const head = `${value.slice(0, query.start)}@${member.display_name} `;
+    caret.current = head.length;
     onChoose(member.display_name, member.user_id);
     onValue(head + value.slice(query.start + 1 + query.text.length));
     setQuery(null);
-    requestAnimationFrame(() => {
-      element.focus();
-      element.setSelectionRange(head.length, head.length);
-    });
   }
 
   function handleKey(event: KeyboardEvent<HTMLTextAreaElement>) {

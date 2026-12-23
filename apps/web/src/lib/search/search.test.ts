@@ -12,6 +12,7 @@ const result = (patch: Partial<SearchResult>): SearchResult => ({
   authorId: null,
   channelId: null,
   channelName: null,
+  peerId: null,
   updatedAt: "",
   archived: false,
   cursor: null,

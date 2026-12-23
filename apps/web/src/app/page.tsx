@@ -1,7 +1,26 @@
+import {
+  Bell,
+  FileText,
+  Lock,
+  MessageSquareReply,
+  Search,
+  SquareKanban,
+  type LucideIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/components/ui/cn";
+import boardDark from "@/assets/landing/board-dark.webp";
+import boardLight from "@/assets/landing/board-light.webp";
+import chatDark from "@/assets/landing/chat-dark.webp";
+import chatLight from "@/assets/landing/chat-light.webp";
+
+// Импорт добавляет к адресу хеш содержимого: после обновления снимка кэш не отдаст прежний.
+const SHOTS = {
+  board: { light: boardLight, dark: boardDark },
+  chat: { light: chatLight, dark: chatDark },
+};
 
 const STEPS = [
   [
@@ -18,32 +37,61 @@ const STEPS = [
   ],
 ] as const;
 
+const FEATURES: readonly [LucideIcon, string, string][] = [
+  [
+    SquareKanban,
+    "Доска и список",
+    "Перетаскивайте карточки, фильтруйте по исполнителю, сроку и метке. Ссылка сохраняет выборку.",
+  ],
+  [
+    MessageSquareReply,
+    "Каналы и ветки",
+    "У каждого проекта свой канал. Ответы собираются в ветки, файлы видны прямо в ленте.",
+  ],
+  [
+    Lock,
+    "Личные сообщения",
+    "Переписку видят только двое. Владелец пространства прочитать её не может.",
+  ],
+  [
+    FileText,
+    "Документы",
+    "Списки, заголовки и изображения. История версий вернёт текст, если что-то пошло не так.",
+  ],
+  [
+    Search,
+    "Поиск по всему",
+    "Задачи, сообщения и документы находятся по слову или номеру. Быстрый вызов — Ctrl K.",
+  ],
+  [
+    Bell,
+    "Только нужные уведомления",
+    "Назначение, упоминание, ответ, срок. Остальное не отвлекает.",
+  ],
+];
+
 const BUTTON =
   "inline-flex h-11 items-center justify-center rounded-[var(--radius-control)] px-5 text-sm font-medium transition-colors duration-150";
+const PRIMARY = cn(BUTTON, "bg-primary text-on-primary hover:bg-primary-hover");
+const SECONDARY = cn(BUTTON, "border-border bg-surface hover:border-border-strong border");
 
 /** Снимок в теме страницы: скрытый вариант браузер не загружает. */
 function Shot({
   name,
   alt,
-  width,
-  height,
   sizes,
   className,
 }: {
   name: "board" | "chat";
   alt: string;
-  width: number;
-  height: number;
   sizes: string;
   className?: string;
 }) {
   return (["light", "dark"] as const).map((theme) => (
     <Image
       key={theme}
-      src={`/landing/${name}-${theme}.webp`}
+      src={SHOTS[name][theme]}
       alt={alt}
-      width={width}
-      height={height}
       sizes={sizes}
       className={cn(theme === "light" ? "theme-light-only" : "theme-dark-only", className)}
     />
@@ -66,84 +114,120 @@ export default function HomePage() {
           <Link
             href="/register"
             prefetch={false}
-            className={cn(
-              BUTTON,
-              "border-border bg-surface hover:border-muted border px-3 max-sm:hidden sm:px-4",
-            )}
+            className={cn(SECONDARY, "px-3 max-sm:hidden sm:px-4")}
           >
             Создать аккаунт
           </Link>
         </nav>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 pb-20 md:px-8">
-        <div className="flex max-w-[680px] flex-col items-start pt-10 md:pt-16">
-          <h1 className="text-[34px] leading-[40px] font-semibold tracking-[-0.03em] text-balance md:text-[48px] md:leading-[54px]">
-            Команда, задачи и документы в одном месте
-          </h1>
-          <p className="text-muted mt-4 max-w-[560px] text-base leading-6 md:text-lg md:leading-7">
-            Превращайте сообщение в задачу, ссылайтесь на документы и видите итог прямо в
-            обсуждении.
-          </p>
-          <div className="mt-7 flex w-full flex-wrap gap-3">
-            <Link
-              href="/register"
-              prefetch={false}
-              className={cn(
-                BUTTON,
-                "bg-primary text-on-primary hover:bg-primary-hover max-sm:w-full",
-              )}
-            >
-              Создать аккаунт
-            </Link>
-            <Link
-              href="/login"
-              prefetch={false}
-              className={cn(
-                BUTTON,
-                "border-border bg-surface hover:border-muted border max-sm:w-full",
-              )}
-            >
-              Войти
-            </Link>
+      <main className="flex w-full flex-1 flex-col">
+        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8">
+          <div className="mx-auto flex max-w-[820px] flex-col items-center pt-12 text-center md:pt-20">
+            <h1 className="text-[36px] leading-[42px] font-semibold tracking-[-0.035em] text-balance md:text-[60px] md:leading-[64px]">
+              Команда, задачи и документы в одном месте
+            </h1>
+            <p className="text-muted mt-5 max-w-[580px] text-base leading-6 text-pretty md:text-lg md:leading-7">
+              Превращайте сообщение в задачу, ссылайтесь на документы и видите итог прямо в
+              обсуждении.
+            </p>
+            <div className="mt-8 flex w-full flex-wrap justify-center gap-3">
+              <Link
+                href="/register"
+                prefetch={false}
+                className={cn(PRIMARY, "max-sm:w-full sm:px-6")}
+              >
+                Создать аккаунт
+              </Link>
+              <Link href="/login" prefetch={false} className={cn(SECONDARY, "max-sm:w-full")}>
+                Войти
+              </Link>
+            </div>
           </div>
+
+          <figure className="relative mt-12 md:mt-16">
+            <div className="border-border bg-surface overflow-hidden rounded-[var(--radius-modal)] border shadow-[var(--ts-shadow-menu)] max-md:hidden">
+              <Shot
+                name="board"
+                alt="Доска проекта «Запуск сайта»: задачи в колонках «К работе», «В работе», «На проверке» и «Готово»"
+                sizes="(min-width: 1200px) 1136px, 95vw"
+                className="h-auto w-full"
+              />
+            </div>
+            <div className="border-border bg-surface mx-auto w-full max-w-[320px] overflow-hidden rounded-[28px] border shadow-[var(--ts-shadow-menu)] md:absolute md:right-[-8px] md:bottom-[-48px] md:w-[250px]">
+              <Shot
+                name="chat"
+                alt="Канал проекта на телефоне: дизайнер показывает снимок корзины со скрытой кнопкой"
+                sizes="(min-width: 768px) 250px, 320px"
+                className="h-auto w-full"
+              />
+            </div>
+          </figure>
+
+          <section aria-labelledby="how-title" className="mt-24 md:mt-36">
+            <h2
+              id="how-title"
+              className="text-[28px] leading-9 font-semibold tracking-[-0.025em] md:text-[36px] md:leading-[44px]"
+            >
+              От разговора до результата
+            </h2>
+            <ol className="mt-8 grid gap-8 md:grid-cols-3">
+              {STEPS.map(([title, text], index) => (
+                <li key={title} className="border-border flex flex-col gap-2 border-t pt-5">
+                  <span aria-hidden="true" className="text-primary tabular text-sm font-semibold">
+                    {index + 1}
+                  </span>
+                  <h3 className="text-lg leading-7 font-semibold tracking-[-0.01em]">{title}</h3>
+                  <p className="text-muted text-[15px] leading-6">{text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
 
-        <figure className="relative mt-12 md:mt-16">
-          <div className="border-border bg-surface overflow-hidden rounded-[var(--radius-modal)] border shadow-[var(--ts-shadow-menu)] max-md:hidden">
-            <Shot
-              name="board"
-              alt="Доска проекта «Запуск сайта»: задачи в колонках «К работе», «В работе», «На проверке» и «Готово»"
-              width={2880}
-              height={1800}
-              sizes="(min-width: 1200px) 1136px, 95vw"
-              className="h-auto w-full"
-            />
+        <section
+          aria-labelledby="features-title"
+          className="bg-surface border-border mt-20 border-y py-16 md:mt-28 md:py-24"
+        >
+          <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8">
+            <h2
+              id="features-title"
+              className="max-w-[620px] text-[28px] leading-9 font-semibold tracking-[-0.025em] text-balance md:text-[36px] md:leading-[44px]"
+            >
+              Всё для ежедневной работы, без десятка вкладок
+            </h2>
+            <ul className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map(([Icon, title, text]) => (
+                <li key={title} className="flex flex-col gap-2">
+                  <Icon
+                    className="text-primary mb-1 size-6"
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                  />
+                  <h3 className="text-base leading-6 font-semibold">{title}</h3>
+                  <p className="text-muted text-[15px] leading-6">{text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="border-border bg-surface mx-auto w-full max-w-[320px] overflow-hidden rounded-[28px] border shadow-[var(--ts-shadow-menu)] md:absolute md:right-[-8px] md:bottom-[-48px] md:w-[250px]">
-            <Shot
-              name="chat"
-              alt="Канал проекта на телефоне: дизайнер показывает снимок корзины со скрытой кнопкой"
-              width={780}
-              height={1688}
-              sizes="(min-width: 768px) 250px, 320px"
-              className="h-auto w-full"
-            />
-          </div>
-        </figure>
+        </section>
 
-        <section aria-labelledby="how-title" className="mt-20 md:mt-28">
-          <h2 id="how-title" className="text-2xl leading-8 font-semibold tracking-[-0.02em]">
-            От разговора до результата
+        <section
+          aria-labelledby="start-title"
+          className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-6 px-4 py-16 text-center md:px-8 md:py-24"
+        >
+          <h2
+            id="start-title"
+            className="text-[28px] leading-9 font-semibold tracking-[-0.025em] text-balance md:text-[36px] md:leading-[44px]"
+          >
+            Соберите команду за пару минут
           </h2>
-          <ol className="mt-6 grid gap-8 md:grid-cols-3">
-            {STEPS.map(([title, text]) => (
-              <li key={title} className="border-border flex flex-col gap-2 border-t pt-5">
-                <h3 className="text-base leading-6 font-semibold">{title}</h3>
-                <p className="text-muted text-sm leading-[22px]">{text}</p>
-              </li>
-            ))}
-          </ol>
+          <p className="text-muted max-w-[480px] text-base leading-6">
+            Создайте пространство, отправьте коллегам ссылку и загрузите готовый пример проекта.
+          </p>
+          <Link href="/register" prefetch={false} className={cn(PRIMARY, "sm:px-6")}>
+            Начать
+          </Link>
         </section>
       </main>
     </div>

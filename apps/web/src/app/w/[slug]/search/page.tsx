@@ -30,6 +30,7 @@ export default async function Page({
     listProjectOptions(context.workspace.id),
     channel ? listChannels(context.workspace.id) : [],
   ]);
+  const chat = channels.find((item) => item.id === channel);
   const filters = {
     type: SEARCH_TYPES.find((type) => type === search.type) ?? null,
     project: id(search.project),
@@ -44,7 +45,7 @@ export default async function Page({
       query={query}
       filters={filters}
       projects={projects}
-      channelName={channels.find((item) => item.id === channel)?.name ?? null}
+      channel={chat ? { name: chat.name, direct: chat.kind === "direct" } : null}
     />
   );
 }

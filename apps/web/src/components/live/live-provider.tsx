@@ -68,7 +68,8 @@ type LiveContextValue = {
 
 const LiveContext = createContext<LiveContextValue | null>(null);
 const OnlineContext = createContext<ReadonlySet<string>>(new Set());
-const TypingContext = createContext<{
+/** Личная переписка подменяет этот контекст своей закрытой темой. */
+export const TypingContext = createContext<{
   typing: Typing[];
   sendTyping: (place: string) => void;
 }>({ typing: [], sendTyping: () => {} });

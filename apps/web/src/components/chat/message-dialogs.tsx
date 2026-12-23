@@ -103,11 +103,16 @@ export function TaskFromMessageDialog({ message, open, onOpenChange }: Props) {
   const formId = useId();
   const [pending, setPending] = useState(false);
   const [available, setAvailable] = useState(false);
+  const { isDirect } = useChat();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title="Задача из сообщения"
-        description="В карточке останется ссылка на это сообщение, а здесь появится статус задачи."
+        description={
+          isDirect(message.channel_id)
+            ? "Название и задачу увидят все участники пространства. Сама переписка останется закрытой."
+            : "В карточке останется ссылка на это сообщение, а здесь появится статус задачи."
+        }
         footer={
           <>
             <DialogClose asChild>

@@ -1,11 +1,12 @@
 import type { NotificationKind } from "@teamspace/contracts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export const INBOX_FILTERS = ["all", "unread", "mentions", "assignments"] as const;
+export const INBOX_FILTERS = ["all", "unread", "direct", "mentions", "assignments"] as const;
 export type InboxFilter = (typeof INBOX_FILTERS)[number];
 export const INBOX_FILTER_LABELS: Record<InboxFilter, string> = {
   all: "Все",
   unread: "Непрочитанные",
+  direct: "Личные",
   mentions: "Упоминания",
   assignments: "Назначения",
 };
@@ -13,7 +14,7 @@ export const INBOX_FILTER_LABELS: Record<InboxFilter, string> = {
 export const INBOX_PAGE = 25;
 
 const SELECT =
-  "id, kind, amount, read_at, created_at, actor_id, tasks(id, number, title, projects(key)), messages(id, channel_id, body, deleted_at, channels(name))" as const;
+  "id, kind, amount, read_at, created_at, actor_id, tasks(id, number, title, projects(key)), messages(id, channel_id, body, deleted_at, channels(name, kind))" as const;
 
 export type NotificationView = {
   id: string;
@@ -27,6 +28,7 @@ export type NotificationView = {
     id: string;
     channelId: string;
     channelName: string;
+    direct: boolean;
     body: string;
     hidden: boolean;
   } | null;
@@ -56,6 +58,7 @@ function toView({ tasks, messages, ...row }: NotificationRow): NotificationView 
           id: messages.id,
           channelId: messages.channel_id,
           channelName: messages.channels.name,
+          direct: messages.channels.kind === "direct",
           body: messages.body,
           hidden: messages.deleted_at !== null,
         }
@@ -70,6 +73,7 @@ export async function fetchNotifications(
 ): Promise<NotificationView[]> {
   let query = selectNotifications().eq("workspace_id", workspaceId);
   if (filter === "unread") query = query.is("read_at", null);
+  if (filter === "direct") query = query.eq("kind", "direct");
   if (filter === "mentions") query = query.eq("kind", "mention");
   if (filter === "assignments") query = query.eq("kind", "assignment");
   if (cursor) {
@@ -111,6 +115,8 @@ export async function markNotifications(
 
 export function notificationHref(slug: string, item: NotificationView): string {
   if (item.task) return `/w/${slug}/tasks/${item.task.id}`;
+  // Переписка сама открывается на первом непрочитанном.
+  if (item.message && item.kind === "direct") return `/w/${slug}/chat/${item.message.channelId}`;
   if (item.message) {
     return `/w/${slug}/chat/${item.message.channelId}?message=${item.message.id}`;
   }

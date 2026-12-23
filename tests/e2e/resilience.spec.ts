@@ -85,7 +85,7 @@ const say = async (account: Account, channel: string, body: string) =>
   );
 
 const column = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-const offline = (page: Page) => page.getByRole("banner").getByRole("status");
+const offline = (page: Page) => page.getByRole("status").filter({ hasText: "Нет связи" });
 
 /** Подписка готова: дальше изменения приходят без перезагрузки. */
 async function live(page: Page) {
@@ -143,7 +143,7 @@ test("A25: без сети текст задачи остаётся, после 
 
   await context.setOffline(false);
   await expect(page).toHaveURL(/\/projects\/WEB$/, REALTIME);
-  await expect(offline(page)).toBeEmpty(REALTIME);
+  await expect(offline(page)).toHaveCount(0, REALTIME);
   await page.goto(`${base}/tasks/${task}`);
   await expect(page.getByLabel("Статус")).toHaveValue("in_progress");
   await expect(page.getByLabel("Описание")).toHaveValue("Текст, набранный без сети");

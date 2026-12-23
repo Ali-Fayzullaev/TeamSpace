@@ -44,7 +44,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
   return (
     <li>
       <div
-        className="hover:bg-surface-muted group relative mx-1.5 flex min-h-11 items-center gap-1 rounded-lg pr-1.5"
+        className="hover:bg-surface-muted/70 group relative mx-1.5 flex min-h-10 items-center gap-1 rounded-lg pr-1.5 transition-colors duration-150 pointer-coarse:min-h-11"
         style={{ paddingLeft: (item.level - 1) * 24 + 4 }}
       >
         {item.children.length > 0 ? (
@@ -86,7 +86,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
               type="button"
               aria-label={`Добавить страницу в «${item.title}»`}
               title="Добавить вложенную страницу"
-              className="text-muted hover:bg-surface hover:text-text relative z-10 ml-1 grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:size-11"
+              className="text-muted hover:bg-surface hover:text-text relative z-10 ml-1 grid size-8 shrink-0 place-items-center rounded-md group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:size-11 pointer-fine:opacity-0"
             >
               <Plus className="size-4" aria-hidden="true" />
             </button>

@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { useLive } from "@/components/live/live-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import {
   isSearchable,
@@ -31,7 +32,7 @@ type Props = {
   query: string;
   filters: SearchFilters;
   projects: { id: string; key: string; name: string; archived: boolean }[];
-  channelName: string | null;
+  channel: { name: string; direct: boolean } | null;
 };
 
 function addressOf(slug: string, query: string, filters: SearchFilters): string {
@@ -43,12 +44,7 @@ function addressOf(slug: string, query: string, filters: SearchFilters): string 
 }
 
 /** Полная выдача с фильтрами. Запрос и фильтры живут в адресе, ссылка повторяет результат. */
-export function SearchPage({
-  query: initial,
-  filters: initialFilters,
-  projects,
-  channelName,
-}: Props) {
+export function SearchPage({ query: initial, filters: initialFilters, projects, channel }: Props) {
   const { workspaceId, slug, members, nameOf, timezone } = useLive();
   const [query, setQuery] = useState(initial);
   const [filters, setFilters] = useState(initialFilters);
@@ -83,8 +79,8 @@ export function SearchPage({
     setFilters((current) => ({ ...current, ...next }));
 
   return (
-    <div className="mx-auto flex w-full max-w-[840px] flex-col gap-5">
-      <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Поиск</h1>
+    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-5">
+      <PageHeader title="Поиск" />
       <div role="search" className="flex flex-col gap-4">
         <label className="border-border bg-surface field-focus flex h-12 items-center gap-3 rounded-[var(--radius-card)] border px-4">
           {waiting ? (
@@ -103,50 +99,49 @@ export function SearchPage({
             className="placeholder:text-muted min-w-0 flex-1 bg-transparent text-base outline-none"
           />
         </label>
-        <div role="group" aria-label="Тип результата" className="flex gap-1 overflow-x-auto">
-          {[null, ...SEARCH_TYPES].map((type) => (
-            <button
-              key={type ?? "all"}
-              type="button"
-              aria-pressed={filters.type === type}
-              onClick={() => patch({ type })}
-              className={cn(
-                "h-10 shrink-0 rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11",
-                filters.type === type
-                  ? "bg-primary-soft text-primary"
-                  : "text-muted hover:bg-surface-muted",
-              )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabBar as="div" label="Тип результата">
+            {[null, ...SEARCH_TYPES].map((type) => (
+              <button
+                key={type ?? "all"}
+                type="button"
+                aria-pressed={filters.type === type}
+                onClick={() => patch({ type })}
+                className={tabClass(filters.type === type)}
+              >
+                {type ? SEARCH_TYPE_LABELS[type] : "Всё"}
+              </button>
+            ))}
+          </TabBar>
+          <div className="grid flex-1 grid-cols-2 gap-2 max-sm:basis-full sm:max-w-[360px]">
+            <Select
+              label="Проект"
+              hideLabel
+              value={filters.project ?? ""}
+              onChange={(event) => patch({ project: event.target.value || null })}
             >
-              {type ? SEARCH_TYPE_LABELS[type] : "Всё"}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Select
-            label="Проект"
-            value={filters.project ?? ""}
-            onChange={(event) => patch({ project: event.target.value || null })}
-          >
-            <option value="">Все проекты</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.key} · {project.name}
-                {project.archived ? " (архив)" : ""}
-              </option>
-            ))}
-          </Select>
-          <Select
-            label="Автор"
-            value={filters.author ?? ""}
-            onChange={(event) => patch({ author: event.target.value || null })}
-          >
-            <option value="">Все авторы</option>
-            {members.map((member) => (
-              <option key={member.user_id} value={member.user_id}>
-                {member.display_name}
-              </option>
-            ))}
-          </Select>
+              <option value="">Все проекты</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.key} · {project.name}
+                  {project.archived ? " (архив)" : ""}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Автор"
+              hideLabel
+              value={filters.author ?? ""}
+              onChange={(event) => patch({ author: event.target.value || null })}
+            >
+              <option value="">Все авторы</option>
+              {members.map((member) => (
+                <option key={member.user_id} value={member.user_id}>
+                  {member.display_name}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
         {filters.channel ? (
           <button
@@ -154,9 +149,13 @@ export function SearchPage({
             onClick={() => patch({ channel: null })}
             className="bg-primary-soft text-primary flex min-h-8 max-w-full items-center gap-2 self-start rounded-lg px-3 text-sm font-medium pointer-coarse:min-h-11"
           >
-            <span className="truncate">Канал: {channelName ?? "недоступен"}</span>
+            <span className="truncate">
+              {channel
+                ? `${channel.direct ? "Переписка" : "Канал"}: ${channel.name}`
+                : "Чат недоступен"}
+            </span>
             <X className="size-4 shrink-0" aria-hidden="true" />
-            <span className="sr-only">Убрать фильтр по каналу</span>
+            <span className="sr-only">Убрать фильтр по чату</span>
           </button>
         ) : null}
       </div>
@@ -184,15 +183,9 @@ export function SearchPage({
         waiting ? (
           <div className="h-40" aria-busy="true" />
         ) : (
-          <div className="border-border bg-surface flex flex-col items-center gap-2 rounded-[var(--radius-card)] border px-6 py-14 text-center">
-            <SearchX className="text-muted size-8" aria-hidden="true" />
-            <h2 className="mt-2 text-xl font-semibold">Ничего не найдено</h2>
-            <p className="text-muted max-w-sm text-sm">
-              {filtered
-                ? "Попробуйте убрать часть фильтров."
-                : "Проверьте запрос или сократите его."}
-            </p>
-          </div>
+          <EmptyState icon={<SearchX />} title="Ничего не найдено">
+            {filtered ? "Попробуйте убрать часть фильтров." : "Проверьте запрос или сократите его."}
+          </EmptyState>
         )
       ) : (
         <>
@@ -220,10 +213,10 @@ export function SearchPage({
                     {resultTitle(result, nameOf)}
                   </Link>
                   <p className="text-muted text-xs leading-[18px]">
-                    {resultPlace(result)} · {formatTimestamp(result.updatedAt, timezone)}
+                    {resultPlace(result, nameOf)} · {formatTimestamp(result.updatedAt, timezone)}
                   </p>
                   {result.snippet ? (
-                    <p className="text-muted mt-1 line-clamp-3 text-sm [overflow-wrap:anywhere]">
+                    <p className="text-muted mt-1 line-clamp-3 max-w-[760px] text-sm [overflow-wrap:anywhere]">
                       <Snippet text={result.snippet} />
                     </p>
                   ) : null}
