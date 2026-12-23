@@ -6,6 +6,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
+import { useLive } from "@/components/live/live-provider";
 import { useToast } from "@/components/ui/toast";
 import { uploadFile } from "@/lib/chat/api";
 import { cleanContent } from "@/lib/docs/content";
@@ -68,6 +69,7 @@ export function DocumentEditor({
   onChange: (content: JSONContent) => void;
 }) {
   const { notify } = useToast();
+  const { guest } = useLive();
   const [slash, setSlash] = useState<Slash | null>(null);
   const [active, setActive] = useState(0);
   const [uploading, setUploading] = useState(0);
@@ -75,7 +77,7 @@ export function DocumentEditor({
   const uploads = useRef(new AbortController());
 
   const options = slash
-    ? [...BLOCKS, IMAGE_OPTION].filter((block) =>
+    ? [...BLOCKS, ...(guest ? [] : [IMAGE_OPTION])].filter((block) =>
         `${block.label} ${block.words}`.toLowerCase().includes(slash.query.trim().toLowerCase()),
       )
     : [];
@@ -194,7 +196,10 @@ export function DocumentEditor({
     <div className="flex flex-col gap-5">
       {editable ? (
         <div className="bg-surface border-border sticky top-14 z-10 -mx-2 flex flex-wrap items-center justify-between gap-x-4 border-b px-1 py-1.5 lg:top-2">
-          <EditorToolbar editor={editor} onImage={() => picker.current?.click()} />
+          <EditorToolbar
+            editor={editor}
+            onImage={guest ? undefined : () => picker.current?.click()}
+          />
           <div className="px-1 max-sm:order-first">{status}</div>
         </div>
       ) : null}

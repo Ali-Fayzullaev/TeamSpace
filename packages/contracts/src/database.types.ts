@@ -1567,6 +1567,13 @@ export type Database = {
         Args: { p_archived: boolean; p_workspace: string };
         Returns: undefined;
       };
+      start_guest: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          channel_id: string;
+          slug: string;
+        }[];
+      };
       take_storage_garbage: {
         Args: { p_limit?: number };
         Returns: {

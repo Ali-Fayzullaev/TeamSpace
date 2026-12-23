@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { GuestEntry } from "@/components/auth/guest-entry";
 import { LoginForm } from "@/components/auth/login-form";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
@@ -22,16 +23,21 @@ export default async function LoginPage({
       description="Войдите, чтобы открыть свои пространства."
       footer={
         <>
-          Нет аккаунта?{" "}
-          <Link
-            href={`/register?next=${encodeURIComponent(next)}`}
-            // После входа прокси переадресует эту страницу, и предзагрузка давала бы 404.
-            prefetch={false}
-            className="text-primary font-medium underline-offset-4 hover:underline"
-          >
-            Зарегистрироваться
-          </Link>
-          <br />
+          {/* Без почтового сервера регистрация — тупик, поэтому она только для приглашённых. */}
+          {next.startsWith("/invite") ? (
+            <>
+              Нет аккаунта?{" "}
+              <Link
+                href={`/register?next=${encodeURIComponent(next)}`}
+                // После входа прокси переадресует эту страницу, и предзагрузка давала бы 404.
+                prefetch={false}
+                className="text-primary font-medium underline-offset-4 hover:underline"
+              >
+                Зарегистрироваться
+              </Link>
+              <br />
+            </>
+          ) : null}
           <Link
             href="/reset-password"
             className="text-primary font-medium underline-offset-4 hover:underline"
@@ -42,6 +48,7 @@ export default async function LoginPage({
       }
     >
       <LoginForm next={next} linkError={params.error === "link"} />
+      <GuestEntry />
     </AuthShell>
   );
 }

@@ -145,7 +145,7 @@ function Tool({
   );
 }
 
-export function EditorToolbar({ editor, onImage }: { editor: Editor; onImage: () => void }) {
+export function EditorToolbar({ editor, onImage }: { editor: Editor; onImage?: () => void }) {
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -182,7 +182,7 @@ export function EditorToolbar({ editor, onImage }: { editor: Editor; onImage: ()
           onClick={() => block.run(editor)}
         />
       ))}
-      <Tool label="Изображение" icon={ImagePlus} onClick={onImage} />
+      {onImage ? <Tool label="Изображение" icon={ImagePlus} onClick={onImage} /> : null}
     </div>
   );
 }

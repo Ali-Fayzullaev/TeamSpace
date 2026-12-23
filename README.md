@@ -7,7 +7,7 @@
 **Задачи, чаты и документы команды в одном месте.**<br>
 Сообщение превращается в задачу, а результат возвращается в тот же разговор.
 
-[**Открыть сайт**](https://web-flame-eight-86.vercel.app) · [Ролик, 2 минуты](docs/demo/teamspace-demo.mp4) · [Быстрый старт](#быстрый-старт)
+[**Попробовать на сайте**](https://web-flame-eight-86.vercel.app) · [Ролик, 2 минуты](docs/demo/teamspace-demo.mp4) · [Быстрый старт](#быстрый-старт)
 
 [![CI](https://github.com/Ali-Fayzullaev/TeamSpace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ali-Fayzullaev/TeamSpace/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-111827?logo=nextdotjs)
@@ -48,7 +48,7 @@
   ссылке, а личную переписку не увидит и администратор.
 - **Изменения видны сразу.** Сообщения и статусы приходят через Supabase Realtime без перезагрузки
   страницы: [p95 меньше 0,6 с](docs/PERFORMANCE.md) в локальном замере.
-- **Каждый pull request проходит тесты.** 363 проверки базы, 79 модульных и 91 браузерный сценарий,
+- **Каждый pull request проходит тесты.** 408 проверок базы, 79 модульных и 94 браузерных сценария,
   включая доступность и внешний вид, в Chromium, Firefox и WebKit.
 
 **Стек:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Radix UI, TanStack Query, Tiptap, Zod,
@@ -73,8 +73,8 @@ pnpm dev           # http://localhost:3000
 `pnpm stop:local`.
 
 > [!NOTE]
-> На сайте в интернете регистрация пока закрыта: письма с подтверждением доходят только владельцу.
-> Посмотреть продукт изнутри можно в ролике или локально.
+> На сайте нажмите «Попробовать без регистрации»: откроется ваше пространство с примером проекта.
+> Почта не нужна, через сутки всё удалится.
 
 ## Документация
 

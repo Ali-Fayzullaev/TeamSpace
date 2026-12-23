@@ -54,7 +54,8 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   throw new AppFailure("TEMPORARY_FAILURE");
 }
 
-async function currentUser(request: Request): Promise<string> {
+/** Гостю без регистрации файлы закрыты: отказываем до того, как файл попадёт в хранилище. */
+async function currentUser(request: Request, write = false): Promise<string> {
   const authorization = request.headers.get("authorization");
   if (!authorization) throw new AppFailure("SESSION_EXPIRED");
   const response = await fetch(`${API}/auth/v1/user`, {
@@ -63,6 +64,7 @@ async function currentUser(request: Request): Promise<string> {
   if (response.status >= 500) throw new AppFailure("TEMPORARY_FAILURE");
   const user = response.ok ? await response.json() : null;
   if (!user?.id) throw new AppFailure("SESSION_EXPIRED");
+  if (write && user.is_anonymous) throw new AppFailure("FORBIDDEN", "guest");
   return user.id;
 }
 
@@ -94,7 +96,7 @@ async function readLimited(
 type Reserved = { upload_id: string; storage_path: string };
 
 async function upload(request: Request, url: URL) {
-  const user = await currentUser(request);
+  const user = await currentUser(request, true);
   const target = ["channel", "task", "document"].find((kind) => url.searchParams.has(kind));
   const targetId = target ? (url.searchParams.get(target) ?? "") : "";
   if (!target || !UUID.test(targetId)) throw new AppFailure("NOT_FOUND");
@@ -142,7 +144,7 @@ async function putObject(
 }
 
 async function avatar(request: Request, url: URL) {
-  const user = await currentUser(request);
+  const user = await currentUser(request, true);
   if (url.searchParams.has("remove")) {
     await rpc("set_avatar", { p_user: user, p_path: null });
     return { path: null };

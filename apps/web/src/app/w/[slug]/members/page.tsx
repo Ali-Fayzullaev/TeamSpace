@@ -19,6 +19,7 @@ export default async function MembersPage({ params }: { params: Params }) {
       <MembersPanel
         workspaceId={context.workspace.id}
         myRole={context.role}
+        guest={context.guest}
         myUserId={context.userId}
         archived={context.workspace.archived}
       />

@@ -1,0 +1,144 @@
+import { expect, test, type Page } from "@playwright/test";
+import { apiUrl, createAccount, createInvite, createWorkspace, png, rpc, select, sql } from "./api";
+import type { Account } from "./api";
+import { call, readStatus } from "./global-setup";
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const REALTIME = { timeout: 20_000 };
+const { PUBLISHABLE_KEY } = readStatus();
+const enter = (page: Page) =>
+  page.getByRole("button", { name: "Попробовать без регистрации" }).first();
+
+/** Гость через API: тот же анонимный вход, что и у кнопки. */
+async function guest(): Promise<Account & { slug: string; channel: string; workspace: string }> {
+  const { status, body } = await call(apiUrl("/auth/v1/signup"), {
+    method: "POST",
+    headers: { apikey: PUBLISHABLE_KEY },
+    json: {},
+  });
+  expect(status).toBe(200);
+  const session = body as { access_token: string; user: { id: string } };
+  const account = { email: "", id: session.user.id, token: session.access_token };
+  const started = await rpc(account, "start_guest", {});
+  const [place] = started.body as { slug: string; channel_id: string }[];
+  const [workspace] = await select<{ id: string }>(account, "workspaces?select=id");
+  return { ...account, slug: place!.slug, channel: place!.channel_id, workspace: workspace!.id };
+}
+
+test("гость без почты проходит путь от сообщения до «Готово»", async ({ page }) => {
+  await page.goto("/");
+  await expect(enter(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Создать аккаунт" })).toHaveCount(0);
+  await enter(page).click();
+
+  await expect(page).toHaveURL(/\/w\/demo-[0-9a-f]{12}\/chat\//);
+  const feed = page.getByRole("log").first();
+  const message = (text: string) => feed.getByRole("article").filter({ hasText: text });
+  await expect(message("Макет главной страницы готов").getByRole("link")).toContainText("Готово");
+  await expect(page.locator("[data-connection=online]")).toBeVisible(REALTIME);
+
+  const letter = message("не хватает адреса доставки");
+  await letter.hover();
+  await letter.getByRole("button", { name: "Действия с сообщением" }).click();
+  await page.getByRole("menuitem", { name: "Создать задачу" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Название").fill("Добавить адрес в письмо");
+  await dialog.getByRole("button", { name: "Создать задачу" }).click();
+  await expect(dialog).toHaveCount(0);
+  const link = letter.getByRole("link", { name: /WEB-6/ });
+  await expect(link).toContainText("К работе");
+  const chat = page.url();
+  await link.click();
+  await expect(page).toHaveURL(/\/tasks\//);
+  await page.getByLabel("Статус").selectOption("done");
+  await expect(page.getByText("Изменения сохранены")).toBeVisible();
+  await page.goto(chat);
+  await expect(letter.getByRole("link", { name: /WEB-6/ })).toContainText("Готово");
+
+  // Повторное нажатие на главной возвращает в то же пространство.
+  const slug = new URL(chat).pathname.split("/")[2];
+  await page.goto("/");
+  await enter(page).click();
+  await expect(page).toHaveURL(new RegExp(`/w/${slug}/chat/`));
+});
+
+test("вход гостя со страницы входа, лишних действий в интерфейсе нет", async ({ page }) => {
+  // Приглашённому аккаунт нужен, остальным без почтового сервера регистрироваться незачем.
+  await page.goto("/login?next=%2Finvite");
+  await expect(page.getByRole("link", { name: "Зарегистрироваться" })).toBeVisible();
+  await page.goto("/login");
+  await expect(page.getByRole("link", { name: "Зарегистрироваться" })).toHaveCount(0);
+  await enter(page).click();
+  await expect(page).toHaveURL(/\/w\/demo-/);
+  await expect(page.getByRole("combobox", { name: /^Сообщение в/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Прикрепить файл" })).toHaveCount(0);
+
+  const base = new URL(page.url()).pathname.split("/").slice(0, 3).join("/");
+  await page.goto(`${base}/members`);
+  await expect(page.getByText("Ева Соколова", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Приглашения по ссылке" })).toHaveCount(0);
+  await page.goto(`${base}/settings`);
+  await expect(page.getByRole("heading", { name: "Внешний вид" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Безопасность" })).toHaveCount(0);
+  await page.goto("/workspaces");
+  await expect(page.getByRole("heading", { name: "Это демо" })).toBeVisible();
+  await expect(page.getByLabel("Название")).toHaveCount(0);
+});
+
+test("запреты гостя держит сервер, а не интерфейс", async () => {
+  const [first, second, owner] = await Promise.all([
+    guest(),
+    guest(),
+    createAccount("guest", "Ольга Ветрова"),
+  ]);
+  const forbidden = { message: "FORBIDDEN" };
+
+  // Изоляция: второй гость не видит и не меняет первое пространство.
+  expect(await select(second, `workspaces?select=id&id=eq.${first.workspace}`)).toEqual([]);
+  expect(await select(second, `messages?select=id&channel_id=eq.${first.channel}`)).toEqual([]);
+  const foreign = await rpc(second, "send_message", {
+    p_channel: first.channel,
+    p_parent: null,
+    p_body: "Чужой",
+    p_client_id: crypto.randomUUID(),
+  });
+  expect(foreign.body).toMatchObject({ message: "NOT_FOUND" });
+
+  const usual = await createWorkspace(owner, "Обычное");
+  const { token } = await createInvite(owner, usual.id);
+  expect((await rpc(first, "accept_invite", { p_token: token })).body).toMatchObject(forbidden);
+  expect(
+    (await rpc(first, "create_invite", { p_workspace: first.workspace, p_role: "member" })).body,
+  ).toMatchObject(forbidden);
+
+  const files = apiUrl("/functions/v1/attachments");
+  const headers = {
+    apikey: PUBLISHABLE_KEY,
+    authorization: `Bearer ${first.token}`,
+    "x-file-name": "a.png",
+  };
+  for (const path of [`upload?channel=${first.channel}`, "avatar"]) {
+    const sent = await fetch(`${files}/${path}`, { method: "POST", headers, body: png() });
+    expect(sent.status, path).toBe(403);
+  }
+
+  for (const change of [
+    { email: "guest-change@example.test" },
+    { password: "long-password-123" },
+    { email: "guest-change@example.test", password: "long-password-123" },
+  ]) {
+    const changed = await call(apiUrl("/auth/v1/user"), {
+      method: "PUT",
+      headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${first.token}` },
+      json: change,
+    });
+    expect(changed.status, JSON.stringify(change)).toBeGreaterThanOrEqual(400);
+  }
+  expect(
+    sql(
+      `select is_anonymous, email is null, coalesce(email_change, '') = '', coalesce(encrypted_password, '') = ''
+       from auth.users where id = '${first.id}'`,
+    ),
+  ).toBe("t|t|t|t");
+});

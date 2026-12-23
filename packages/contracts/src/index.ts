@@ -106,6 +106,8 @@ export function describeAppError(error: AppError): string {
       return "Сессия истекла. Войдите снова.";
     case "FORBIDDEN":
       if (error.detail === "archived") return "Материал в архиве: доступно только чтение.";
+      if (error.detail === "guest") return "В демо это недоступно.";
+      if (error.detail === "guest_limit") return "В демо больше записей не поместится.";
       if (error.detail === "peer_left") return "Собеседник больше не состоит в пространстве.";
       return "У вас нет прав на это действие.";
     case "NOT_FOUND":

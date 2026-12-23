@@ -43,11 +43,14 @@ export function MembersPanel({
   myRole,
   myUserId,
   archived,
+  guest,
 }: {
   workspaceId: string;
   myRole: WorkspaceRole;
   myUserId: string;
   archived: boolean;
+  /** Гость без регистрации никого не приглашает. */
+  guest: boolean;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useToast();
@@ -70,7 +73,7 @@ export function MembersPanel({
 
   const invites = useQuery({
     queryKey: ["invites", workspaceId],
-    enabled: canManage,
+    enabled: canManage && !guest,
     queryFn: async () => {
       const supabase = createSupabaseBrowserClient();
       const { data, error } = await supabase.rpc("list_invites", { p_workspace: workspaceId });
@@ -358,7 +361,7 @@ export function MembersPanel({
         )}
       </section>
 
-      {canManage ? (
+      {canManage && !guest ? (
         <section aria-labelledby="invites" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>

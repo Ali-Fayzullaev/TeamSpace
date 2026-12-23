@@ -21,7 +21,8 @@ export default async function InvitePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=%2Finvite");
+  // Приглашение принимает постоянный аккаунт, а не гость без регистрации.
+  if (!user || user.is_anonymous) redirect("/login?next=%2Finvite");
 
   const token = (await cookies()).get(INVITE_COOKIE)?.value;
   const { data, error } = token
