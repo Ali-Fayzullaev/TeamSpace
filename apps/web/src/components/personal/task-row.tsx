@@ -1,12 +1,17 @@
 "use client";
 
-import { addDays, describeAppError, normalizeDbError } from "@teamspace/contracts";
+import {
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  addDays,
+  describeAppError,
+  normalizeDbError,
+} from "@teamspace/contracts";
 import { CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ColorDot } from "@/components/projects/color";
-import { DueBadge, PriorityBadge, StatusIcon } from "@/components/tasks/bits";
+import { DueBadge, PriorityIcon, StatusIcon } from "@/components/tasks/bits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/menu";
@@ -60,12 +65,12 @@ export function DueMenu({ task, today }: { task: MyTask; today: string }) {
     <Menu>
       <MenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="quiet"
           size="icon"
           disabled={sending || refreshing}
           aria-label={`Перенести срок ${label}`}
           title="Перенести срок"
-          className="text-muted relative z-10 size-8 shrink-0 pointer-coarse:size-11"
+          className="relative z-10 size-8! shrink-0 pointer-coarse:size-11!"
         >
           <CalendarClock className="size-4" aria-hidden="true" />
         </Button>
@@ -99,29 +104,38 @@ export function MyTaskRow({
   canWrite: boolean;
 }) {
   const done = task.status === "done";
-  const notable = !done && (task.priority === "urgent" || task.priority === "high");
   return (
-    <li className="hover:bg-surface-muted/60 relative flex items-center gap-3 py-2 pr-3 pl-5 transition-colors duration-150">
-      <StatusIcon status={task.status} />
+    <li className="hover:bg-surface-muted/60 group relative flex min-h-12 items-center gap-3 py-1.5 pr-2 pl-4 transition-colors duration-150">
+      <span className="flex items-center gap-2.5 max-sm:self-start max-sm:pt-[7px]">
+        <StatusIcon status={task.status} />
+        <span className="sr-only">{TASK_STATUS_LABELS[task.status]}</span>
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 py-1 sm:flex-row sm:items-center">
         <Link
           href={`/w/${slug}/tasks/${task.id}`}
           className={cn(
-            "min-w-0 flex-1 text-sm leading-[22px] font-medium break-words after:absolute after:inset-0",
-            done && "text-muted line-through decoration-1",
+            "min-w-0 flex-1 text-sm leading-[22px] font-medium break-words after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-[var(--ts-focus)]",
+            done && "text-muted",
           )}
         >
           {task.title}
         </Link>
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-muted tabular flex items-center gap-1.5 text-xs">
-            <ColorDot color={task.project.color} className="size-2" />
+        <span className="flex flex-wrap items-center gap-3">
+          <span
+            className="text-muted tabular flex items-center gap-1.5 text-xs sm:w-20"
+            title={task.project.name}
+          >
             {task.project.key}-{task.number}
           </span>
-          {notable ? <PriorityBadge priority={task.priority} /> : null}
-          {task.due_date && !done ? (
-            <DueBadge due={task.due_date} status={task.status} today={today} />
-          ) : null}
+          <span title={`Приоритет: ${TASK_PRIORITY_LABELS[task.priority]}`}>
+            <PriorityIcon priority={task.priority} />
+            <span className="sr-only">Приоритет: {TASK_PRIORITY_LABELS[task.priority]}</span>
+          </span>
+          <span className="flex empty:hidden sm:w-[74px] sm:empty:flex">
+            {task.due_date && !done ? (
+              <DueBadge due={task.due_date} status={task.status} today={today} />
+            ) : null}
+          </span>
         </span>
       </div>
       {canWrite && !done ? <DueMenu task={task} today={today} /> : null}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { MyTaskRow } from "@/components/personal/task-row";
 import { cn } from "@/components/ui/cn";
+import { EmptyState, PageHeader, SECTION_TITLE, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listMyTasks } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
@@ -46,82 +47,79 @@ export default async function MyTasksPage({
   const heading = (group: TaskGroup) => (
     <>
       {TASK_GROUP_LABELS[group]}
-      <span className="text-muted tabular text-sm font-medium">{groups[group].length}</span>
+      <span className="text-muted tabular font-medium">{groups[group].length}</span>
     </>
   );
   const list = (group: TaskGroup) => (
-    <ul className="divide-border border-border divide-y border-t">
+    <ul className="divide-border border-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
       {groups[group].map((task) => (
         <MyTaskRow key={task.id} task={task} slug={slug} today={today} canWrite={canWrite} />
       ))}
     </ul>
   );
-  const card = "border-border bg-surface overflow-hidden rounded-[var(--radius-card)] border";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-7">
       <LiveRefresh tables={["tasks", "projects"]} />
-      <header className="flex flex-col gap-4">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Мои задачи</h1>
-        <nav aria-label="Фильтр задач" className="flex gap-1 overflow-x-auto">
+      <div className="flex flex-col gap-5">
+        <PageHeader title="Мои задачи" />
+        <TabBar label="Фильтр задач">
           {FILTERS.map(([key, label]) => (
             <Link
               key={key}
               href={`/w/${slug}/my-tasks${key === "all" ? "" : `?show=${key}`}`}
               aria-current={show === key ? "page" : undefined}
-              className={cn(
-                "flex h-10 shrink-0 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11",
-                show === key ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-muted",
-              )}
+              className={tabClass(show === key)}
             >
               {label}
             </Link>
           ))}
-        </nav>
-      </header>
+        </TabBar>
+      </div>
 
       {visible.length === 0 ? (
-        <div className={cn(card, "flex flex-col items-center gap-2 px-6 py-14 text-center")}>
-          <CheckCircle2 className="text-success size-8" aria-hidden="true" />
-          <h2 className="mt-2 text-xl font-semibold">
-            {show === "overdue"
+        <EmptyState
+          icon={<CheckCircle2 />}
+          title={
+            show === "overdue"
               ? "Просроченных задач нет"
               : show === "review"
                 ? "На проверке ничего нет"
-                : "У вас пока нет задач"}
-          </h2>
-          {show === "all" ? (
-            <p className="text-muted max-w-sm text-sm">
-              Здесь появятся задачи, где вы исполнитель, из всех проектов пространства.
-            </p>
-          ) : null}
-        </div>
+                : "У вас пока нет задач"
+          }
+        >
+          {show === "all"
+            ? "Здесь появятся задачи, где вы исполнитель, из всех проектов пространства."
+            : null}
+        </EmptyState>
       ) : (
         visible.map((group) =>
           group === "done" ? (
-            <details key={group} className={cn(card, "group")}>
-              <summary className="hover:bg-surface-muted/60 flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-base font-semibold [&::-webkit-details-marker]:hidden">
+            <details key={group} className="group">
+              <summary
+                className={cn(
+                  SECTION_TITLE,
+                  "mb-3 w-fit cursor-pointer list-none rounded-lg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden",
+                )}
+              >
                 {heading(group)}
                 <ChevronDown
-                  className="text-muted ml-auto size-4 transition-transform duration-150 group-open:rotate-180"
+                  className="text-muted size-4 transition-transform duration-150 group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
               {list(group)}
               {groups.done.length === 50 ? (
-                <p className="border-border text-muted border-t px-5 py-3 text-xs">
+                <p className="text-muted px-4 py-3 text-xs">
                   Показаны последние 50 завершённых задач.
                 </p>
               ) : null}
             </details>
           ) : (
-            <section key={group} aria-labelledby={`group-${group}`} className={card}>
+            <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-3">
               <h2
                 id={`group-${group}`}
-                className={cn(
-                  "flex min-h-12 items-center gap-2 px-5 text-base font-semibold",
-                  group === "overdue" && "text-danger",
-                )}
+                className={cn(SECTION_TITLE, group === "overdue" && "text-danger")}
               >
                 {heading(group)}
               </h2>

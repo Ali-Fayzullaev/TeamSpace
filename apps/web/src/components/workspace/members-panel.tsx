@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { ChevronDown, MessageSquare, Search } from "lucide-react";
 import { useState } from "react";
 import {
   INVITABLE_ROLES,
@@ -15,6 +15,7 @@ import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader, SECTION_TITLE } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -172,23 +173,65 @@ export function MembersPanel({
       }),
   });
 
-  return (
-    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Участники</h1>
-        <p className="text-muted text-sm">
-          Состав пространства и роли: они определяют, что человек может делать.
-        </p>
-      </header>
+  const isOpen = (invite: Invite) =>
+    !invite.revoked_at && !invite.used_at && new Date(invite.expires_at) > new Date();
+  const current = invites.data?.filter(isOpen) ?? [];
+  const past = invites.data?.filter((invite) => !isOpen(invite)) ?? [];
+  const inviteList = (items: Invite[]) => (
+    <ul className="divide-border border-border divide-y rounded-[var(--radius-card)] border">
+      {items.map((invite) => {
+        const active = isOpen(invite);
+        return (
+          <li
+            key={invite.id}
+            className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2 pr-3 pl-4"
+          >
+            <div className="text-sm">
+              <span className="font-medium">{WORKSPACE_ROLE_LABELS[invite.role]}</span>
+              <span className="text-muted">
+                {" "}
+                · создана {new Date(invite.created_at).toLocaleDateString("ru-RU")}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge tone={active ? "success" : "neutral"}>
+                {invite.used_at
+                  ? "Использована"
+                  : invite.revoked_at
+                    ? "Отозвана"
+                    : active
+                      ? "Действует"
+                      : "Истекла"}
+              </Badge>
+              {active ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => revoke.mutate(invite.id)}
+                  loading={revoke.isPending}
+                >
+                  Отозвать
+                </Button>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
-      <section
-        aria-labelledby="members-list"
-        className="border-border bg-surface rounded-[var(--radius-card)] border"
-      >
-        <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-          <h2 id="members-list" className="flex items-center gap-2 text-base font-semibold">
+  return (
+    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-10">
+      <PageHeader
+        title="Участники"
+        description="Состав пространства и роли: они определяют, что человек может делать."
+      />
+
+      <section aria-labelledby="members-list" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="members-list" className={SECTION_TITLE}>
             Состав
-            <span className="text-muted tabular text-sm font-medium">{members.data?.length}</span>
+            <span className="text-muted tabular font-medium">{members.data?.length}</span>
           </h2>
           <label className="border-border bg-surface field-focus flex h-9 items-center gap-2 rounded-[var(--radius-control)] border px-3 max-sm:w-full sm:w-60 pointer-coarse:h-11">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
@@ -219,7 +262,7 @@ export function MembersPanel({
         ) : visible.length === 0 ? (
           <p className="text-muted px-5 py-8 text-center text-sm">Никого не нашли</p>
         ) : (
-          <ul className="divide-border divide-y">
+          <ul className="divide-border border-border divide-y rounded-[var(--radius-card)] border">
             {visible.map((member) => {
               const isMe = member.user_id === myUserId;
               const editable =
@@ -228,13 +271,16 @@ export function MembersPanel({
                 member.role !== "owner" &&
                 (myRole === "owner" || member.role !== "admin");
               return (
-                <li key={member.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <li
+                  key={member.user_id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 pr-3 pl-4"
+                >
                   <span className="relative">
                     <PersonAvatar name={member.display_name} userId={member.user_id} />
                     {online.has(member.user_id) ? (
                       <span
                         aria-hidden="true"
-                        className="bg-success border-surface absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2"
+                        className="bg-success ring-surface absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2"
                       />
                     ) : null}
                   </span>
@@ -255,8 +301,9 @@ export function MembersPanel({
                       aria-label={`Написать: ${member.display_name}`}
                       loading={direct.opening === member.user_id}
                       onClick={() => void direct.open(member.user_id)}
-                      className="pointer-coarse:h-11"
+                      className="pointer-coarse:h-11!"
                     >
+                      <MessageSquare className="size-3.5" aria-hidden="true" />
                       Написать
                     </Button>
                   ) : null}
@@ -265,6 +312,7 @@ export function MembersPanel({
                       <Select
                         label={`Роль ${member.display_name}`}
                         hideLabel
+                        inline
                         value={member.role}
                         disabled={archived || changeRole.isPending}
                         onChange={(event) =>
@@ -273,7 +321,7 @@ export function MembersPanel({
                             role: event.target.value as WorkspaceRole,
                           })
                         }
-                        className="w-40"
+                        className="flex! w-[152px] [&>div]:w-full"
                       >
                         {ASSIGNABLE.filter(
                           (role) => role !== "owner" && (myRole === "owner" || role !== "admin"),
@@ -284,8 +332,9 @@ export function MembersPanel({
                         ))}
                       </Select>
                       <Button
-                        variant="ghost"
+                        variant="quiet"
                         size="sm"
+                        className="pointer-coarse:h-11!"
                         onClick={() => {
                           if (
                             window.confirm(`Исключить «${member.display_name}» из пространства?`)
@@ -310,13 +359,10 @@ export function MembersPanel({
       </section>
 
       {canManage ? (
-        <section
-          aria-labelledby="invites"
-          className="border-border bg-surface flex flex-col gap-4 rounded-[var(--radius-card)] border p-5"
-        >
+        <section aria-labelledby="invites" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 id="invites" className="text-base font-semibold">
+              <h2 id="invites" className={SECTION_TITLE}>
                 Приглашения по ссылке
               </h2>
               <p className="text-muted mt-1 text-sm">
@@ -381,48 +427,19 @@ export function MembersPanel({
             </div>
           ) : null}
 
-          {invites.data && invites.data.length > 0 ? (
-            <ul className="divide-border divide-y">
-              {invites.data.map((invite) => {
-                const active =
-                  !invite.revoked_at && !invite.used_at && new Date(invite.expires_at) > new Date();
-                return (
-                  <li
-                    key={invite.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="text-sm">
-                      <span className="font-medium">{WORKSPACE_ROLE_LABELS[invite.role]}</span>
-                      <span className="text-muted">
-                        {" "}
-                        · создана {new Date(invite.created_at).toLocaleDateString("ru-RU")}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={active ? "success" : "neutral"}>
-                        {invite.used_at
-                          ? "Использована"
-                          : invite.revoked_at
-                            ? "Отозвана"
-                            : active
-                              ? "Действует"
-                              : "Истекла"}
-                      </Badge>
-                      {active ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => revoke.mutate(invite.id)}
-                          loading={revoke.isPending}
-                        >
-                          Отозвать
-                        </Button>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+          {current.length > 0 ? inviteList(current) : null}
+          {past.length > 0 ? (
+            <details className="group">
+              <summary className="text-muted hover:text-text mb-2 flex w-fit cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+                Прошлые приглашения
+                <span className="tabular">{past.length}</span>
+                <ChevronDown
+                  className="size-4 transition-transform duration-150 group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              {inviteList(past)}
+            </details>
           ) : null}
         </section>
       ) : null}

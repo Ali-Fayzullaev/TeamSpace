@@ -6,7 +6,7 @@ import { CheckCheck, Inbox as InboxIcon, Mail, MailOpen } from "lucide-react";
 import Link from "next/link";
 import { useLive } from "@/components/live/live-provider";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/components/ui/cn";
+import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatDay } from "@/lib/chat/format";
@@ -73,36 +73,37 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[840px] flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">Уведомления</h1>
-        <Button
-          variant="secondary"
-          loading={mark.isPending && mark.variables.ids === null}
-          disabled={!items.some((item) => !item.read)}
-          onClick={() => mark.mutate({ ids: null, read: true })}
-        >
-          <CheckCheck className="size-4" aria-hidden="true" />
-          Прочитать всё
-        </Button>
-        <nav aria-label="Фильтр уведомлений" className="flex w-full gap-1 overflow-x-auto">
+    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title="Уведомления"
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              className="pointer-coarse:h-11!"
+              loading={mark.isPending && mark.variables.ids === null}
+              disabled={!items.some((item) => !item.read)}
+              onClick={() => mark.mutate({ ids: null, read: true })}
+            >
+              <CheckCheck className="size-4" aria-hidden="true" />
+              Прочитать всё
+            </Button>
+          }
+        />
+        <TabBar label="Фильтр уведомлений">
           {INBOX_FILTERS.map((key) => (
             <Link
               key={key}
               href={`/w/${slug}/inbox${key === "all" ? "" : `?filter=${key}`}`}
               aria-current={filter === key ? "page" : undefined}
-              className={cn(
-                "flex h-10 shrink-0 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11",
-                filter === key
-                  ? "bg-primary-soft text-primary"
-                  : "text-muted hover:bg-surface-muted",
-              )}
+              className={tabClass(filter === key)}
             >
               {INBOX_FILTER_LABELS[key]}
             </Link>
           ))}
-        </nav>
-      </header>
+        </TabBar>
+      </div>
 
       {list.isPending ? (
         <div aria-busy="true" className="flex flex-col gap-3">
@@ -118,16 +119,14 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <div className="border-border bg-surface flex flex-col items-center gap-2 rounded-[var(--radius-card)] border px-6 py-14 text-center">
-          <InboxIcon className="text-muted size-8" aria-hidden="true" />
-          <h2 className="mt-2 text-xl font-semibold">Новых уведомлений нет</h2>
-          <p className="text-muted max-w-sm text-sm">{EMPTY[filter]}</p>
-        </div>
+        <EmptyState icon={<InboxIcon />} title="Новых уведомлений нет">
+          {EMPTY[filter]}
+        </EmptyState>
       ) : (
         <>
           {days.map(({ day, items: rows }) => (
             <section key={day} aria-label={day} className="flex flex-col gap-2">
-              <h2 className="text-muted text-sm font-medium">{day}</h2>
+              <h2 className="text-muted text-[13px] font-medium">{day}</h2>
               <ul className="border-border bg-surface divide-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
                 {rows.map((item) => (
                   <NotificationItem
@@ -138,12 +137,12 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
                     }}
                     action={
                       <Button
-                        variant="ghost"
+                        variant="quiet"
                         size="icon"
                         aria-label={item.read ? "Отметить непрочитанным" : "Отметить прочитанным"}
                         title={item.read ? "Отметить непрочитанным" : "Отметить прочитанным"}
                         onClick={() => mark.mutate({ ids: [item.id], read: !item.read })}
-                        className="text-muted relative z-10 -my-1.5 size-8 shrink-0 pointer-coarse:size-11"
+                        className="relative z-10 -my-1.5 size-8! shrink-0 pointer-coarse:size-11!"
                       >
                         {item.read ? (
                           <Mail className="size-4" aria-hidden="true" />

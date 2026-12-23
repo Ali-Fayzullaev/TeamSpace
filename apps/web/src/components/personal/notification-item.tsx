@@ -9,6 +9,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
+import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { cn } from "@/components/ui/cn";
 import { decodeMentions, formatTime, plural } from "@/lib/chat/format";
@@ -75,9 +76,23 @@ export function NotificationItem({
           className="bg-primary absolute top-1/2 left-1.5 size-2 -translate-y-1/2 rounded-full"
         />
       )}
-      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", tone)}>
-        <Icon className="size-4" aria-hidden="true" />
-      </span>
+      {item.actorId ? (
+        <span className="relative shrink-0">
+          <PersonAvatar name={nameOf(item.actorId)} userId={item.actorId} />
+          <span
+            className={cn(
+              "ring-surface absolute -right-1 -bottom-1 grid size-[18px] place-items-center rounded-full ring-2",
+              tone,
+            )}
+          >
+            <Icon className="size-2.5" aria-hidden="true" strokeWidth={2.5} />
+          </span>
+        </span>
+      ) : (
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", tone)}>
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <Link
           href={notificationHref(slug, item)}
@@ -92,7 +107,7 @@ export function NotificationItem({
         </Link>
         <p
           className={cn(
-            "text-muted mt-0.5 text-sm break-words",
+            "text-muted mt-0.5 max-w-[720px] text-sm break-words",
             compact ? "line-clamp-2" : "line-clamp-3",
             item.message?.hidden && "italic",
           )}
