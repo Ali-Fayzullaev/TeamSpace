@@ -405,11 +405,14 @@ test("правка, удаление и черновик", async ({ page, isMobi
 
   await composer(page).fill("Недописанный черновик");
   if (isMobile) await page.getByRole("link", { name: "К списку каналов" }).click();
-  await page
-    .getByRole("navigation", { name: "Каналы" })
+  await (
+    isMobile
+      ? page.getByRole("navigation", { name: "Каналы" })
+      : page.getByRole("complementary", { name: "Боковая панель" })
+  )
     .getByRole("link", { name: "дизайн" })
     .click();
-  await expect(page.getByRole("heading", { name: "дизайн", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "дизайн", level: 1 })).toBeVisible();
   await page.goto(`${base}/chat/${chat.split("/").at(-1)}`);
   await expect(composer(page)).toHaveValue("Недописанный черновик");
 });
@@ -436,19 +439,16 @@ test("A04, A05: наблюдатель читает, посторонний не
   await expect(page.getByRole("heading", { name: "Материал недоступен" })).toBeVisible();
 });
 
-test("непрочитанные: счётчик, разделитель и сброс", async ({ page, isMobile }) => {
+test("непрочитанные: счётчик, разделитель и сброс", async ({ page }) => {
   const { owner, member, channel, base } = await setup();
   await say(member, channel, "Раз");
   await say(member, channel, "Два");
   await openAs(page, owner, `${base}/projects`);
-  if (isMobile) {
-    await page.getByRole("link", { name: "Чаты" }).filter({ visible: true }).click();
-    await expect(page.getByLabel("2 непрочитанных")).toBeVisible();
-    await page.getByRole("navigation", { name: "Каналы" }).getByRole("link").first().click();
-  } else {
-    await page.getByRole("link", { name: "Чаты" }).filter({ visible: true }).click();
-    await expect(page).toHaveURL(new RegExp(channel));
-  }
+  await page.getByRole("link", { name: "Чаты" }).filter({ visible: true }).click();
+  const channels = page.getByRole("navigation", { name: "Каналы" });
+  await expect(channels.getByLabel("2 непрочитанных")).toBeVisible();
+  await channels.getByRole("link").first().click();
+  await expect(page).toHaveURL(new RegExp(channel));
   await expect(feed(page).getByText("Новые", { exact: true })).toBeVisible();
   await expect
     .poll(async () => {
