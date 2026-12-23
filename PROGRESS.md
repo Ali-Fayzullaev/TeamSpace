@@ -4,9 +4,9 @@
 
 **Обновлено:** 2026-12-23
 **Текущая ветка:** `main`
-**Pull Request:** #1–#11 слиты в `main`.
+**Pull Request:** #1–#12 слиты в `main`.
 **Репозиторий:** [Ali-Fayzullaev/TeamSpace](https://github.com/Ali-Fayzullaev/TeamSpace) (публичный)
-**Следующий конкретный шаг:** после выпуска 1.1.0 — ручной проход с программой чтения с экрана и на настоящем телефоне ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)).
+**Следующий конкретный шаг:** после выпуска 1.2.0 — ручной проход с программой чтения с экрана и на настоящем телефоне ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)).
 
 ---
 
@@ -22,6 +22,13 @@
 | 6   | Личный кабинет  | **Слит в main** | A21–A24      | Поиск, уведомления, напоминания, «Мои задачи», присутствие, аватары, настройки. pgTAP 273/273, e2e 121.              |
 | 7   | Устойчивость    | **Слит в main** | A25–A31      | Работа без сети, живые доски, отзыв доступа, доступность, замеры, копии. pgTAP 274/274, e2e 135.                     |
 | 8   | Выпуск          | **Слит в main** | A01–A32      | Демоданные, ролик, главная страница, Firefox и WebKit, эталоны, чистая установка, отчёт о приёмке.                   |
+
+## Версия 1.2.0: чаты в духе мессенджера
+
+- [x] `list_channels` отдаёт последнее сообщение: автора, начало текста, вид файла и признак удаления. Ответы в ветках в строку не попадают.
+- [x] Список чатов (`components/chat/channel-list.tsx`): порядок по свежести, поиск, архив внизу. Раздел сам ничего не открывает.
+- [x] Сообщения пузырями (`message-item.tsx`), время в углу текста, действия правой кнопкой и кнопкой «…».
+- [x] В чатах боковая панель узкая: варианты `side:` и `rail:` в `globals.css` зависят от ширины и `data-side`.
 
 ## Версия 1.1.0: личные сообщения и новый вид
 
@@ -179,8 +186,9 @@
 | `20261223090000_personal`             | Уведомления и их настройки, напоминания, поисковый индекс, присутствие, аватары, избранные проекты, пример проекта |
 | `20261224090000_task_signals`         | Сигнал об изменении файлов и документов задачи для открытых досок                                                  |
 | `20261225090000_direct_messages`      | Личные переписки: пары участников, права, уведомления, поиск и сигналы                                             |
+| `20261226090000_chat_previews`        | Последнее сообщение и цвет проекта в списке чатов                                                                  |
 
-Проверки: `pnpm db:test` → 326/326 PASS. Типы БД: `packages/contracts/src/database.types.ts`, дрейф проверяет CI.
+Проверки: `pnpm db:test` → 330/330 PASS. Типы БД: `packages/contracts/src/database.types.ts`, дрейф проверяет CI.
 
 ## Критерии приёмки (A01–A32)
 
@@ -212,4 +220,4 @@
 - Pull Request этапа 8: [#8](https://github.com/Ali-Fayzullaev/TeamSpace/pull/8)
 - Исправление запуска после перезагрузки: [#9](https://github.com/Ali-Fayzullaev/TeamSpace/pull/9)
 - Личные сообщения и новый вид: [#11](https://github.com/Ali-Fayzullaev/TeamSpace/pull/11)
-- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0)
+- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0), [v1.2.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.2.0)
