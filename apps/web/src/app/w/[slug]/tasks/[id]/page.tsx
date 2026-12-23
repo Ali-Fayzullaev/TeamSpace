@@ -121,7 +121,7 @@ export default async function TaskPage({
             documents={documents}
             canWrite={canWrite}
           />
-          <TaskFiles taskId={task.id} files={files} canWrite={canWrite} />
+          <TaskFiles taskId={task.id} files={files} canWrite={canWrite && !context.guest} />
         </div>
 
         <TaskComments

@@ -14,6 +14,7 @@ import { quoteOf, uploadFile } from "@/lib/chat/api";
 import { readDraft, writeDraft } from "@/lib/chat/drafts";
 import { decodeMentions, encodeMentions, formatBytes } from "@/lib/chat/format";
 import type { AttachmentView, MessageView } from "@/lib/chat/types";
+import { useLive } from "@/components/live/live-provider";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
 import { Quote } from "./quote";
@@ -54,6 +55,7 @@ export function Composer(props: Props) {
 
 function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFocus }: Props) {
   const { members, nameOf, send, userId } = useChat();
+  const { guest } = useLive();
   const { notify } = useToast();
   const { sendTyping } = useTyping();
   const draftKey = `${userId}:${channelId}:${rootId ?? ""}`;
@@ -203,29 +205,33 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         </ul>
       ) : null}
       <div className="flex items-end gap-0.5 p-1">
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          accept={FILE_ACCEPT}
-          aria-label="Выбрать файлы"
-          tabIndex={-1}
-          className="sr-only"
-          onChange={(event) => {
-            attach([...(event.target.files ?? [])]);
-            event.target.value = "";
-          }}
-        />
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Прикрепить файл"
-          title="PNG, JPEG, WebP или PDF до 10 МБ"
-          className="text-muted size-9! rounded-full pointer-coarse:size-11!"
-          onClick={() => picker.current?.click()}
-        >
-          <Paperclip className="size-4" aria-hidden="true" />
-        </Button>
+        {guest ? null : (
+          <>
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              accept={FILE_ACCEPT}
+              aria-label="Выбрать файлы"
+              tabIndex={-1}
+              className="sr-only"
+              onChange={(event) => {
+                attach([...(event.target.files ?? [])]);
+                event.target.value = "";
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Прикрепить файл"
+              title="PNG, JPEG, WebP или PDF до 10 МБ"
+              className="text-muted size-9! rounded-full pointer-coarse:size-11!"
+              onClick={() => picker.current?.click()}
+            >
+              <Paperclip className="size-4" aria-hidden="true" />
+            </Button>
+          </>
+        )}
         <div className="min-w-0 flex-1">
           <MentionTextarea
             value={text}

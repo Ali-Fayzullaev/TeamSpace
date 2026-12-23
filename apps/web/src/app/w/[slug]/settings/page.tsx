@@ -32,7 +32,11 @@ export default async function SettingsPage({
   const [{ slug }, search] = await Promise.all([params, searchParams]);
   const context = await getWorkspaceContext(slug);
   if (!context) return <UnavailableState />;
-  const [tab, title] = TABS.find(([key]) => key === search.tab) ?? TABS[0];
+  // У гостя нет почты и пароля, передать или закрыть пространство он не может.
+  const tabs = context.guest
+    ? TABS.filter(([key]) => key === "appearance" || key === "notifications")
+    : TABS;
+  const [tab, title] = tabs.find(([key]) => key === search.tab) ?? tabs[0]!;
 
   const content: Record<(typeof TABS)[number][0], ReactNode> = {
     profile: <ProfileSettings userId={context.userId} />,
@@ -63,7 +67,7 @@ export default async function SettingsPage({
       <PageHeader title="Настройки" />
       <div className="grid grid-cols-1 items-start gap-x-12 gap-y-6 md:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Разделы настроек" className="flex gap-1 overflow-x-auto md:flex-col">
-          {TABS.map(([key, label]) => (
+          {tabs.map(([key, label]) => (
             <Link
               key={key}
               href={`/w/${slug}/settings${key === "profile" ? "" : `?tab=${key}`}`}

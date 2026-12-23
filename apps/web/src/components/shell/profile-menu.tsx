@@ -45,7 +45,7 @@ export function ProfileMenu({
   variant?: "avatar" | "sidebar";
 }) {
   const router = useRouter();
-  const { userId, slug, connection } = useLive();
+  const { userId, slug, connection, guest } = useLive();
   const { preference, setPreference } = useTheme();
   const { notify } = useToast();
   const status = CONNECTION[connection];
@@ -97,7 +97,9 @@ export function ProfileMenu({
                 <span className="block truncate text-sm leading-[18px] font-medium">
                   {userName}
                 </span>{" "}
-                <span className="text-muted block text-xs leading-4">{status.label}</span>
+                <span className="text-muted block truncate text-xs leading-4">
+                  {guest ? "Демо на сутки" : status.label}
+                </span>
               </span>
               <ChevronsUpDown
                 className="text-muted side:block hidden size-4 shrink-0"
@@ -108,13 +110,13 @@ export function ProfileMenu({
         </button>
       </MenuTrigger>
       <MenuContent label="Профиль" align={sidebar ? "start" : "end"}>
-        <p className="px-2.5 pt-2 pb-1 text-sm font-medium">{userName}</p>
+        <p className="px-2.5 pt-2 pb-1 text-sm font-medium">{guest ? "Демо на сутки" : userName}</p>
         <MenuSeparator />
         <MenuItem
           icon={<Settings className="size-4" />}
           onSelect={() => router.push(`/w/${slug}/settings`)}
         >
-          Настройки профиля
+          {guest ? "Настройки" : "Настройки профиля"}
         </MenuItem>
         <MenuLabel>Тема</MenuLabel>
         {THEME_PREFERENCES.map((option) => {
@@ -132,7 +134,7 @@ export function ProfileMenu({
         })}
         <MenuSeparator />
         <MenuItem icon={<LogOut className="size-4" />} onSelect={() => void signOut()}>
-          Выйти из аккаунта
+          {guest ? "Выйти из демо" : "Выйти из аккаунта"}
         </MenuItem>
       </MenuContent>
     </Menu>

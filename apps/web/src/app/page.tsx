@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { GuestEntry } from "@/components/auth/guest-entry";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/components/ui/cn";
 import boardDark from "@/assets/landing/board-dark.webp";
@@ -72,7 +74,6 @@ const FEATURES: readonly [LucideIcon, string, string][] = [
 
 const BUTTON =
   "inline-flex h-11 items-center justify-center rounded-[var(--radius-control)] px-5 text-sm font-medium transition-colors duration-150";
-const PRIMARY = cn(BUTTON, "bg-primary text-on-primary hover:bg-primary-hover");
 const SECONDARY = cn(BUTTON, "border-border bg-surface hover:border-border-strong border");
 
 /** Снимок в теме страницы: скрытый вариант браузер не загружает. */
@@ -98,6 +99,11 @@ function Shot({
   ));
 }
 
+/** Пустое место размером с кнопку гостя, чтобы страница не прыгала. */
+function GuestPlaceholder() {
+  return <span aria-hidden="true" className="h-11 w-[258px] max-sm:w-full" />;
+}
+
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
@@ -110,13 +116,6 @@ export default function HomePage() {
             className={cn(BUTTON, "text-text hover:bg-surface-muted px-3 sm:px-4")}
           >
             Войти
-          </Link>
-          <Link
-            href="/register"
-            prefetch={false}
-            className={cn(SECONDARY, "px-3 max-sm:hidden sm:px-4")}
-          >
-            Создать аккаунт
           </Link>
         </nav>
       </header>
@@ -132,13 +131,10 @@ export default function HomePage() {
               обсуждении.
             </p>
             <div className="mt-8 flex w-full flex-wrap justify-center gap-3">
-              <Link
-                href="/register"
-                prefetch={false}
-                className={cn(PRIMARY, "max-sm:w-full sm:px-6")}
-              >
-                Создать аккаунт
-              </Link>
+              {/* Главная остаётся статической: кнопка приходит следом, место под неё занято сразу. */}
+              <Suspense fallback={<GuestPlaceholder />}>
+                <GuestEntry primary />
+              </Suspense>
               <Link href="/login" prefetch={false} className={cn(SECONDARY, "max-sm:w-full")}>
                 Войти
               </Link>
@@ -220,14 +216,14 @@ export default function HomePage() {
             id="start-title"
             className="text-[28px] leading-9 font-semibold tracking-[-0.025em] text-balance md:text-[36px] md:leading-[44px]"
           >
-            Соберите команду за пару минут
+            Посмотрите сами, это займёт минуту
           </h2>
           <p className="text-muted max-w-[480px] text-base leading-6">
-            Создайте пространство, отправьте коллегам ссылку и загрузите готовый пример проекта.
+            Откройте готовый пример проекта: он ваш на сутки, почта и пароль не нужны.
           </p>
-          <Link href="/register" prefetch={false} className={cn(PRIMARY, "sm:px-6")}>
-            Начать
-          </Link>
+          <Suspense fallback={<GuestPlaceholder />}>
+            <GuestEntry primary />
+          </Suspense>
         </section>
       </main>
     </div>

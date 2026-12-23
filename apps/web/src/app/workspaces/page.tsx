@@ -23,6 +23,7 @@ export default async function WorkspacesPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  const guest = user.is_anonymous === true;
 
   const { data: memberships, error } = await supabase
     .from("workspace_members")
@@ -100,9 +101,16 @@ export default async function WorkspacesPage({
           className="border-border bg-surface flex flex-col gap-4 rounded-[var(--radius-card)] border p-6"
         >
           <h2 id="create-workspace" className="text-xl leading-7 font-semibold">
-            Новое пространство
+            {guest ? "Это демо" : "Новое пространство"}
           </h2>
-          <CreateWorkspaceForm />
+          {guest ? (
+            <p className="text-muted text-sm">
+              Пространство видите только вы. Через сутки оно удалится вместе со всем, что вы в нём
+              создали.
+            </p>
+          ) : (
+            <CreateWorkspaceForm />
+          )}
         </section>
       </main>
     </div>

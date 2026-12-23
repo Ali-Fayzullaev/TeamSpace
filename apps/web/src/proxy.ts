@@ -54,6 +54,8 @@ export async function proxy(request: NextRequest) {
   if (error && isAuthRetryableFetchError(error)) return response;
 
   const { pathname, search, searchParams } = request.nextUrl;
+  // Гостю без регистрации главная и вход открыты: оттуда он войдёт в свой аккаунт.
+  const member = user && !user.is_anonymous;
 
   if (!user && isProtected(pathname)) {
     const loginUrl = new URL("/login", request.url);
@@ -61,9 +63,9 @@ export async function proxy(request: NextRequest) {
     return redirectTo(loginUrl);
   }
 
-  if (user && pathname === "/") return redirectTo(new URL("/open", request.url));
+  if (member && pathname === "/") return redirectTo(new URL("/open", request.url));
 
-  if (user && AUTH_PAGES.includes(pathname)) {
+  if (member && AUTH_PAGES.includes(pathname)) {
     return redirectTo(new URL(safeInternalPath(searchParams.get("next")), request.url));
   }
 

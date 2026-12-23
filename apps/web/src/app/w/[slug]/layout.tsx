@@ -42,6 +42,7 @@ async function ResolvedWorkspace({ children, params }: { children: ReactNode; pa
         slug={workspace.slug}
         userId={context.userId}
         role={context.role}
+        guest={context.guest}
         archived={workspace.archived}
         timezone={context.userTimezone}
         members={members}

@@ -54,6 +54,8 @@ type LiveContextValue = {
   slug: string;
   userId: string;
   role: WorkspaceRole;
+  /** Вход без регистрации: приглашений и загрузки файлов нет. */
+  guest: boolean;
   archived: boolean;
   /** Зона профиля: в ней показывается время. */
   timezone: string;
@@ -94,7 +96,7 @@ const AVATAR_REFRESH_MS = 50 * 60_000;
 
 type Props = Pick<
   LiveContextValue,
-  "workspaceId" | "slug" | "userId" | "role" | "archived" | "timezone" | "members"
+  "workspaceId" | "slug" | "userId" | "role" | "guest" | "archived" | "timezone" | "members"
 > & { presenceTopic: string; children: ReactNode };
 
 /** Единственная подписка Realtime на пространство: сигналы таблиц, связь, присутствие и состав. */
@@ -279,6 +281,7 @@ export function LiveProvider({
       slug: props.slug,
       userId: props.userId,
       role: props.role,
+      guest: props.guest,
       archived: props.archived,
       timezone: props.timezone,
       members,
@@ -297,6 +300,7 @@ export function LiveProvider({
       props.slug,
       props.userId,
       props.role,
+      props.guest,
       props.archived,
       props.timezone,
       members,

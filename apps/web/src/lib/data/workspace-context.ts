@@ -7,6 +7,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export type WorkspaceContext = {
   userId: string;
   userName: string;
+  /** Вход без регистрации: приглашения и файлы закрыты базой, через сутки всё удаляется. */
+  guest: boolean;
   /** Зона профиля: в ней показывается время истории и сообщений (раздел 5.2 ТЗ). */
   userTimezone: string;
   workspace: {
@@ -65,6 +67,7 @@ export const getWorkspaceContext = cache(async function getWorkspaceContext(
   return {
     userId: user.id,
     userName: profile?.display_name ?? "Участник",
+    guest: user.is_anonymous === true,
     userTimezone: profile?.timezone ?? workspace.timezone,
     workspace: {
       id: workspace.id,
