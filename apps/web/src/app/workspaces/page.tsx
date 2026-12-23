@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Initials } from "@/components/chat/person-avatar";
 import { redirect } from "next/navigation";
 import { FormMessage } from "@/components/auth/auth-shell";
@@ -47,10 +48,10 @@ export default async function WorkspacesPage({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-16 items-center justify-between px-4 md:px-8">
+      <header className="mx-auto flex h-20 w-full max-w-[960px] items-center px-4 md:px-8">
         <Logo />
       </header>
-      <main className="mx-auto grid w-full max-w-[960px] gap-10 px-4 pb-16 md:grid-cols-[1fr_340px] md:px-8">
+      <main className="mx-auto grid w-full max-w-[960px] items-start gap-10 px-4 pt-2 pb-16 md:grid-cols-[1fr_340px] md:px-8 md:pt-6">
         <section aria-labelledby="my-workspaces" className="flex flex-col gap-4">
           <h1 id="my-workspaces" className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">
             Пространства
@@ -73,7 +74,7 @@ export default async function WorkspacesPage({
                 <li key={item.slug}>
                   <Link
                     href={`/w/${item.slug}/today`}
-                    className="border-border bg-surface hover:bg-surface-muted flex items-center justify-between gap-4 rounded-[var(--radius-card)] border px-5 py-4"
+                    className="border-border bg-surface hover:border-border-strong flex items-center justify-between gap-4 rounded-[var(--radius-card)] border px-5 py-4 transition-colors duration-150"
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="bg-primary text-on-primary grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold">
@@ -87,9 +88,7 @@ export default async function WorkspacesPage({
                         </span>
                       </span>
                     </span>
-                    <span aria-hidden="true" className="text-muted">
-                      →
-                    </span>
+                    <ArrowRight className="text-muted size-4 shrink-0" aria-hidden="true" />
                   </Link>
                 </li>
               ))}

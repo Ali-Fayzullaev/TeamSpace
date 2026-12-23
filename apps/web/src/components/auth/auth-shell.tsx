@@ -21,12 +21,14 @@ export function AuthShell({
           <Logo />
         </Link>
       </header>
-      <main className="grid flex-1 place-items-center px-4 pb-16">
-        <div className="w-full max-w-[380px]">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em]">{title}</h1>
+      <main className="grid flex-1 place-items-center px-4 pt-2 pb-16 max-sm:items-start">
+        <div className="border-border bg-surface w-full max-w-[440px] rounded-[var(--radius-modal)] border p-6 sm:p-9">
+          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.025em]">{title}</h1>
           {description ? <p className="text-muted mt-2 text-sm">{description}</p> : null}
           <div className="mt-8 flex flex-col gap-5">{children}</div>
-          {footer ? <div className="text-muted mt-6 text-sm">{footer}</div> : null}
+          {footer ? (
+            <div className="text-muted border-border mt-7 border-t pt-5 text-sm">{footer}</div>
+          ) : null}
         </div>
       </main>
     </div>
