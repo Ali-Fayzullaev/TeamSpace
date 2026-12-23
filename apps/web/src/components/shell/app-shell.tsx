@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLive } from "@/components/live/live-provider";
 import { SearchPalette } from "@/components/search/search-palette";
 import { Button } from "@/components/ui/button";
+import { Resizer } from "@/components/ui/resizer";
 import { cn } from "@/components/ui/cn";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { rememberWorkspace } from "@/lib/last-workspace";
@@ -89,6 +90,8 @@ export function AppShell({
 }) {
   const { slug, connection } = useLive();
   const pathname = usePathname();
+  // Рядом с чатами стоит их список, поэтому там у боковой панели своя ширина, сначала узкая.
+  const place = isActive(pathname, `/w/${slug}/chat`) ? "chat" : "page";
   // В открытом чате о связи говорит сам канал: здесь плашка закрыла бы поле ввода.
   const inChannel = pathname.startsWith(`/w/${slug}/chat/`);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -115,8 +118,7 @@ export function AppShell({
     <div
       className="bg-background text-text flex min-h-dvh"
       data-connection={connection}
-      // Рядом с чатами стоит их список, поэтому разделы сжимаются до значков.
-      data-side={isActive(pathname, `/w/${slug}/chat`) ? "rail" : "wide"}
+      data-side={place}
     >
       <a
         href="#content"
@@ -125,7 +127,7 @@ export function AppShell({
         К содержимому
       </a>
       <aside
-        className="bg-background rail:px-1.5 side:w-[264px] sticky top-0 z-[31] hidden h-dvh w-[76px] shrink-0 flex-col px-3 pt-3 pb-2 lg:flex"
+        className="bg-background rail:px-1.5 side:w-(--side-width) sticky top-0 z-[31] hidden h-dvh w-[76px] shrink-0 flex-col px-3 pt-3 pb-2 lg:flex"
         aria-label="Боковая панель"
       >
         <div className="flex items-center gap-1">
@@ -143,13 +145,14 @@ export function AppShell({
         </div>
         <SettingsLink className="side:hidden mx-auto mb-1" />
         <ProfileMenu userName={userName} variant="sidebar" />
+        <Resizer key={place} panel={place} label="Ширина боковой панели" />
       </aside>
 
       <div className="bg-surface flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2">
         {/* Рамка листа неподвижна, содержимое прокручивается под ней вместе со страницей. */}
         <div
           aria-hidden="true"
-          className="border-border side:left-[264px] pointer-events-none fixed inset-y-2 right-2 left-[76px] z-30 rounded-[var(--radius-card)] border shadow-[0_0_0_10px_var(--ts-background)] max-lg:hidden"
+          className="border-border side:left-(--side-width) pointer-events-none fixed inset-y-2 right-2 left-[76px] z-30 rounded-[var(--radius-card)] border shadow-[0_0_0_10px_var(--ts-background)] max-lg:hidden"
         />
         <header className="border-border bg-background sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 md:px-4 lg:hidden">
           <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>

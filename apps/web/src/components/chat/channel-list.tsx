@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
+import { Resizer } from "@/components/ui/resizer";
 import { formatListTime, plural, previewText } from "@/lib/chat/format";
 import type { ChatChannel } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
@@ -51,17 +52,27 @@ export function ChannelAvatar({
 export function ChatFrame({ children }: { children: ReactNode }) {
   const { slug } = useChat();
   const atRoot = usePathname() === `/w/${slug}/chat`;
+  const [query, setQuery] = useState("");
   return (
     <div className="-mx-4 -mt-5 -mb-24 flex h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] min-w-0 md:-mx-8 md:-mt-6 md:-mb-10 md:h-[calc(100dvh-3.5rem)] lg:h-[calc(100dvh-1rem)]">
       <div
         className={cn(
-          "border-border flex w-full shrink-0 flex-col md:w-[280px] md:border-r lg:w-[320px]",
+          "border-border relative flex w-full shrink-0 flex-col md:w-[var(--panel-chats,280px)] md:max-w-[calc(100%-360px)] md:border-r lg:w-[var(--panel-chats,320px)]",
           !atRoot && "max-md:hidden",
         )}
       >
-        <ChannelList atRoot={atRoot} />
+        <ChannelList atRoot={atRoot} query={query} onQuery={setQuery} />
+        {/* В узком списке поиска нет, поэтому и отбор снимается. */}
+        <Resizer
+          panel="chats"
+          label="Ширина списка чатов"
+          onSmall={() => setQuery("")}
+          className="max-md:hidden"
+        />
       </div>
-      <div className={cn("min-w-0 flex-1", atRoot && "max-md:hidden")}>{children}</div>
+      <div className={cn("min-w-0 flex-1 md:@container", atRoot && "max-md:hidden")}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -70,9 +81,16 @@ export function ChatFrame({ children }: { children: ReactNode }) {
 const byActivity = (a: ChatChannel, b: ChatChannel) =>
   Date.parse(b.last_message_at ?? "1970-01-01") - Date.parse(a.last_message_at ?? "1970-01-01");
 
-function ChannelList({ atRoot }: { atRoot: boolean }) {
+function ChannelList({
+  atRoot,
+  query,
+  onQuery,
+}: {
+  atRoot: boolean;
+  query: string;
+  onQuery: (query: string) => void;
+}) {
   const { channels, role, archived } = useChat();
-  const [query, setQuery] = useState("");
   const canManage = !archived && (role === "owner" || role === "admin");
   const needle = query.trim().toLocaleLowerCase("ru");
   const found = channels
@@ -84,20 +102,22 @@ function ChannelList({ atRoot }: { atRoot: boolean }) {
   const Title = atRoot ? "h1" : "h2";
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
-        <Title className="text-lg font-semibold tracking-[-0.02em]">Чаты</Title>
+      <div className="faces:justify-center faces:px-0 flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
+        <Title className="faces:sr-only text-lg font-semibold tracking-[-0.02em]">Чаты</Title>
         <div className="text-muted flex">
-          {canManage ? <CreateChannelDialog className="pointer-coarse:size-11" /> : null}
+          {canManage ? (
+            <CreateChannelDialog className="faces:hidden pointer-coarse:size-11" />
+          ) : null}
           <NewDirectDialog className="pointer-coarse:size-11" />
         </div>
       </div>
-      <label className="bg-surface-muted field-focus mx-3 mb-2 flex h-9 shrink-0 items-center gap-2 rounded-full border border-transparent px-3 pointer-coarse:h-11">
+      <label className="faces:hidden bg-surface-muted field-focus mx-3 mb-2 flex h-9 shrink-0 items-center gap-2 rounded-full border border-transparent px-3 pointer-coarse:h-11">
         <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
         <span className="sr-only">Найти чат</span>
         <input
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => onQuery(event.target.value)}
           placeholder="Найти чат"
           className="placeholder:text-muted min-w-0 flex-1 bg-transparent text-sm outline-none pointer-coarse:text-base"
         />
@@ -116,12 +136,12 @@ function ChannelList({ atRoot }: { atRoot: boolean }) {
         </ul>
         {old.length > 0 ? (
           <details className="group mt-2" open={needle !== "" || undefined}>
-            <summary className="text-muted hover:text-text flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium pointer-coarse:h-11">
+            <summary className="text-muted hover:text-text faces:justify-center faces:px-0 flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium pointer-coarse:h-11">
               <ChevronRight
                 className="size-4 transition-transform duration-150 group-open:rotate-90"
                 aria-hidden="true"
               />
-              Архив
+              <span className="faces:sr-only">Архив</span>
               <span className="tabular font-normal">{old.length}</span>
             </summary>
             <ul className="flex flex-col gap-0.5">
@@ -146,14 +166,15 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
+        title={channel.name}
         className={cn(
-          "flex h-16 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150",
+          "faces:justify-center faces:gap-0 faces:px-0 relative flex h-16 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150",
           current ? "bg-primary-soft" : "hover:bg-surface-muted/70",
         )}
       >
         <ChannelAvatar channel={channel} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
+        <span className="faces:flex-none min-w-0 flex-1">
+          <span className="faces:sr-only flex items-baseline gap-2">
             <span className="min-w-0 flex-1 truncate text-sm leading-5 font-semibold">
               {channel.name}
             </span>
@@ -166,8 +187,8 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
               </time>
             ) : null}
           </span>
-          <span className="flex h-5 items-center gap-2">
-            <span className="text-muted min-w-0 flex-1 truncate text-[13px] leading-5">
+          <span className="faces:h-0 flex h-5 items-center gap-2">
+            <span className="text-muted faces:sr-only min-w-0 flex-1 truncate text-[13px] leading-5">
               {preview || "Сообщений пока нет"}
             </span>
             {channel.unread > 0 ? (
@@ -179,7 +200,7 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
                   "непрочитанных",
                 )}
                 role="img"
-                className="bg-primary text-on-primary tabular min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold"
+                className="bg-primary text-on-primary tabular faces:absolute faces:top-1.5 faces:right-1 faces:ring-2 faces:ring-surface min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold"
               >
                 {channel.unread > 99 ? "99+" : channel.unread}
               </span>
