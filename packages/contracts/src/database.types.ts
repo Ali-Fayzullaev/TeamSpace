@@ -98,6 +98,43 @@ export type Database = {
           },
         ];
       };
+      channel_pins: {
+        Row: {
+          channel_id: string;
+          created_at: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id: string;
+          created_at?: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          channel_id?: string;
+          created_at?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channel_pins_workspace_id_channel_id_fkey";
+            columns: ["workspace_id", "channel_id"];
+            isOneToOne: false;
+            referencedRelation: "channels";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "channel_pins_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
       channel_reads: {
         Row: {
           channel_id: string;
@@ -519,6 +556,9 @@ export type Database = {
           last_reply_at: string | null;
           moderated: boolean;
           parent_id: string | null;
+          pinned_at: string | null;
+          pinned_by: string | null;
+          quote_id: string | null;
           reply_count: number;
           reply_to_user_id: string | null;
           revision: number;
@@ -537,6 +577,9 @@ export type Database = {
           last_reply_at?: string | null;
           moderated?: boolean;
           parent_id?: string | null;
+          pinned_at?: string | null;
+          pinned_by?: string | null;
+          quote_id?: string | null;
           reply_count?: number;
           reply_to_user_id?: string | null;
           revision?: number;
@@ -554,6 +597,9 @@ export type Database = {
           last_reply_at?: string | null;
           moderated?: boolean;
           parent_id?: string | null;
+          pinned_at?: string | null;
+          pinned_by?: string | null;
+          quote_id?: string | null;
           reply_count?: number;
           reply_to_user_id?: string | null;
           revision?: number;
@@ -573,6 +619,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "messages";
             referencedColumns: ["channel_id", "id"];
+          },
+          {
+            foreignKeyName: "messages_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1324,9 +1377,13 @@ export type Database = {
           last_deleted: boolean;
           last_file: string;
           last_message_at: string;
+          last_message_id: string;
           last_read_at: string;
           name: string;
           peer_id: string;
+          peer_read_at: string;
+          peer_read_id: string;
+          pinned_at: string;
           project_color: string;
           project_key: string;
           unread: number;
@@ -1472,6 +1529,7 @@ export type Database = {
           p_channel: string;
           p_client_id: string;
           p_parent: string;
+          p_quote?: string;
           p_uploads?: string[];
         };
         Returns: string;
@@ -1481,11 +1539,13 @@ export type Database = {
         Args: { p_archived: boolean; p_channel: string };
         Returns: undefined;
       };
+      set_channel_pin: { Args: { p_channel: string; p_pinned: boolean }; Returns: undefined };
       set_checklist_item_done: { Args: { p_done: boolean; p_item: string }; Returns: undefined };
       set_document_archived: {
         Args: { p_archived: boolean; p_document: string };
         Returns: undefined;
       };
+      set_message_pin: { Args: { p_message: string; p_pinned: boolean }; Returns: undefined };
       set_notification_preference: {
         Args: { p_enabled: boolean; p_kind: string; p_workspace: string };
         Returns: undefined;
