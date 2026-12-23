@@ -148,7 +148,7 @@ test("A13: ветка, упоминание и реакция", async ({ page, i
   await expect(reaction).toHaveCount(0);
 
   await openMenu(page, "Какой макет берём?");
-  await page.getByRole("menuitem", { name: "Ответить" }).click();
+  await page.getByRole("menuitem", { name: "Ответить в ветке" }).click();
   const reply = thread(page).getByRole("combobox", { name: "Ответить в ветке" });
   await reply.pressSequentially("Второй, @Иль");
   await page.getByRole("option", { name: "Илья Котов" }).click();
@@ -485,7 +485,7 @@ test("список чатов: последнее сообщение, поиск
   if (isMobile) return;
   await message(page, "Смета готова").getByText("Смета готова").click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Копировать текст" })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Ответить" }).click();
+  await page.getByRole("menuitem", { name: "Ответить в ветке" }).click();
   await expect(thread(page).getByRole("combobox")).toBeFocused();
 });
 
@@ -573,7 +573,7 @@ test("360 px: канал, ветка и список без горизонтал
   const nav = await page.getByRole("navigation", { name: "Основная навигация" }).boundingBox();
   expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(nav?.y ?? 0);
   await openMenu(page, "Длинная ссылка");
-  await page.getByRole("menuitem", { name: "Ответить" }).click();
+  await page.getByRole("menuitem", { name: "Ответить в ветке" }).click();
   await expect(thread(page).getByRole("combobox")).toBeFocused();
   await fits();
 });

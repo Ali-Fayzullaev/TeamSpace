@@ -33,6 +33,8 @@ async function expectAccessible(page: Page, name: string) {
   await page.evaluate(() =>
     Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
   );
+  // Заголовок вкладки приходит отдельной частью потока, иногда позже самого экрана.
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -67,6 +69,23 @@ for (const colorScheme of ["light", "dark"] as const) {
         owner,
         `channels?select=id&workspace_id=eq.${workspace.id}&project_id=not.is.null`,
       );
+      // Чат со всем, что в нём бывает: закреплённая строка и ответ с цитатой.
+      const source = await first(
+        owner,
+        `messages?select=id&channel_id=eq.${channel}&parent_id=is.null`,
+      );
+      ok(await rpc(owner, "set_message_pin", { p_message: source, p_pinned: true }));
+      ok(await rpc(owner, "set_channel_pin", { p_channel: channel, p_pinned: true }));
+      ok(
+        await rpc(owner, "send_message", {
+          p_channel: channel,
+          p_parent: null,
+          p_body: "Отвечаю здесь",
+          p_client_id: randomUUID(),
+          p_uploads: [],
+          p_quote: source,
+        }),
+      );
       const screens: [string, string][] = [
         ["Сегодня", "today"],
         ["Мои задачи", "my-tasks"],
@@ -82,6 +101,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         ["Поиск", "search?q=заказ"],
         ["Участники", "members"],
         ["Профиль", "settings?tab=profile"],
+        ["Настройки уведомлений", "settings?tab=notifications"],
         ["Настройки пространства", "settings?tab=workspace"],
       ];
       for (const [name, path] of screens) {
