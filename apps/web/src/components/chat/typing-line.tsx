@@ -1,11 +1,20 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTyping } from "@/components/live/live-provider";
 import { typingPlace } from "@/components/live/use-presence";
 import { useChat } from "./chat-provider";
 
-/** «Печатает…» под полем ввода. Место занято всегда, поэтому лента не сдвигается. */
-export function TypingLine({ channelId, rootId }: { channelId: string; rootId: string | null }) {
+/** Строка под названием чата: обычно подпись, а пока собеседник пишет — «печатает…». */
+export function Subtitle({
+  channelId,
+  rootId,
+  children,
+}: {
+  channelId: string;
+  rootId: string | null;
+  children?: ReactNode;
+}) {
   const { nameOf } = useChat();
   const { typing } = useTyping();
   const place = typingPlace(channelId, rootId);
@@ -19,8 +28,11 @@ export function TypingLine({ channelId, rootId }: { channelId: string; rootId: s
           ? `${names[0]} и ${names[1]} печатают…`
           : "Несколько человек печатают…";
   return (
-    <p aria-live="polite" className="text-muted h-5 truncate px-1 pt-0.5 text-xs leading-[18px]">
-      {text}
-    </p>
+    <div className="text-xs leading-4">
+      <p aria-live="polite" className="text-primary truncate empty:hidden">
+        {text}
+      </p>
+      {text ? null : children}
+    </div>
   );
 }

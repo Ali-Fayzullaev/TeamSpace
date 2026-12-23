@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
 import { parseMessage } from "@/lib/chat/format";
 
@@ -6,10 +7,13 @@ export function RichText({
   body,
   nameOf,
   userId,
+  children,
 }: {
   body: string;
   nameOf: (id: string) => string;
   userId: string;
+  /** Продолжение последней строки: место под время. */
+  children?: ReactNode;
 }) {
   return (
     <div className="text-sm leading-[22px] [overflow-wrap:anywhere] whitespace-pre-wrap">
@@ -61,6 +65,7 @@ export function RichText({
             return <span key={index}>{part.value}</span>;
         }
       })}
+      {children}
     </div>
   );
 }

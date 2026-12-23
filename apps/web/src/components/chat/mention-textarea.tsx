@@ -157,7 +157,7 @@ export function MentionTextarea({
         onKeyDown={handleKey}
         // 16 px на телефоне: иначе iOS увеличивает страницу при фокусе.
         className={cn(
-          "placeholder:text-muted/80 block field-sizing-content max-h-[200px] min-h-10 w-full resize-none bg-transparent px-3 py-[9px] text-sm leading-[22px] outline-none pointer-coarse:text-base",
+          "placeholder:text-muted/80 block field-sizing-content max-h-[200px] min-h-9 w-full resize-none bg-transparent px-2 py-[7px] text-sm leading-[22px] outline-none pointer-coarse:min-h-11 pointer-coarse:py-[11px] pointer-coarse:text-base",
           className,
         )}
         {...rest}

@@ -16,7 +16,6 @@ import { decodeMentions, encodeMentions, formatBytes } from "@/lib/chat/format";
 import type { AttachmentView, MessageView } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
-import { TypingLine } from "./typing-line";
 
 type Upload = {
   key: string;
@@ -42,13 +41,12 @@ type Props = {
 export function Composer(props: Props) {
   const hydrated = useHydrated();
   return (
-    <div className="px-3 pb-1 md:px-5">
+    <div className="bg-background px-3 pb-3 md:px-4">
       {hydrated ? (
         <ComposerForm key={`${props.channelId}:${props.rootId ?? ""}`} {...props} />
       ) : (
-        <div className="border-border bg-surface h-[86px] rounded-[var(--radius-card)] border" />
+        <div className="border-border bg-surface mx-auto h-[46px] max-w-[828px] rounded-3xl border pointer-coarse:h-[50px]" />
       )}
-      <TypingLine channelId={props.channelId} rootId={props.rootId} />
     </div>
   );
 }
@@ -166,12 +164,12 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         attach([...event.dataTransfer.files]);
       }}
       className={cn(
-        "bg-surface field-focus rounded-[var(--radius-card)] border transition-colors duration-150",
+        "bg-surface field-focus mx-auto max-w-[828px] rounded-3xl border transition-colors duration-150",
         dragging ? "border-primary bg-primary-soft" : "border-border",
       )}
     >
       {replyTo ? (
-        <div className="border-border text-muted flex items-center gap-2 border-b py-1 pr-1 pl-3 text-xs">
+        <div className="border-border text-muted flex items-center gap-2 border-b py-1 pr-2 pl-4 text-xs">
           <span className="min-w-0 flex-1 truncate">Ответ для {nameOf(replyTo.author_id)}</span>
           <button
             type="button"
@@ -190,26 +188,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
           ))}
         </ul>
       ) : null}
-      <MentionTextarea
-        value={text}
-        channelId={channelId}
-        onValue={(next) => {
-          change(next);
-          if (next.trim()) sendTyping(typingPlace(channelId, rootId));
-        }}
-        onSubmit={submit}
-        onChoose={(name, id) => chosen.current.set(name, id)}
-        onPaste={(event) => {
-          const files = [...event.clipboardData.files];
-          if (files.length === 0) return;
-          event.preventDefault();
-          attach(files);
-        }}
-        aria-label={label}
-        placeholder={label}
-        autoFocus={autoFocus}
-      />
-      <div className="flex items-center justify-between px-1.5 pb-1.5">
+      <div className="flex items-end gap-0.5 p-1">
         <input
           ref={picker}
           type="file"
@@ -228,17 +207,39 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
           size="icon"
           aria-label="Прикрепить файл"
           title="PNG, JPEG, WebP или PDF до 10 МБ"
-          className="text-muted size-9 pointer-coarse:size-11"
+          className="text-muted size-9! rounded-full pointer-coarse:size-11!"
           onClick={() => picker.current?.click()}
         >
           <Paperclip className="size-4" aria-hidden="true" />
         </Button>
+        <div className="min-w-0 flex-1">
+          <MentionTextarea
+            value={text}
+            channelId={channelId}
+            onValue={(next) => {
+              change(next);
+              if (next.trim()) sendTyping(typingPlace(channelId, rootId));
+            }}
+            onSubmit={submit}
+            onChoose={(name, id) => chosen.current.set(name, id)}
+            onPaste={(event) => {
+              const files = [...event.clipboardData.files];
+              if (files.length === 0) return;
+              event.preventDefault();
+              attach(files);
+            }}
+            aria-label={label}
+            placeholder={rootId ? "Ответ" : "Сообщение"}
+            autoFocus={autoFocus}
+          />
+        </div>
         <Button
           type="submit"
+          variant={canSend ? "primary" : "ghost"}
           size="icon"
           aria-label="Отправить"
           disabled={!canSend}
-          className="size-9 pointer-coarse:size-11"
+          className="size-9! rounded-full pointer-coarse:size-11!"
         >
           <SendHorizontal className="size-4" aria-hidden="true" />
         </Button>

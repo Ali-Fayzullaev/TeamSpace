@@ -2,7 +2,7 @@
 
 import { WORKSPACE_ROLE_LABELS, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Lock, Plus, Search } from "lucide-react";
+import { Lock, Search, SquarePen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { TypingContext, useLive, useOnline } from "@/components/live/live-provider";
@@ -112,7 +112,7 @@ export function NewDirectDialog({
           title="Написать человеку"
           className={className}
         >
-          <Plus className="size-4" aria-hidden="true" />
+          <SquarePen className="size-4" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -180,7 +180,7 @@ export function NewDirectDialog({
 export function DirectCaption({ peerId }: { peerId: string | null }) {
   const online = useOnline();
   return (
-    <p className="text-muted flex items-center gap-1 truncate text-xs leading-4">
+    <p className="text-muted flex items-center gap-1 truncate">
       <Lock className="size-3 shrink-0" aria-hidden="true" />
       <span className="truncate">
         {peerId && online.has(peerId) ? "В сети · " : ""}видите только вы двое

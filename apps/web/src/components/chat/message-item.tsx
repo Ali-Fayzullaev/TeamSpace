@@ -10,17 +10,17 @@ import {
 } from "@teamspace/contracts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
+  Copy,
   EyeOff,
   Link2,
   ListPlus,
   MessageSquareReply,
   MoreHorizontal,
   Pencil,
-  SmilePlus,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { StatusIcon } from "@/components/tasks/bits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -33,8 +33,14 @@ import { Attachment } from "./attachment";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
 import { HideMessageDialog, TaskFromMessageDialog } from "./message-dialogs";
-import { PersonAvatar } from "./person-avatar";
+import { PersonAvatar, personText } from "./person-avatar";
 import { RichText } from "./rich-text";
+
+/** Пузырь сообщения: своё справа на цветном фоне, чужое слева на белом. */
+export const BUBBLE =
+  "shadow-raised min-w-0 max-w-[min(85%,560px)] rounded-2xl px-3 py-1.5 pointer-coarse:max-w-[calc(100%-5.25rem)]";
+export const OWN_BUBBLE = "bg-bubble";
+const actionClass = "text-muted size-8! rounded-full pointer-coarse:size-11!";
 
 type Props = {
   message: MessageView;
@@ -58,6 +64,7 @@ export const MessageItem = memo(function MessageItem({
   const { nameOf, userId, slug, timezone, emit } = chat;
   const { notify } = useToast();
   const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<"hide" | "task" | null>(null);
 
   // «Ответить» и «Изменить» переводят фокус в поле ввода. Открытое меню удерживает фокус у себя,
@@ -66,9 +73,9 @@ export const MessageItem = memo(function MessageItem({
 
   const author = nameOf(message.author_id);
   const own = message.author_id === userId;
+  const direct = chat.isDirect(message.channel_id);
   // В личной переписке модерации нет: каждый удаляет только своё.
-  const moderator =
-    (chat.role === "owner" || chat.role === "admin") && !chat.isDirect(message.channel_id);
+  const moderator = (chat.role === "owner" || chat.role === "admin") && !direct;
   const time = formatTime(message.created_at, timezone);
   const hidden = message.deleted_at !== null;
 
@@ -86,6 +93,15 @@ export const MessageItem = memo(function MessageItem({
       });
     }
     emit({ type: "related", messageId: message.id });
+  }
+
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(decodeMentions(message.body, nameOf));
+      notify({ tone: "success", title: "Текст скопирован" });
+    } catch {
+      notify({ tone: "error", title: "Браузер не разрешил копирование" });
+    }
   }
 
   async function copyLink() {
@@ -123,39 +139,62 @@ export const MessageItem = memo(function MessageItem({
     </div>
   );
 
-  const actionClass = "text-muted size-8 rounded-lg";
+  const stamp = `${message.edited_at ? "изменено " : ""}${time}`;
+  // Время лежит в правом нижнем углу текста, а невидимая копия держит для него место в строке.
+  const meta = (
+    <time
+      dateTime={message.created_at}
+      className="text-muted tabular text-[11px] leading-4 whitespace-nowrap"
+    >
+      {stamp}
+    </time>
+  );
   return (
     <article
       data-message={message.id}
       aria-label={`${author}, ${time}`}
       className={cn(
-        "group hover:bg-surface-muted/50 relative flex gap-3 px-4 md:px-5",
-        compact ? "py-0.5" : "pt-2 pb-0.5",
-        highlighted && "bg-primary-soft/70",
+        "group flex items-end gap-1 px-3 md:px-4",
+        own && "flex-row-reverse",
+        compact ? "pt-1" : "pt-2.5",
+        highlighted && "bg-primary/10 pb-0.5",
       )}
     >
-      {compact ? (
-        <time
-          dateTime={message.created_at}
-          className="text-muted tabular w-9 shrink-0 text-center text-[10px] leading-[22px] opacity-0 group-hover:opacity-100"
-        >
-          {time}
-        </time>
+      {own || direct ? null : compact ? (
+        <span className="mr-1 w-8 shrink-0" />
       ) : (
-        <PersonAvatar name={author} userId={message.author_id} className="mt-0.5" />
+        <PersonAvatar
+          name={author}
+          userId={message.author_id}
+          className="mr-1 size-8 self-start text-[11px]"
+        />
       )}
-      <div className={cn("min-w-0 flex-1", !hidden && "pointer-coarse:pr-9")}>
-        {compact ? null : (
-          <p className="flex items-baseline gap-2 text-sm">
-            <span className="truncate font-semibold">{author}</span>
-            <time dateTime={message.created_at} className="text-muted tabular shrink-0 text-xs">
-              {time}
-            </time>
+      <div
+        onContextMenu={(event) => {
+          // Правая кнопка и долгое нажатие открывают действия. У ссылок и выделенного текста своё меню.
+          const target = event.target as Element;
+          if (hidden || editing || target.closest("a, img, textarea")) return;
+          if (window.getSelection()?.toString()) return;
+          event.preventDefault();
+          setMenuOpen(true);
+        }}
+        className={cn(
+          BUBBLE,
+          own ? OWN_BUBBLE : "bg-surface",
+          !compact && (own ? "rounded-tr-md" : "rounded-tl-md"),
+        )}
+      >
+        {own || direct || compact ? null : (
+          <p className={cn("truncate text-[13px] leading-5 font-semibold", personText(author))}>
+            {author}
           </p>
         )}
         {hidden ? (
-          <p className="text-muted text-sm italic">
-            {message.moderated ? "Сообщение скрыто модератором" : "Сообщение удалено"}
+          <p className="text-muted flex flex-wrap items-baseline justify-end gap-x-3 text-sm leading-[22px] italic">
+            <span className="flex-1">
+              {message.moderated ? "Сообщение скрыто модератором" : "Сообщение удалено"}
+            </span>
+            {meta}
           </p>
         ) : editing ? (
           <EditForm message={message} onDone={() => setEditing(false)} />
@@ -164,21 +203,33 @@ export const MessageItem = memo(function MessageItem({
             {inThread && message.reply_to_user_id ? (
               <p className="text-muted text-xs">Ответ для {nameOf(message.reply_to_user_id)}</p>
             ) : null}
-            {message.body ? <RichText body={message.body} nameOf={nameOf} userId={userId} /> : null}
-            {message.edited_at ? <span className="text-muted text-xs">Изменено</span> : null}
             {message.attachments.length > 0 ? (
-              <div className="mt-1.5 flex flex-wrap gap-2">
+              <div className="my-1 flex flex-wrap gap-1.5">
                 {message.attachments.map((file) => (
                   <Attachment key={file.id} file={file} />
                 ))}
               </div>
             ) : null}
+            {message.body ? (
+              <div className="relative">
+                <RichText body={message.body} nameOf={nameOf} userId={userId}>
+                  <span
+                    aria-hidden="true"
+                    data-text={stamp}
+                    className="tabular invisible ml-2.5 inline-block h-4 text-[11px] whitespace-nowrap before:content-[attr(data-text)]"
+                  />
+                </RichText>
+                <span className="absolute right-0 bottom-0.5 flex">{meta}</span>
+              </div>
+            ) : (
+              <p className="flex justify-end">{meta}</p>
+            )}
           </>
         )}
         {message.task ? (
           <Link
             href={`/w/${slug}/tasks/${message.task.id}`}
-            className="border-border bg-surface hover:border-primary/50 mt-1.5 flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs pointer-coarse:min-h-11"
+            className="border-border bg-surface hover:border-primary/50 my-1 flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs pointer-coarse:min-h-11"
           >
             <StatusIcon status={message.task.status} />
             <span className="tabular shrink-0 font-semibold">
@@ -189,7 +240,7 @@ export const MessageItem = memo(function MessageItem({
           </Link>
         ) : null}
         {groups.length > 0 ? (
-          <ul aria-label="Реакции" className="mt-1.5 flex flex-wrap gap-1.5">
+          <ul aria-label="Реакции" className="my-1 flex flex-wrap gap-1">
             {groups.map(({ emoji, people }) => (
               <li key={emoji}>
                 <button
@@ -217,7 +268,7 @@ export const MessageItem = memo(function MessageItem({
           <button
             type="button"
             onClick={() => onReply(message)}
-            className="text-primary hover:bg-primary-soft mt-1 -ml-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium pointer-coarse:h-11"
+            className="text-primary -mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium hover:underline pointer-coarse:h-11"
           >
             <MessageSquareReply className="size-3.5" aria-hidden="true" />
             {plural(message.reply_count, "ответ", "ответа", "ответов")}
@@ -228,44 +279,30 @@ export const MessageItem = memo(function MessageItem({
       {hidden || editing ? null : (
         <div
           className={cn(
-            "absolute right-3 flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-[state=open]:opacity-100",
-            "pointer-fine:border-border pointer-fine:bg-surface pointer-fine:shadow-menu pointer-fine:-top-3 pointer-fine:rounded-[var(--radius-control)] pointer-fine:border pointer-fine:p-0.5",
-            "pointer-coarse:top-0 pointer-coarse:right-1 pointer-coarse:opacity-100",
+            // Отрицательный отступ: кнопки не раздвигают короткие сообщения.
+            "-my-1 flex shrink-0 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-data-[state=open]:opacity-100 pointer-coarse:opacity-100",
+            own && "flex-row-reverse",
           )}
         >
-          {writable ? (
-            <>
-              <Menu>
-                <MenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Поставить реакцию"
-                    className={cn(actionClass, "pointer-coarse:hidden")}
-                  >
-                    <SmilePlus className="size-4" aria-hidden="true" />
-                  </Button>
-                </MenuTrigger>
-                <MenuContent label="Реакции">{picker}</MenuContent>
-              </Menu>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Ответить"
-                className={cn(actionClass, "pointer-coarse:hidden")}
-                onClick={() => onReply(message)}
-              >
-                <MessageSquareReply className="size-4" aria-hidden="true" />
-              </Button>
-            </>
+          {writable && !inThread ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Ответить"
+              title="Ответить"
+              className={cn(actionClass, "pointer-coarse:hidden")}
+              onClick={() => onReply(message)}
+            >
+              <MessageSquareReply className="size-4" aria-hidden="true" />
+            </Button>
           ) : null}
-          <Menu>
+          <Menu open={menuOpen} onOpenChange={setMenuOpen}>
             <MenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Действия с сообщением"
-                className={cn(actionClass, "pointer-coarse:size-11")}
+                className={cn(actionClass, "pointer-coarse:-mx-1")}
               >
                 <MoreHorizontal className="size-4" aria-hidden="true" />
               </Button>
@@ -301,6 +338,11 @@ export const MessageItem = memo(function MessageItem({
                     </MenuItem>
                   )}
                 </>
+              ) : null}
+              {message.body ? (
+                <MenuItem icon={<Copy className="size-4" />} onSelect={() => void copyText()}>
+                  Копировать текст
+                </MenuItem>
               ) : null}
               <MenuItem icon={<Link2 className="size-4" />} onSelect={() => void copyLink()}>
                 Копировать ссылку
@@ -352,6 +394,12 @@ function EditForm({ message, onDone }: { message: MessageView; onDone: () => voi
   const [chosen] = useState(() => new Map<string, string>());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+
+  // Поле у нижнего края ленты открывается целиком, вместе с кнопками.
+  useEffect(() => {
+    form.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   async function save() {
     if (!text.trim() || pending) return;
@@ -370,11 +418,12 @@ function EditForm({ message, onDone }: { message: MessageView; onDone: () => voi
 
   return (
     <form
+      ref={form}
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
-      className="mt-1 flex flex-col gap-2"
+      className="flex w-[min(460px,64vw)] flex-col gap-2 py-1"
     >
       <div className="border-border bg-surface field-focus rounded-[var(--radius-control)] border">
         <MentionTextarea

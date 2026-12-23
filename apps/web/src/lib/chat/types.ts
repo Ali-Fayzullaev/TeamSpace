@@ -1,4 +1,4 @@
-import type { TaskStatus } from "@teamspace/contracts";
+import type { ProjectColor, TaskStatus } from "@teamspace/contracts";
 
 export type ChatChannel = {
   id: string;
@@ -13,6 +13,12 @@ export type ChatChannel = {
   last_message_at: string | null;
   /** Пустая переписка, которую открыл собеседник: в списках её нет, пока он не написал. */
   dormant: boolean;
+  /** Последнее сообщение ленты: строка под названием чата. */
+  last_author_id: string | null;
+  last_body: string | null;
+  last_deleted: boolean | null;
+  last_file: string | null;
+  project_color: ProjectColor | null;
 };
 
 export type AttachmentView = { id: string; name: string; mime: string; byte_size: number };
