@@ -55,6 +55,26 @@ if (start.status !== 0) {
   );
 }
 
+// После перезапуска Docker обработчик файлов сам не поднимается, а «supabase start» его пропускает.
+const config = readFileSync(resolve(root, "supabase/config.jsonc"), "utf8");
+const projectId = /"project_id":\s*"([^"]+)"/.exec(config)[1];
+const stopped = spawnSync(
+  "docker",
+  [
+    ...["ps", "-a", "--format", "{{.Names}}", "--filter", "status=exited"],
+    ...["--filter", `label=com.supabase.cli.project=${projectId}`],
+  ],
+  { encoding: "utf8" },
+);
+const names = (stopped.stdout ?? "").split(/\r?\n/).filter(Boolean);
+if (names.length > 0) {
+  step(`Запускаем остановленные службы: ${names.join(", ")}`);
+  const restarted = spawnSync("docker", ["start", ...names], { stdio: "inherit" });
+  if (restarted.status !== 0) {
+    fail("Службы не запустились. Выполните «pnpm stop:local», затем «pnpm setup:local».");
+  }
+}
+
 step("Применяем недостающие миграции (данные сохраняются)");
 const migrateCmd = pnpmCommand(["exec", "supabase", "migration", "up"]);
 const migrate = spawnSync(migrateCmd.command, migrateCmd.args, {
@@ -115,6 +135,25 @@ const maintenance = await fetch(`${values.API_URL}/rest/v1/rpc/configure_mainten
 if (!maintenance.ok) {
   fail("Уборка не настроена. Примените миграции («pnpm exec supabase db reset») и повторите.");
 }
+
+step("Проверяем обработчик файлов");
+// Без ключа рабочий обработчик отвечает отказом 4xx, остановленный даёт 5xx от шлюза.
+let filesReady = false;
+for (let attempt = 0; attempt < 30 && !filesReady; attempt += 1) {
+  if (attempt > 0) await new Promise((done) => setTimeout(done, 1000));
+  filesReady = await fetch(`${values.API_URL}/functions/v1/attachments/cleanup`, {
+    signal: AbortSignal.timeout(5000),
+  }).then(
+    (response) => response.status < 500,
+    () => false,
+  );
+}
+if (!filesReady) {
+  fail(
+    "Обработчик файлов не отвечает, вложения не загрузятся. Выполните «pnpm stop:local», затем «pnpm setup:local».",
+  );
+}
+console.log("  Обработчик файлов отвечает");
 
 console.log(`
 Готово.
