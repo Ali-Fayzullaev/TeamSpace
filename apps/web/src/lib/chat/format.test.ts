@@ -8,6 +8,8 @@ import {
   plural,
   previewText,
   suggestTaskTitle,
+  isRead,
+  quoteLine,
 } from "./format";
 
 const ANNA = "11111111-1111-4111-8111-111111111111";
@@ -133,5 +135,31 @@ describe("список чатов", () => {
     expect(at("2026-12-23T20:00:00Z")).toBe("ср");
     expect(at("2026-12-01T10:00:00Z")).toBe("1 дек.");
     expect(at("2025-12-31T10:00:00Z")).toBe("31.12.25");
+  });
+});
+
+describe("цитаты и прочтение", () => {
+  const nameOf = (id: string | null) =>
+    members.find((member) => member.user_id === id)?.display_name ?? "Бывший участник";
+  const quote = { id: "q", author_id: ANNA, body: "", deleted: false, file: null };
+
+  it("показывает начало сообщения одной строкой", () => {
+    expect(quoteLine({ ...quote, body: `<@${ANNA}>\n\n**да**` }, nameOf)).toBe("@Анна Ли **да**");
+    expect(quoteLine({ ...quote, file: "image/webp" }, nameOf)).toBe("Фотография");
+    expect(quoteLine({ ...quote, body: "секрет", deleted: true }, nameOf)).toBe(
+      "Сообщение удалено",
+    );
+  });
+
+  it("считает прочитанным всё до границы собеседника включительно", () => {
+    const at = "2026-12-23T08:00:00.5+00:00";
+    const border = { peer_read_at: at, peer_read_id: "b" };
+    expect(isRead(border, { created_at: "2026-12-23T08:00:00+00:00", id: "z" })).toBe(true);
+    expect(isRead(border, { created_at: at, id: "b" })).toBe(true);
+    expect(isRead(border, { created_at: at, id: "c" })).toBe(false);
+    expect(isRead(border, { created_at: "2026-12-23T08:00:00.51+00:00", id: "a" })).toBe(false);
+    expect(isRead({ peer_read_at: null, peer_read_id: null }, { created_at: at, id: "a" })).toBe(
+      false,
+    );
   });
 });

@@ -19,6 +19,12 @@ export type ChatChannel = {
   last_deleted: boolean | null;
   last_file: string | null;
   project_color: ProjectColor | null;
+  last_message_id: string | null;
+  /** Чат закреплён вверху списка. Закрепление личное, другие его не видят. */
+  pinned_at: string | null;
+  /** Докуда дочитал собеседник личной переписки. В каналах всегда пусто. */
+  peer_read_at: string | null;
+  peer_read_id: string | null;
 };
 
 export type AttachmentView = { id: string; name: string; mime: string; byte_size: number };
@@ -29,6 +35,15 @@ export type LinkedTask = {
   title: string;
   status: TaskStatus;
   projectKey: string;
+};
+
+/** Сообщение, на которое отвечают: его начало показано над ответом. */
+export type QuoteView = {
+  id: string;
+  author_id: string | null;
+  body: string;
+  deleted: boolean;
+  file: string | null;
 };
 
 export type MessageView = {
@@ -48,6 +63,8 @@ export type MessageView = {
   reactions: { user_id: string; emoji: string }[];
   attachments: AttachmentView[];
   task: LinkedTask | null;
+  quote: QuoteView | null;
+  pinned_at: string | null;
 };
 
 /** Сигнал об изменении. Данные всегда перечитываются из базы под правами пользователя. */
@@ -58,6 +75,8 @@ export type ChatSignal =
       channelId: string;
       parentId: string | null;
       inserted: boolean;
+      /** Сообщение закреплено: строка закреплённых перечитывается. */
+      pinned?: boolean;
     }
   | { type: "related"; messageId: string }
   | { type: "task"; taskId: string }
@@ -71,6 +90,7 @@ export type OutboxItem = {
   parentId: string | null;
   body: string;
   files: AttachmentView[];
+  quote: QuoteView | null;
   state: "sending" | "sent" | "failed";
   error?: string;
   /** Ответа сервера не было: сообщение могло и дойти. */

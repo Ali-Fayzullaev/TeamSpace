@@ -7,10 +7,10 @@ import {
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { FeedApi, FeedCursor } from "./feed";
-import type { AttachmentView, ChatChannel, MessageView } from "./types";
+import type { AttachmentView, ChatChannel, MessageView, QuoteView } from "./types";
 
 const MESSAGE_SELECT =
-  "id, channel_id, parent_id, author_id, reply_to_user_id, body, client_id, reply_count, revision, edited_at, deleted_at, moderated, created_at, reactions(user_id, emoji, active, updated_at), attachments(id, name, mime, byte_size), message_tasks(tasks(id, number, title, status, projects(key)))" as const;
+  "id, channel_id, parent_id, author_id, reply_to_user_id, body, client_id, reply_count, revision, edited_at, deleted_at, moderated, created_at, pinned_at, quote:quote_id(id, author_id, body, deleted_at, attachments(mime)), reactions(user_id, emoji, active, updated_at), attachments(id, name, mime, byte_size), message_tasks(tasks(id, number, title, status, projects(key)))" as const;
 
 function selectMessages() {
   return createSupabaseBrowserClient().from("messages").select(MESSAGE_SELECT);
@@ -18,7 +18,7 @@ function selectMessages() {
 
 type MessageRow = NonNullable<Awaited<ReturnType<typeof selectMessages>>["data"]>[number];
 
-function toView({ message_tasks, reactions, ...row }: MessageRow): MessageView {
+function toView({ message_tasks, reactions, quote, ...row }: MessageRow): MessageView {
   const task = message_tasks[0]?.tasks;
   return {
     ...row,
@@ -35,7 +35,37 @@ function toView({ message_tasks, reactions, ...row }: MessageRow): MessageView {
           projectKey: task.projects.key,
         }
       : null,
+    quote: quote
+      ? {
+          id: quote.id,
+          author_id: quote.author_id,
+          body: quote.body,
+          deleted: quote.deleted_at !== null,
+          file: quote.attachments[0]?.mime ?? null,
+        }
+      : null,
   };
+}
+
+export const quoteOf = (message: MessageView): QuoteView => ({
+  id: message.id,
+  author_id: message.author_id,
+  body: message.body,
+  deleted: message.deleted_at !== null,
+  file: message.attachments[0]?.mime ?? null,
+});
+
+const PINS_MAX = 50;
+
+/** Закреплённые сообщения чата, последнее закреплённое первым. */
+export async function fetchPins(channelId: string): Promise<MessageView[]> {
+  const { data, error } = await selectMessages()
+    .eq("channel_id", channelId)
+    .not("pinned_at", "is", null)
+    .order("pinned_at", { ascending: false })
+    .limit(PINS_MAX);
+  if (error) throw error;
+  return data.map(toView);
 }
 
 export async function fetchMessages(ids: string[]): Promise<MessageView[]> {

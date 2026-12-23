@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { OutboxItem } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { BUBBLE, OWN_BUBBLE } from "./message-item";
+import { Quote } from "./quote";
 import { RichText } from "./rich-text";
 
 /** Сообщение до подтверждения сервером. При сбое текст остаётся, повтор не создаёт копию. */
@@ -18,6 +19,7 @@ export function PendingMessage({ item }: { item: OutboxItem }) {
       aria-busy={item.state === "sending"}
     >
       <div className={`${BUBBLE} ${OWN_BUBBLE}`}>
+        {item.quote ? <Quote own quote={item.quote} className="my-1" /> : null}
         {item.files.map((file) => (
           <p key={file.id} className="text-muted flex items-center gap-1.5 text-xs leading-5">
             <FileText className="size-3.5 shrink-0" aria-hidden="true" />

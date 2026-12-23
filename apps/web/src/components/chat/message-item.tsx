@@ -17,6 +17,9 @@ import {
   MessageSquareReply,
   MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
+  Reply,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
-import { decodeMentions, encodeMentions, formatTime, plural } from "@/lib/chat/format";
+import { decodeMentions, encodeMentions, formatTime, isRead, plural } from "@/lib/chat/format";
 import type { MessageView } from "@/lib/chat/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { Attachment } from "./attachment";
@@ -34,6 +37,8 @@ import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
 import { HideMessageDialog, TaskFromMessageDialog } from "./message-dialogs";
 import { PersonAvatar, personText } from "./person-avatar";
+import { Quote } from "./quote";
+import { Receipt } from "./receipt";
 import { RichText } from "./rich-text";
 
 /** Пузырь сообщения: своё справа на цветном фоне, чужое слева на белом. */
@@ -50,6 +55,10 @@ type Props = {
   writable: boolean;
   inThread?: boolean;
   onReply: (message: MessageView) => void;
+  /** Открывает ветку. В самой ветке не нужен. */
+  onThread?: (message: MessageView) => void;
+  /** Ведёт к процитированному сообщению. */
+  onJump: (messageId: string) => void;
 };
 
 export const MessageItem = memo(function MessageItem({
@@ -59,6 +68,8 @@ export const MessageItem = memo(function MessageItem({
   writable,
   inThread = false,
   onReply,
+  onThread,
+  onJump,
 }: Props) {
   const chat = useChat();
   const { nameOf, userId, slug, timezone, emit } = chat;
@@ -78,6 +89,11 @@ export const MessageItem = memo(function MessageItem({
   const moderator = (chat.role === "owner" || chat.role === "admin") && !direct;
   const time = formatTime(message.created_at, timezone);
   const hidden = message.deleted_at !== null;
+  // Галочки есть только в личной переписке: в канале читателей много, и отметка ничего бы не сказала.
+  const peer =
+    own && direct && !inThread && !hidden
+      ? chat.channels.find((channel) => channel.id === message.channel_id)
+      : undefined;
 
   async function react(emoji: string, active: boolean) {
     const { error } = await createSupabaseBrowserClient().rpc("set_reaction", {
@@ -142,19 +158,22 @@ export const MessageItem = memo(function MessageItem({
   const stamp = `${message.edited_at ? "изменено " : ""}${time}`;
   // Время лежит в правом нижнем углу текста, а невидимая копия держит для него место в строке.
   const meta = (
-    <time
-      dateTime={message.created_at}
-      className="text-muted tabular text-[11px] leading-4 whitespace-nowrap"
-    >
-      {stamp}
-    </time>
+    <span className="flex items-center gap-1">
+      <time
+        dateTime={message.created_at}
+        className="text-muted tabular text-[11px] leading-4 whitespace-nowrap"
+      >
+        {stamp}
+      </time>
+      {peer ? <Receipt read={isRead(peer, message)} /> : null}
+    </span>
   );
   return (
     <article
       data-message={message.id}
       aria-label={`${author}, ${time}`}
       className={cn(
-        "group flex items-end gap-1 px-3 md:px-4",
+        "group flex items-end gap-1 px-3 transition-colors duration-300 md:px-4",
         own && "flex-row-reverse",
         compact ? "pt-1" : "pt-2.5",
         highlighted && "bg-primary/10 pb-0.5",
@@ -200,7 +219,9 @@ export const MessageItem = memo(function MessageItem({
           <EditForm message={message} onDone={() => setEditing(false)} />
         ) : (
           <>
-            {inThread && message.reply_to_user_id ? (
+            {message.quote ? (
+              <Quote quote={message.quote} own={own} onOpen={onJump} className="my-1 w-full" />
+            ) : inThread && message.reply_to_user_id ? (
               <p className="text-muted text-xs">Ответ для {nameOf(message.reply_to_user_id)}</p>
             ) : null}
             {message.attachments.length > 0 ? (
@@ -216,7 +237,10 @@ export const MessageItem = memo(function MessageItem({
                   <span
                     aria-hidden="true"
                     data-text={stamp}
-                    className="tabular invisible ml-2.5 inline-block h-4 text-[11px] whitespace-nowrap before:content-[attr(data-text)]"
+                    className={cn(
+                      "tabular invisible ml-2.5 inline-block h-4 text-[11px] whitespace-nowrap before:content-[attr(data-text)]",
+                      peer && "pr-[18px]",
+                    )}
                   />
                 </RichText>
                 <span className="absolute right-0 bottom-0.5 flex">{meta}</span>
@@ -264,10 +288,10 @@ export const MessageItem = memo(function MessageItem({
             ))}
           </ul>
         ) : null}
-        {!inThread && message.reply_count > 0 ? (
+        {onThread && message.reply_count > 0 ? (
           <button
             type="button"
-            onClick={() => onReply(message)}
+            onClick={() => onThread(message)}
             className="text-primary -mx-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium hover:underline pointer-coarse:h-11"
           >
             <MessageSquareReply className="size-3.5" aria-hidden="true" />
@@ -293,7 +317,7 @@ export const MessageItem = memo(function MessageItem({
               className={cn(actionClass, "pointer-coarse:hidden")}
               onClick={() => onReply(message)}
             >
-              <MessageSquareReply className="size-4" aria-hidden="true" />
+              <Reply className="size-4" aria-hidden="true" />
             </Button>
           ) : null}
           <Menu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -322,13 +346,37 @@ export const MessageItem = memo(function MessageItem({
                   {picker}
                   <MenuSeparator />
                   <MenuItem
-                    icon={<MessageSquareReply className="size-4" />}
+                    icon={<Reply className="size-4" />}
                     onSelect={() => {
                       afterMenu.current = () => onReply(message);
                     }}
                   >
                     Ответить
                   </MenuItem>
+                  {onThread ? (
+                    <>
+                      <MenuItem
+                        icon={<MessageSquareReply className="size-4" />}
+                        onSelect={() => {
+                          afterMenu.current = () => onThread(message);
+                        }}
+                      >
+                        Ответить в ветке
+                      </MenuItem>
+                      <MenuItem
+                        icon={
+                          message.pinned_at ? (
+                            <PinOff className="size-4" />
+                          ) : (
+                            <Pin className="size-4" />
+                          )
+                        }
+                        onSelect={() => void chat.pinMessage(message)}
+                      >
+                        {message.pinned_at ? "Открепить" : "Закрепить"}
+                      </MenuItem>
+                    </>
+                  ) : null}
                   {message.task ? null : (
                     <MenuItem
                       icon={<ListPlus className="size-4" />}

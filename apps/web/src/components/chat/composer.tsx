@@ -10,12 +10,13 @@ import { cn } from "@/components/ui/cn";
 import { useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
-import { uploadFile } from "@/lib/chat/api";
+import { quoteOf, uploadFile } from "@/lib/chat/api";
 import { readDraft, writeDraft } from "@/lib/chat/drafts";
 import { decodeMentions, encodeMentions, formatBytes } from "@/lib/chat/format";
 import type { AttachmentView, MessageView } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
+import { Quote } from "./quote";
 
 type Upload = {
   key: string;
@@ -41,7 +42,7 @@ type Props = {
 export function Composer(props: Props) {
   const hydrated = useHydrated();
   return (
-    <div className="bg-background px-3 pb-3 md:px-4">
+    <div data-composer="" className="bg-background px-3 pb-3 md:px-4">
       {hydrated ? (
         <ComposerForm key={`${props.channelId}:${props.rootId ?? ""}`} {...props} />
       ) : (
@@ -88,7 +89,14 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
       notify({ tone: "error", title: "Сообщение длиннее 8000 символов" });
       return;
     }
-    send({ channelId, rootId, parentId: replyTo?.id ?? rootId, body, files: ready });
+    send({
+      channelId,
+      rootId,
+      parentId: rootId ? (replyTo?.id ?? rootId) : null,
+      quote: replyTo ? quoteOf(replyTo) : null,
+      body,
+      files: ready,
+    });
     change("");
     setUploads([]);
     chosen.current.clear();
@@ -151,6 +159,12 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         event.preventDefault();
         submit();
       }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented || !replyTo) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onCancelReply?.();
+      }}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
@@ -169,15 +183,15 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
       )}
     >
       {replyTo ? (
-        <div className="border-border text-muted flex items-center gap-2 border-b py-1 pr-2 pl-4 text-xs">
-          <span className="min-w-0 flex-1 truncate">Ответ для {nameOf(replyTo.author_id)}</span>
+        <div className="text-muted flex items-center gap-1 pt-2 pr-1.5 pl-3">
+          <Quote quote={quoteOf(replyTo)} className="flex-1" />
           <button
             type="button"
             onClick={onCancelReply}
             aria-label="Отменить ответ"
-            className="hover:bg-surface-muted grid size-7 place-items-center rounded-md pointer-coarse:size-11"
+            className="hover:bg-surface-muted grid size-9 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
           >
-            <X className="size-3.5" aria-hidden="true" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : null}

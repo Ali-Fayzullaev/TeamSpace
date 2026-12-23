@@ -9,6 +9,7 @@ import type { FeedState, MessageFeed } from "@/lib/chat/feed";
 import type { MessageView, OutboxItem } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { PendingMessage } from "./pending-message";
+import type { Spot } from "./use-feed";
 
 const GROUP_MS = 5 * 60_000;
 const NEAR = 48;
@@ -21,6 +22,8 @@ type Props = {
   outbox: OutboxItem[];
   label: string;
   highlightId?: string | null;
+  /** Сообщение, к которому нужно перейти сейчас. */
+  spot?: Spot | null;
   /** Граница прочтения на момент открытия: после неё ставится разделитель. */
   unreadAfter?: string | null;
   header?: ReactNode;
@@ -34,7 +37,8 @@ type Props = {
  * удерживает на месте верхнее видимое сообщение, что бы ни изменилось вокруг.
  */
 export function MessageList(props: Props) {
-  const { feed, state, outbox, label, highlightId, unreadAfter, header, empty, onSeen } = props;
+  const { feed, state, outbox, label, highlightId, spot, unreadAfter, header, empty, onSeen } =
+    props;
   const { timezone, userId } = useChat();
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -81,6 +85,15 @@ export function MessageList(props: Props) {
       if (row) element.scrollTop += row.getBoundingClientRect().top - anchor.current.top;
     }
   }, [items, pending.length, status, hasNewer, highlightId]);
+
+  useLayoutEffect(() => {
+    const row = spot && box.current?.querySelector(`[data-message="${spot.id}"]`);
+    if (!row) return;
+    // Лента перестаёт следовать за концом, иначе она тут же вернулась бы вниз.
+    stick.current = false;
+    row.scrollIntoView({ block: "center" });
+    anchor.current = { id: spot.id, top: row.getBoundingClientRect().top };
+  }, [spot]);
 
   // Высота меняется, когда открывается клавиатура, растёт поле ввода, загружается снимок
   // или под сообщением появляется ошибка отправки.

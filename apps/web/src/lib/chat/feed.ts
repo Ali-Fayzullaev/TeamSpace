@@ -227,6 +227,10 @@ export class MessageFeed {
         }
         return;
       case "message":
+        // Правка или удаление меняют и цитаты этого сообщения.
+        for (const item of this.state.items) {
+          if (!signal.inserted && item.quote?.id === signal.id) this.enqueue(item.id);
+        }
         if (has(signal.id)) this.enqueue(signal.id);
         else if (signal.channelId === this.channelId && signal.parentId === this.parentId) {
           if (this.state.hasNewer) {

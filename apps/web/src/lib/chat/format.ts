@@ -1,4 +1,4 @@
-import type { ChatChannel } from "./types";
+import type { ChatChannel, MessageView, QuoteView } from "./types";
 
 /** Разбор текста сообщения в безопасные части. HTML не создаётся: части выводит React как текст. */
 export type Segment =
@@ -102,6 +102,29 @@ export function suggestTaskTitle(plain: string): string {
   return line.length > 160 ? `${line.slice(0, 159).trimEnd()}…` : line;
 }
 
+/** Текст сообщения одной строкой, без разметки. У файла без подписи — его вид. */
+export function plainLine(
+  body: string,
+  file: string | null,
+  nameOf: (id: string | null) => string,
+): string {
+  const text = decodeMentions(body, nameOf).replace(/`/g, "").replace(/\s+/g, " ").trim();
+  return text || (file?.startsWith("image/") ? "Фотография" : "Документ");
+}
+
+export const quoteLine = (quote: QuoteView, nameOf: (id: string | null) => string) =>
+  quote.deleted ? "Сообщение удалено" : plainLine(quote.body, quote.file, nameOf);
+
+/** Собеседник дочитал до этого сообщения или дальше. */
+export function isRead(
+  channel: Pick<ChatChannel, "peer_read_at" | "peer_read_id">,
+  message: Pick<MessageView, "created_at" | "id">,
+): boolean {
+  const { peer_read_at: at, peer_read_id: id } = channel;
+  if (!at || !id) return false;
+  return at === message.created_at ? message.id <= id : message.created_at < at;
+}
+
 /** Последнее сообщение одной строкой. База отдаёт начало текста, упоминание на краю бывает неполным. */
 export function previewText(
   channel: Pick<
@@ -113,11 +136,8 @@ export function previewText(
 ): string {
   if (!channel.last_message_at) return "";
   if (channel.last_deleted) return "Сообщение удалено";
-  const text = decodeMentions((channel.last_body ?? "").replace(/<(@[0-9a-f-]*)?$/, ""), nameOf)
-    .replace(/`/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const line = text || (channel.last_file?.startsWith("image/") ? "Фотография" : "Документ");
+  const body = (channel.last_body ?? "").replace(/<(@[0-9a-f-]*)?$/, "");
+  const line = plainLine(body, channel.last_file, nameOf);
   if (channel.last_author_id === userId) return `Вы: ${line}`;
   // В личной переписке второй человек и так назван в заголовке строки.
   return channel.kind === "direct"

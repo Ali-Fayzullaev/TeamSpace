@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   MessagesSquare,
   MoreHorizontal,
+  Pin,
+  PinOff,
   Search,
   WifiOff,
   X,
@@ -21,6 +23,7 @@ import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { fetchMessages } from "@/lib/chat/api";
+import type { FeedState } from "@/lib/chat/feed";
 import type { ChatChannel, MessageView } from "@/lib/chat/types";
 import { plural } from "@/lib/chat/format";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -30,8 +33,9 @@ import { Composer } from "./composer";
 import { DirectCaption, DirectIntro, DirectTyping } from "./direct";
 import { MessageItem } from "./message-item";
 import { MessageList } from "./message-list";
+import { PinnedBar } from "./pinned-bar";
 import { Subtitle } from "./typing-line";
-import { useFeed } from "./use-feed";
+import { useFeed, useJump } from "./use-feed";
 
 /** Канал по адресу. Ключ пересоздаёт ленту при переходе в другой канал или по другой ссылке. */
 export function ChannelRoute({ channelId, target }: { channelId: string; target: string | null }) {
@@ -60,7 +64,8 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
     null,
   );
   const [unreadAfter] = useState(() => (channel.unread > 0 ? channel.last_read_at : null));
-  const [highlight, setHighlight] = useState(target);
+  const { highlight, setHighlight, spot, jump } = useJump(feed, target);
+  const [replyTo, setReplyTo] = useState<MessageView | null>(null);
   const direct = channel.kind === "direct";
   const peerLeft = direct && !members.some((member) => member.user_id === channel.peer_id);
   const writable = !archived && !channel.archived && role !== "viewer" && !peerLeft;
@@ -97,7 +102,7 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
     return () => {
       active = false;
     };
-  }, [feed, target, channel.id, notify]);
+  }, [feed, target, channel.id, notify, setHighlight]);
 
   const marked = useRef("");
   const markRead = useCallback(
@@ -115,6 +120,10 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
 
   const openThread = useCallback((message: MessageView) => {
     setThread({ rootId: message.id, replyTo: null });
+  }, []);
+  const reply = useCallback((message: MessageView) => {
+    setReplyTo(message);
+    focusComposer(section.current);
   }, []);
   function closeThread() {
     const rootId = thread?.rootId;
@@ -144,9 +153,11 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
             Нет связи. Сообщения обновятся, когда она восстановится.
           </p>
         ) : null}
+        <PinnedBar channelId={channel.id} writable={writable} onJump={jump} />
         <MessageList
           feed={feed}
           state={state}
+          spot={spot}
           outbox={outbox.filter((item) => item.channelId === channel.id && !item.rootId)}
           label={
             direct ? `Сообщения переписки: ${channel.name}` : `Сообщения канала ${channel.name}`
@@ -175,7 +186,9 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
               compact={compact}
               highlighted={message.id === highlight}
               writable={writable}
-              onReply={openThread}
+              onReply={reply}
+              onThread={openThread}
+              onJump={jump}
             />
           )}
         />
@@ -183,6 +196,8 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
           <Composer
             channelId={channel.id}
             rootId={null}
+            replyTo={current(state, replyTo)}
+            onCancelReply={() => setReplyTo(null)}
             label={
               direct ? `Сообщение, получатель: ${channel.name}` : `Сообщение в «${channel.name}»`
             }
@@ -215,12 +230,21 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
   );
 }
 
+const focusComposer = (place: HTMLElement | null) =>
+  place?.querySelector<HTMLElement>("[data-composer] textarea")?.focus();
+
+/** Сообщение, на которое отвечают, в его нынешнем виде. На удалённое уже не ответить. */
+function current(state: FeedState, message: MessageView | null): MessageView | null {
+  const latest = state.items.find((item) => item.id === message?.id) ?? message;
+  return latest?.deleted_at ? null : latest;
+}
+
 function ReadOnlyNote({ text }: { text: string }) {
   return <p className="border-border text-muted border-t px-4 py-4 text-center text-sm">{text}</p>;
 }
 
 function ChannelHeader({ channel }: { channel: ChatChannel }) {
-  const { slug, role, archived, refreshChannels } = useChat();
+  const { slug, role, archived, refreshChannels, pinChannel } = useChat();
   const { notify } = useToast();
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
@@ -282,20 +306,32 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
             <ArrowUpRight className="size-3.5 max-sm:size-4" aria-hidden="true" />
           </Link>
         ) : null}
-        {canManage ? (
+        {canManage || !channel.archived ? (
           <Menu>
             <MenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Действия с каналом"
+                aria-label={
+                  channel.kind === "direct" ? "Действия с перепиской" : "Действия с каналом"
+                }
                 className="pointer-coarse:size-11"
               >
                 <MoreHorizontal className="size-4" aria-hidden="true" />
               </Button>
             </MenuTrigger>
-            <MenuContent label="Действия с каналом">
-              {channel.archived ? (
+            <MenuContent label="Действия с чатом">
+              {channel.archived ? null : (
+                <MenuItem
+                  icon={
+                    channel.pinned_at ? <PinOff className="size-4" /> : <Pin className="size-4" />
+                  }
+                  onSelect={() => void pinChannel(channel)}
+                >
+                  {channel.pinned_at ? "Открепить чат" : "Закрепить чат"}
+                </MenuItem>
+              )}
+              {!canManage ? null : channel.archived ? (
                 <MenuItem
                   icon={<ArchiveRestore className="size-4" />}
                   onSelect={() => void setArchived(false)}
@@ -367,6 +403,7 @@ function ThreadPanel({
 }) {
   const { outbox } = useChat();
   const { feed, state } = useFeed(channelId, rootId);
+  const { highlight, spot, jump } = useJump(feed, highlightId);
   const [replyTo, setReplyTo] = useState<MessageView | null>(null);
   const panel = useRef<HTMLElement>(null);
 
@@ -380,7 +417,7 @@ function ThreadPanel({
 
   const reply = (message: MessageView) => {
     setReplyTo(message.id === rootId ? null : message);
-    panel.current?.querySelector("textarea")?.focus();
+    focusComposer(panel.current);
   };
 
   return (
@@ -413,11 +450,19 @@ function ThreadPanel({
         state={state}
         outbox={outbox.filter((item) => item.rootId === rootId)}
         label="Ответы в ветке"
-        highlightId={highlightId}
+        highlightId={highlight}
+        spot={spot}
         header={
           state.root ? (
             <div className="border-border mb-1 border-b pb-3">
-              <MessageItem message={state.root} writable={writable} inThread onReply={reply} />
+              <MessageItem
+                message={state.root}
+                highlighted={state.root.id === highlight}
+                writable={writable}
+                inThread
+                onReply={reply}
+                onJump={jump}
+              />
             </div>
           ) : null
         }
@@ -426,10 +471,11 @@ function ThreadPanel({
           <MessageItem
             message={message}
             compact={compact && !message.reply_to_user_id}
-            highlighted={message.id === highlightId}
+            highlighted={message.id === highlight}
             writable={writable}
             inThread
             onReply={reply}
+            onJump={jump}
           />
         )}
       />
@@ -437,7 +483,7 @@ function ThreadPanel({
         <Composer
           channelId={channelId}
           rootId={rootId}
-          replyTo={replyTo}
+          replyTo={current(state, replyTo)}
           onCancelReply={() => setReplyTo(null)}
           label="Ответить в ветке"
           autoFocus
