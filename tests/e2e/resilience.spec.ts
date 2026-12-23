@@ -198,7 +198,7 @@ test("A25: сообщение без сети отправляется один 
   await say(member, channel, "Сообщение коллеги");
 
   await context.setOffline(false);
-  const feed = page.getByRole("main");
+  const feed = page.getByRole("log", { name: /^Сообщения канала/ });
   await expect(feed.getByText("Сообщение коллеги")).toBeVisible(REALTIME);
   await expect(page.getByRole("button", { name: "Повторить" })).toHaveCount(0, REALTIME);
   await expect(feed.getByText("Написано без сети")).toHaveCount(1);
