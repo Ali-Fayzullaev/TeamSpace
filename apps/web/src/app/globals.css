@@ -2,23 +2,56 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Боковая панель: развёрнутая на широком экране, узкая — на ноутбуке и в чатах. */
+/*
+ * Боковая панель: side — развёрнутая, rail — значки. Без выбора человека она широкая только на
+ * экране от 1280 px, а в чатах узкая. Выбор ставит на <html> lib/panels.ts.
+ */
 @custom-variant side {
   @media (width >= 80rem) {
-    &:where([data-side="wide"] *) {
+    &:where(html:not([data-panel-page="small"]) [data-side="page"] *) {
       @slot;
     }
+  }
+  &:where(
+    html[data-panel-page="wide"] [data-side="page"] *,
+    html[data-panel-chat="wide"] [data-side="chat"] *
+  ) {
+    @slot;
   }
 }
 @custom-variant rail {
   @media (width < 80rem) {
-    @slot;
-  }
-  @media (width >= 80rem) {
-    &:where([data-side="rail"] *) {
+    &:where(html:not([data-panel-page="wide"]) [data-side="page"] *) {
       @slot;
     }
   }
+  &:where(
+    html[data-panel-page="small"] [data-side="page"] *,
+    html:not([data-panel-chat="wide"]) [data-side="chat"] *
+  ) {
+    @slot;
+  }
+}
+/* Список чатов, сжатый до аватаров. На телефоне он всегда во весь экран. */
+@custom-variant faces {
+  @media (width >= 48rem) {
+    &:where(html[data-panel-chats="small"] *) {
+      @slot;
+    }
+  }
+}
+
+[data-side="page"] {
+  --side-width: min(var(--panel-page, 264px), 30vw);
+}
+[data-side="chat"] {
+  --side-width: min(var(--panel-chat, 264px), 30vw);
+}
+/* Пока тянут границу, курсор не мигает и текст не выделяется. */
+[data-resizing],
+[data-resizing] * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 
 /*

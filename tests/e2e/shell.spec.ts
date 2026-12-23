@@ -79,6 +79,20 @@ test.describe("Адаптивность", () => {
     await expect(page.getByRole("navigation", { name: "Основная навигация" })).toBeHidden();
   });
 
+  test("боковая панель сжимается до значков и помнит ширину", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Проверка только для десктопа");
+    await page.goto("/w/e2e-studio/today");
+    const edge = page.getByRole("separator", { name: "Ширина боковой панели" });
+    await edge.focus();
+    await page.keyboard.press("Home");
+    await expect(edge).toHaveAttribute("aria-valuenow", "76");
+    await page.goto("/w/e2e-studio/projects");
+    await expect(edge).toHaveAttribute("aria-valuenow", "76");
+    await edge.focus();
+    await page.keyboard.press("End");
+    await expect(edge).toHaveAttribute("aria-valuenow", "360");
+  });
+
   test("после входа Tab начинает с верха новой страницы", async ({ browser }) => {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();

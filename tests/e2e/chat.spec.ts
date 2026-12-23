@@ -489,6 +489,48 @@ test("список чатов: последнее сообщение, поиск
   await expect(thread(page).getByRole("combobox")).toBeFocused();
 });
 
+test("ширина списка чатов: мышь, аватары, клавиатура и перезагрузка", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "На телефоне список занимает весь экран");
+  const { owner, member, channel, chat } = await setup();
+  await say(member, channel, "Смета готова");
+  await openAs(page, owner, chat);
+  const edge = page.getByRole("separator", { name: "Ширина списка чатов" });
+  const preview = page.getByRole("navigation", { name: "Чаты" }).getByText("Илья: Смета готова");
+  const width = async () => Number(await edge.getAttribute("aria-valuenow"));
+  const drag = async (shift: number) => {
+    const box = await edge.boundingBox();
+    const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    await page.mouse.move(x, 400);
+    await page.mouse.down();
+    await page.mouse.move(x + shift / 2, 400, { steps: 3 });
+    await page.mouse.move(x + shift, 400, { steps: 3 });
+    await page.mouse.up();
+  };
+  await expect.poll(width).toBe(320);
+  await drag(80);
+  await expect.poll(width).toBe(400);
+  await page.reload();
+  await expect.poll(width).toBe(400);
+
+  // Узкий список показывает одни аватары, но чаты в нём по-прежнему открываются по имени.
+  await drag(-330);
+  await expect.poll(width).toBe(76);
+  await expect(page.getByRole("searchbox", { name: "Найти чат" })).toBeHidden();
+  expect((await preview.boundingBox())?.width).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: /^Общий/ })).toBeVisible();
+
+  await edge.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(width).toBe(240);
+  await edge.dblclick();
+  await expect.poll(width).toBe(320);
+  await page.reload();
+  await expect.poll(width).toBe(320);
+});
+
 test("комментарий к задаче сохраняется и удаляется", async ({ page }) => {
   const { owner, workspace, base } = await setup();
   const project = await createProject(owner, workspace.id);

@@ -1,8 +1,9 @@
+import { PANELS_SCRIPT } from "@/lib/panels";
 import { THEME_STORAGE_KEY } from "./constants";
 
 /*
  * Выполняется до первой отрисовки и выставляет data-theme на <html>,
- * чтобы светлая или тёмная тема не мелькала при загрузке страницы.
+ * чтобы светлая или тёмная тема не мелькала при загрузке страницы. Там же ширина панелей.
  */
 const script = `(function () {
   try {
@@ -13,6 +14,7 @@ const script = `(function () {
   } catch (error) {
     document.documentElement.dataset.theme = "light";
   }
+  ${PANELS_SCRIPT}
 })();`;
 
 export function ThemeScript() {

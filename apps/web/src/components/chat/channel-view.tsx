@@ -391,7 +391,7 @@ function ThreadPanel({
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) onClose();
       }}
-      className="border-border bg-surface animate-fade-in md:max-xl:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:border-l md:max-xl:absolute md:max-xl:inset-y-0 md:max-xl:right-0 md:max-xl:z-10 md:max-xl:w-[400px] xl:w-[380px] xl:shrink-0"
+      className="border-border bg-surface animate-fade-in md:@max-[52rem]:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:w-[380px] md:max-w-full md:shrink-0 md:border-l md:@max-[52rem]:absolute md:@max-[52rem]:inset-y-0 md:@max-[52rem]:right-0 md:@max-[52rem]:z-10"
     >
       <header className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4">
         <div className="min-w-0">
