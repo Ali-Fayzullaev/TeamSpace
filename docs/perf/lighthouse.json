@@ -1,7 +1,7 @@
 {
   "environment": {
-    "date": "2026-12-22T17:38:00.249Z",
-    "commit": "16fbe23",
+    "date": "2026-12-23T04:37:03.935Z",
+    "commit": "fb82846",
     "cpu": "12th Gen Intel(R) Core(TM) i5-12400",
     "threads": 12,
     "memoryGb": 16,
@@ -16,78 +16,96 @@
   },
   "medians": {
     "today": {
-      "lcpMs": 922,
+      "lcpMs": 910,
       "cls": 0
     },
     "login": {
-      "lcpMs": 607,
+      "lcpMs": 605,
       "cls": 0
     }
   },
   "runs": {
     "today": [
       {
-        "lcpMs": 916,
+        "lcpMs": 911,
         "cls": 0,
-        "fcpMs": 916,
-        "tbtMs": 152,
-        "transferKb": 492,
+        "fcpMs": 911,
+        "tbtMs": 293,
+        "transferKb": 504,
+        "performance": 94,
+        "accessibility": 100
+      },
+      {
+        "lcpMs": 910,
+        "cls": 0,
+        "fcpMs": 910,
+        "tbtMs": 89,
+        "transferKb": 504,
+        "performance": 100,
+        "accessibility": 100
+      },
+      {
+        "lcpMs": 909,
+        "cls": 0,
+        "fcpMs": 909,
+        "tbtMs": 101,
+        "transferKb": 504,
+        "performance": 99,
+        "accessibility": 100
+      },
+      {
+        "lcpMs": 910,
+        "cls": 0,
+        "fcpMs": 910,
+        "tbtMs": 164,
+        "transferKb": 504,
         "performance": 98,
         "accessibility": 100
       },
       {
-        "lcpMs": 917,
+        "lcpMs": 909,
         "cls": 0,
-        "fcpMs": 917,
-        "tbtMs": 62,
-        "transferKb": 492,
-        "performance": 100,
-        "accessibility": 100
-      },
-      {
-        "lcpMs": 925,
-        "cls": 0,
-        "fcpMs": 925,
-        "tbtMs": 61,
-        "transferKb": 492,
-        "performance": 100,
-        "accessibility": 100
-      },
-      {
-        "lcpMs": 928,
-        "cls": 0,
-        "fcpMs": 928,
-        "tbtMs": 70,
-        "transferKb": 492,
-        "performance": 100,
-        "accessibility": 100
-      },
-      {
-        "lcpMs": 922,
-        "cls": 0,
-        "fcpMs": 922,
-        "tbtMs": 105,
-        "transferKb": 492,
+        "fcpMs": 909,
+        "tbtMs": 124,
+        "transferKb": 504,
         "performance": 99,
         "accessibility": 100
       }
     ],
     "login": [
       {
-        "lcpMs": 607,
+        "lcpMs": 605,
         "cls": 0,
-        "fcpMs": 607,
-        "tbtMs": 22,
-        "transferKb": 391,
+        "fcpMs": 605,
+        "tbtMs": 32,
+        "transferKb": 385,
         "performance": 100,
         "accessibility": 100
       },
       {
-        "lcpMs": 607,
+        "lcpMs": 605,
         "cls": 0,
-        "fcpMs": 607,
-        "tbtMs": 20,
-        "transferKb": 394,
+        "fcpMs": 605,
+        "tbtMs": 52,
+        "transferKb": 385,
+        "performance": 100,
+        "accessibility": 100
+      },
+      {
+        "lcpMs": 605,
+        "cls": 0,
+        "fcpMs": 605,
+        "tbtMs": 34,
+        "transferKb": 383,
+        "performance": 100,
+        "accessibility": 100
+      },
+      {
+        "lcpMs": 605,
+        "cls": 0,
+        "fcpMs": 605,
+        "tbtMs": 41,
+        "transferKb": 385,
         "performance": 100,
         "accessibility": 100
       },
@@ -95,26 +113,8 @@
         "lcpMs": 609,
         "cls": 0,
         "fcpMs": 609,
-        "tbtMs": 18,
-        "transferKb": 391,
-        "performance": 95,
-        "accessibility": 100
-      },
-      {
-        "lcpMs": 604,
-        "cls": 0,
-        "fcpMs": 604,
-        "tbtMs": 22,
-        "transferKb": 391,
-        "performance": 100,
-        "accessibility": 100
-      },
-      {
-        "lcpMs": 606,
-        "cls": 0,
-        "fcpMs": 606,
-        "tbtMs": 14,
-        "transferKb": 394,
+        "tbtMs": 25,
+        "transferKb": 385,
         "performance": 100,
         "accessibility": 100
       }
