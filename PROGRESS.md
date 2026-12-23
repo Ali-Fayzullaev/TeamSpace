@@ -3,8 +3,8 @@
 > Точка входа для любой новой сессии. Сначала прочитать `TeamSpace-TZ.md`, затем этот файл.
 
 **Обновлено:** 2026-12-23
-**Текущая ветка:** `feat/direct-messages` (версия 1.1.0)
-**Pull Request:** #1–#10 слиты в `main`.
+**Текущая ветка:** `main`
+**Pull Request:** #1–#11 слиты в `main`.
 **Репозиторий:** [Ali-Fayzullaev/TeamSpace](https://github.com/Ali-Fayzullaev/TeamSpace) (публичный)
 **Следующий конкретный шаг:** после выпуска 1.1.0 — ручной проход с программой чтения с экрана и на настоящем телефоне ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)).
 
@@ -211,4 +211,5 @@
 - Pull Request этапа 7: [#7](https://github.com/Ali-Fayzullaev/TeamSpace/pull/7)
 - Pull Request этапа 8: [#8](https://github.com/Ali-Fayzullaev/TeamSpace/pull/8)
 - Исправление запуска после перезагрузки: [#9](https://github.com/Ali-Fayzullaev/TeamSpace/pull/9)
-- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1)
+- Личные сообщения и новый вид: [#11](https://github.com/Ali-Fayzullaev/TeamSpace/pull/11)
+- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0)
