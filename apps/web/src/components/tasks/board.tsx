@@ -74,12 +74,29 @@ export function TaskBoard({
   const [phoneStatus, setPhoneStatus] = useState<TaskStatus>("todo");
   const focusAfterMove = useRef<string | null>(null);
 
-  // Карточка переезжает в другой список и монтируется заново: возвращаем ей фокус.
+  // Карточка переезжает в другой список и монтируется заново: возвращаем ей фокус. Свежие данные
+  // могут прийти и после сохранения, тогда она монтируется ещё раз.
   useEffect(() => {
     if (!focusAfterMove.current) return;
-    document.getElementById(`task-${focusAfterMove.current}`)?.focus();
-    if (!saving) focusAfterMove.current = null;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (saving || lost) document.getElementById(`task-${focusAfterMove.current}`)?.focus();
   }, [shown, saving]);
+
+  // Человек перешёл к другому элементу или нажал мышью: больше фокус не возвращаем.
+  useEffect(() => {
+    if (saving) return;
+    const release = (event: Event) => {
+      const id = (event.target as Element | null)?.id;
+      if (event.type === "pointerdown" || id !== `task-${focusAfterMove.current}`)
+        focusAfterMove.current = null;
+    };
+    document.addEventListener("focusin", release);
+    document.addEventListener("pointerdown", release);
+    return () => {
+      document.removeEventListener("focusin", release);
+      document.removeEventListener("pointerdown", release);
+    };
+  }, [saving]);
 
   function column(status: TaskStatus) {
     return orderVisible ? columnOf(shown, status) : shown.filter((task) => task.status === status);
