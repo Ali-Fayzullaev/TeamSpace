@@ -122,6 +122,17 @@ async function setup() {
 
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
+  // После свежей сборки картинка готовится дольше: без ожидания на снимке пустая рамка.
+  await page.evaluate(() =>
+    Promise.all(
+      [...document.images]
+        .filter((image) => {
+          const { width, top } = image.getBoundingClientRect();
+          return width > 0 && top < window.innerHeight;
+        })
+        .map((image) => image.decode().catch(() => {})),
+    ),
+  );
   await expect(page.locator("[aria-busy=true]:visible")).toHaveCount(0);
   // «Сохранено: 18:40» и даты истории меняются с каждым запуском, вместе с шириной строки.
   await page.addStyleTag({
