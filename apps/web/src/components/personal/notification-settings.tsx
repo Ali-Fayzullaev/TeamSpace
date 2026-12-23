@@ -12,9 +12,83 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { turnAlertsOff, turnAlertsOn, useAlertsState } from "@/lib/personal/desktop-alerts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type Disabled = NotificationKind[];
+
+function SettingRow({
+  id,
+  label,
+  hint,
+  enabled,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  enabled: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <li className="flex items-center justify-between gap-4 py-4">
+      <div className="min-w-0">
+        <p id={id} className="text-sm font-medium">
+          {label}
+        </p>
+        <p id={`${id}-hint`} className="text-muted text-sm">
+          {hint}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        disabled={disabled}
+        aria-checked={enabled}
+        aria-labelledby={id}
+        aria-describedby={`${id}-hint`}
+        onClick={onChange}
+        className="grid h-11 w-14 shrink-0 place-items-center disabled:opacity-50"
+      >
+        <span
+          className={cn(
+            "flex h-6 w-11 items-center rounded-full border px-0.5 transition-colors duration-150",
+            enabled ? "border-primary bg-primary" : "border-muted bg-surface-muted",
+          )}
+        >
+          <span
+            className={cn(
+              "size-[18px] rounded-full transition-transform duration-150",
+              enabled ? "bg-on-primary translate-x-5" : "bg-muted",
+            )}
+          />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Настройка браузера, а не профиля: разрешение каждый браузер спрашивает отдельно. */
+function DesktopAlertsRow() {
+  const state = useAlertsState();
+  if (state === "unsupported") return null;
+  return (
+    <SettingRow
+      id="notify-desktop"
+      label="Уведомления на рабочем столе"
+      hint={
+        state === "blocked"
+          ? "Запрещены в браузере. Разрешите их в настройках сайта, значок слева от адреса."
+          : "Всплывают, когда TeamSpace открыт в фоновой вкладке. Действует только в этом браузере."
+      }
+      enabled={state === "on"}
+      disabled={state === "blocked"}
+      onChange={() => (state === "on" ? turnAlertsOff() : void turnAlertsOn())}
+    />
+  );
+}
 
 /** Настройка применяется до создания уведомления: отключённый тип не появится и в счётчике. */
 export function NotificationSettings() {
@@ -71,42 +145,18 @@ export function NotificationSettings() {
   }
   return (
     <ul className="divide-border -my-4 divide-y">
+      <DesktopAlertsRow />
       {NOTIFICATION_SETTINGS.map(({ kind, label, hint }) => {
         const enabled = !preferences.data.includes(kind);
         return (
-          <li key={kind} className="flex items-center justify-between gap-4 py-4">
-            <div className="min-w-0">
-              <p id={`notify-${kind}`} className="text-sm font-medium">
-                {label}
-              </p>
-              <p id={`notify-${kind}-hint`} className="text-muted text-sm">
-                {hint}
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={enabled}
-              aria-labelledby={`notify-${kind}`}
-              aria-describedby={`notify-${kind}-hint`}
-              onClick={() => change.mutate({ kind, enabled: !enabled })}
-              className="grid h-11 w-14 shrink-0 place-items-center"
-            >
-              <span
-                className={cn(
-                  "flex h-6 w-11 items-center rounded-full border px-0.5 transition-colors duration-150",
-                  enabled ? "border-primary bg-primary" : "border-muted bg-surface-muted",
-                )}
-              >
-                <span
-                  className={cn(
-                    "size-[18px] rounded-full transition-transform duration-150",
-                    enabled ? "bg-on-primary translate-x-5" : "bg-muted",
-                  )}
-                />
-              </span>
-            </button>
-          </li>
+          <SettingRow
+            key={kind}
+            id={`notify-${kind}`}
+            label={label}
+            hint={hint}
+            enabled={enabled}
+            onChange={() => change.mutate({ kind, enabled: !enabled })}
+          />
         );
       })}
     </ul>

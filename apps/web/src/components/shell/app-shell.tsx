@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLive } from "@/components/live/live-provider";
+import { DesktopAlerts } from "@/components/personal/desktop-alerts";
 import { SearchPalette } from "@/components/search/search-palette";
 import { Button } from "@/components/ui/button";
 import { Resizer } from "@/components/ui/resizer";
@@ -120,6 +121,7 @@ export function AppShell({
       data-connection={connection}
       data-side={place}
     >
+      <DesktopAlerts />
       <a
         href="#content"
         className="bg-surface focus:shadow-menu text-primary fixed top-3 left-3 z-[70] -translate-y-20 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium focus:translate-y-0"

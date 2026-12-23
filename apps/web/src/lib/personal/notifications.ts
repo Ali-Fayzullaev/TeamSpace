@@ -1,4 +1,5 @@
 import type { NotificationKind } from "@teamspace/contracts";
+import { decodeMentions, plural } from "@/lib/chat/format";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 export const INBOX_FILTERS = ["all", "unread", "direct", "mentions", "assignments"] as const;
@@ -88,6 +89,12 @@ export async function fetchNotifications(
   return data.map(toView);
 }
 
+export async function fetchNotification(id: string): Promise<NotificationView | null> {
+  const { data, error } = await selectNotifications().eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data && toView(data);
+}
+
 export async function fetchUnreadMentions(workspaceId: string): Promise<NotificationView[]> {
   const { data, error } = await selectNotifications()
     .eq("workspace_id", workspaceId)
@@ -121,4 +128,33 @@ export function notificationHref(slug: string, item: NotificationView): string {
     return `/w/${slug}/chat/${item.message.channelId}?message=${item.message.id}`;
   }
   return `/w/${slug}/projects`;
+}
+
+export function headline(item: NotificationView, nameOf: (id: string | null) => string): string {
+  switch (item.kind) {
+    case "assignment":
+      return `${nameOf(item.actorId)} назначает вас исполнителем`;
+    case "mention":
+      return `${nameOf(item.actorId)} упоминает вас в «${item.message?.channelName ?? ""}»`;
+    case "reply":
+      return item.message?.direct
+        ? `${nameOf(item.actorId)} отвечает вам в личной переписке`
+        : `${nameOf(item.actorId)} отвечает вам в «${item.message?.channelName ?? ""}»`;
+    case "direct":
+      return (item.amount ?? 1) > 1
+        ? `${nameOf(item.actorId)} пишет вам лично, ${plural(item.amount ?? 0, "сообщение", "сообщения", "сообщений")}`
+        : `${nameOf(item.actorId)} пишет вам лично`;
+    case "due":
+      return "Сегодня срок задачи";
+    case "unassigned":
+      return "После изменения состава нужны новые исполнители";
+  }
+}
+
+/** О чём уведомление: задача, текст сообщения или число задач. */
+export function subjectOf(item: NotificationView, nameOf: (id: string | null) => string): string {
+  if (item.task) return `${item.task.label} · ${item.task.title}`;
+  if (item.message?.hidden) return "Сообщение удалено";
+  if (item.message) return decodeMentions(item.message.body, nameOf) || "Вложение";
+  return `Без исполнителя: ${plural(item.amount ?? 0, "задача", "задачи", "задач")}`;
 }
