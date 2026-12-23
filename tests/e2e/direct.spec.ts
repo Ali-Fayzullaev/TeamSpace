@@ -169,10 +169,7 @@ test("поиск по имени открывает переписку, уход
 test("новая переписка из раздела «Чаты»", async ({ page }) => {
   const { anna, base } = await setup();
   await openAs(page, anna, `${base}/chat`);
-  await page
-    .getByRole("navigation", { name: "Каналы" })
-    .getByRole("button", { name: "Написать человеку" })
-    .click();
+  await page.getByRole("button", { name: "Написать человеку" }).filter({ visible: true }).click();
   const dialog = page.getByRole("dialog", { name: "Личное сообщение" });
   await dialog.getByRole("searchbox", { name: "Кому написать" }).fill("бор");
   await dialog.getByRole("button", { name: /Борис Громов/ }).click();

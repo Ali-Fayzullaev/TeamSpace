@@ -363,7 +363,9 @@ test("первый запуск: пример загружается тольк�
   await expect(start).toHaveCount(0);
 });
 
-test("присутствие: две вкладки дают один аватар, «печатает» исчезает", async ({ browser }) => {
+test("присутствие: две вкладки считаются за одного человека, «печатает» исчезает", async ({
+  browser,
+}) => {
   const { owner, member, channel, base } = await setup();
   const mine = await context(browser);
   const other = await context(browser);
@@ -372,11 +374,10 @@ test("присутствие: две вкладки дают один авата
   const twin = await other.context().newPage();
   await twin.goto(`${base}/chat/${channel}`);
 
-  if (!test.info().project.use.isMobile) {
-    await expect(
-      mine.getByRole("img", { name: "Сейчас в сети: Мария Рогова, Денис Соколов" }),
-    ).toBeVisible();
-  }
+  const audience = mine.getByText("2 участника, 2 в сети");
+  await expect(audience).toBeVisible();
+  await expect(audience).toHaveAttribute("title", /Мария Рогова/);
+  await expect(audience).toHaveAttribute("title", /Денис Соколов/);
   await expect(async () => {
     await other.getByLabel("Сообщение в «Общий»").pressSequentially("Да");
     await expect(mine.getByText("Денис Соколов печатает…")).toBeVisible({ timeout: 1500 });

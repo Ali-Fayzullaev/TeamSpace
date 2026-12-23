@@ -198,7 +198,7 @@ test("A13: чтение истории не сбивается новыми со
   const before = await position("История 71");
 
   await say(member, channel, "Свежая новость");
-  const button = page.getByRole("button", { name: "Новые сообщения (1)" });
+  const button = page.getByRole("button", { name: "К последним, новых: 1" });
   await expect(button).toBeVisible(REALTIME);
   expect(Math.abs((await position("История 71")) - before)).toBeLessThanOrEqual(1);
   await button.click();
@@ -396,7 +396,7 @@ test("правка, удаление и черновик", async ({ page, isMobi
   await page.getByRole("menuitem", { name: "Изменить" }).click();
   await feed(page).getByRole("combobox", { name: "Текст сообщения" }).fill("Исправлено");
   await feed(page).getByRole("button", { name: "Сохранить" }).click();
-  await expect(message(page, "Исправлено")).toContainText("Изменено");
+  await expect(message(page, "Исправлено")).toContainText("изменено");
 
   await openMenu(page, "Исправлено");
   await page.getByRole("menuitem", { name: "Удалить" }).click();
@@ -404,12 +404,9 @@ test("правка, удаление и черновик", async ({ page, isMobi
   await expect(feed(page).getByText("Сообщение удалено")).toBeVisible();
 
   await composer(page).fill("Недописанный черновик");
-  if (isMobile) await page.getByRole("link", { name: "К списку каналов" }).click();
-  await (
-    isMobile
-      ? page.getByRole("navigation", { name: "Каналы" })
-      : page.getByRole("complementary", { name: "Боковая панель" })
-  )
+  if (isMobile) await page.getByRole("link", { name: "К списку чатов" }).click();
+  await page
+    .getByRole("navigation", { name: "Чаты" })
     .getByRole("link", { name: "дизайн" })
     .click();
   await expect(page.getByRole("heading", { name: "дизайн", level: 1 })).toBeVisible();
@@ -445,7 +442,7 @@ test("непрочитанные: счётчик, разделитель и сб
   await say(member, channel, "Два");
   await openAs(page, owner, `${base}/projects`);
   await page.getByRole("link", { name: "Чаты" }).filter({ visible: true }).click();
-  const channels = page.getByRole("navigation", { name: "Каналы" });
+  const channels = page.getByRole("navigation", { name: "Чаты" });
   await expect(channels.getByLabel("2 непрочитанных")).toBeVisible();
   await channels.getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(channel));
@@ -460,6 +457,36 @@ test("непрочитанные: счётчик, разделитель и сб
       return rows[0]?.unread;
     })
     .toBe(0);
+});
+
+test("список чатов: последнее сообщение, поиск и действия правой кнопкой", async ({
+  page,
+  isMobile,
+}) => {
+  const { owner, member, channel, base } = await setup();
+  await createProject(owner, (await select<{ id: string }>(owner, "workspaces?select=id"))[0]!.id);
+  await say(member, channel, "Смета готова");
+  await openAs(page, owner, `${base}/chat`);
+  const chats = page.getByRole("navigation", { name: "Чаты" });
+  const row = chats.getByRole("link", { name: /^Общий/ });
+  await expect(row).toContainText("Илья: Смета готова");
+  // Новое сообщение меняет строку без перезагрузки, свой текст отмечен «Вы».
+  await say(owner, channel, "Спасибо, посмотрю");
+  await expect(row).toContainText("Вы: Спасибо, посмотрю", REALTIME);
+
+  await page.getByRole("searchbox", { name: "Найти чат" }).fill("веб");
+  await expect(chats.getByRole("link")).toHaveText([/^Веб-сайт/]);
+  await page.getByRole("searchbox", { name: "Найти чат" }).fill("нет такого");
+  await expect(chats.getByText("Такого чата нет")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Найти чат" }).fill("");
+  await row.click();
+
+  await expect(message(page, "Смета готова")).toBeVisible();
+  if (isMobile) return;
+  await message(page, "Смета готова").getByText("Смета готова").click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Копировать текст" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Ответить" }).click();
+  await expect(thread(page).getByRole("combobox")).toBeFocused();
 });
 
 test("комментарий к задаче сохраняется и удаляется", async ({ page }) => {
@@ -497,7 +524,7 @@ test("360 px: канал, ветка и список без горизонтал
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
   await fits();
-  await page.getByRole("navigation", { name: "Каналы" }).getByRole("link").first().click();
+  await page.getByRole("navigation", { name: "Чаты" }).getByRole("link").first().click();
   await expect(message(page, "Длинная ссылка")).toBeVisible();
   await fits();
   const field = await composer(page).boundingBox();
