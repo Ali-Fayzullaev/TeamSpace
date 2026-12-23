@@ -140,11 +140,11 @@ select pg_temp.say('p' || n, 'страница поиска ' || n) from generat
 select results_eq($$
   with recursive pages as (
     select 1 as page, array_agg(object_id) as ids, (array_agg(cursor order by ord desc))[1] as cur
-    from public.search_workspace(pg_temp.g('ws'), 'страница', p_limit => 3) with ordinality r(object_id, kind, title, snippet, project_key, number, status, author_id, channel_id, channel_name, parent_id, updated_at, archived, cursor, ord)
+    from public.search_workspace(pg_temp.g('ws'), 'страница', p_limit => 3) with ordinality r(object_id, kind, title, snippet, project_key, number, status, author_id, channel_id, channel_name, parent_id, updated_at, archived, cursor, peer_id, ord)
     union all
     select p.page + 1, n.ids, n.cur from pages p, lateral (
       select array_agg(object_id) as ids, (array_agg(cursor order by ord desc))[1] as cur
-      from public.search_workspace(pg_temp.g('ws'), 'страница', p_cursor => p.cur, p_limit => 3) with ordinality r(object_id, kind, title, snippet, project_key, number, status, author_id, channel_id, channel_name, parent_id, updated_at, archived, cursor, ord)
+      from public.search_workspace(pg_temp.g('ws'), 'страница', p_cursor => p.cur, p_limit => 3) with ordinality r(object_id, kind, title, snippet, project_key, number, status, author_id, channel_id, channel_name, parent_id, updated_at, archived, cursor, peer_id, ord)
     ) n where p.page < 5 and n.ids is not null)
   select count(*)::int, count(distinct id)::int from pages, unnest(ids) id $$,
   $$ values (7, 7) $$, 'страницы не повторяют и не теряют строки');
