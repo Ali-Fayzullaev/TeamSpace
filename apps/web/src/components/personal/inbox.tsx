@@ -26,6 +26,7 @@ import { NotificationItem } from "./notification-item";
 const EMPTY: Record<InboxFilter, string> = {
   all: "Здесь появятся назначения, упоминания, ответы и напоминания о сроках.",
   unread: "Вы прочитали всё.",
+  direct: "Вам ещё не писали лично.",
   mentions: "Вас ещё не упоминали в сообщениях.",
   assignments: "Вам ещё не назначали задачи.",
 };

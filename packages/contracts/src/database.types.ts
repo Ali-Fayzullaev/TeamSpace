@@ -1316,6 +1316,7 @@ export type Database = {
         Args: { p_workspace: string };
         Returns: {
           archived: boolean;
+          dormant: boolean;
           id: string;
           kind: string;
           last_message_at: string;

@@ -31,7 +31,7 @@ type Props = {
   query: string;
   filters: SearchFilters;
   projects: { id: string; key: string; name: string; archived: boolean }[];
-  channelName: string | null;
+  channel: { name: string; direct: boolean } | null;
 };
 
 function addressOf(slug: string, query: string, filters: SearchFilters): string {
@@ -43,12 +43,7 @@ function addressOf(slug: string, query: string, filters: SearchFilters): string 
 }
 
 /** Полная выдача с фильтрами. Запрос и фильтры живут в адресе, ссылка повторяет результат. */
-export function SearchPage({
-  query: initial,
-  filters: initialFilters,
-  projects,
-  channelName,
-}: Props) {
+export function SearchPage({ query: initial, filters: initialFilters, projects, channel }: Props) {
   const { workspaceId, slug, members, nameOf, timezone } = useLive();
   const [query, setQuery] = useState(initial);
   const [filters, setFilters] = useState(initialFilters);
@@ -154,9 +149,13 @@ export function SearchPage({
             onClick={() => patch({ channel: null })}
             className="bg-primary-soft text-primary flex min-h-8 max-w-full items-center gap-2 self-start rounded-lg px-3 text-sm font-medium pointer-coarse:min-h-11"
           >
-            <span className="truncate">Канал: {channelName ?? "недоступен"}</span>
+            <span className="truncate">
+              {channel
+                ? `${channel.direct ? "Переписка" : "Канал"}: ${channel.name}`
+                : "Чат недоступен"}
+            </span>
             <X className="size-4 shrink-0" aria-hidden="true" />
-            <span className="sr-only">Убрать фильтр по каналу</span>
+            <span className="sr-only">Убрать фильтр по чату</span>
           </button>
         ) : null}
       </div>
@@ -220,7 +219,7 @@ export function SearchPage({
                     {resultTitle(result, nameOf)}
                   </Link>
                   <p className="text-muted text-xs leading-[18px]">
-                    {resultPlace(result)} · {formatTimestamp(result.updatedAt, timezone)}
+                    {resultPlace(result, nameOf)} · {formatTimestamp(result.updatedAt, timezone)}
                   </p>
                   {result.snippet ? (
                     <p className="text-muted mt-1 line-clamp-3 text-sm [overflow-wrap:anywhere]">

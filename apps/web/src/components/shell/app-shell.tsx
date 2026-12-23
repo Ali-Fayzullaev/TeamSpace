@@ -16,6 +16,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo";
+import { NewDirectDialog, PeerAvatar } from "@/components/chat/direct";
 import { Initials, PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { ColorDot } from "@/components/projects/color";
@@ -140,13 +141,24 @@ function SidebarLink({
 }
 
 /** Проекты и каналы в развёрнутой панели. */
-function SidebarGroup({ title, children }: { title: string; children: ReactNode }) {
+function SidebarGroup({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="mt-5">
-      <h2 id={id} className="text-muted px-3 pb-1 text-xs font-medium">
-        {title}
-      </h2>
+      <div className="flex min-h-6 items-center justify-between pr-2 pb-1 pl-3">
+        <h2 id={id} className="text-muted text-xs font-medium">
+          {title}
+        </h2>
+        {action}
+      </div>
       <ul className="flex flex-col gap-0.5">{children}</ul>
     </section>
   );
@@ -178,7 +190,11 @@ function SidebarGroups({
   });
   const favorites = projects.filter((project) => project.favorite);
   const shownProjects = favorites.length > 0 ? favorites : projects.slice(0, GROUP_LIMIT);
-  const active = channels.filter((channel) => !channel.archived);
+  const active = channels.filter((channel) => !channel.archived && channel.kind !== "direct");
+  // Личные идут по времени последнего сообщения: так их отдаёт база.
+  const direct = channels
+    .filter((channel) => channel.kind === "direct" && !channel.dormant)
+    .slice(0, GROUP_LIMIT);
   // Непрочитанные каналы поднимаются в видимую часть списка.
   const shownChannels = [
     ...active.filter((channel) => channel.unread > 0),
@@ -230,6 +246,37 @@ function SidebarGroups({
           })}
         </SidebarGroup>
       ) : null}
+      <SidebarGroup
+        title="Личные"
+        action={
+          <NewDirectDialog
+            onOpened={onNavigate}
+            className="text-muted size-6 rounded-md pointer-coarse:size-11"
+          />
+        }
+      >
+        {direct.map((channel) => {
+          const href = `/w/${slug}/chat/${channel.id}`;
+          return (
+            <li key={channel.id}>
+              <HoverLink
+                href={href}
+                onClick={onNavigate}
+                aria-current={pathname === href ? "page" : undefined}
+                className={cn(groupLink(pathname === href), channel.unread > 0 && "font-semibold")}
+              >
+                <PeerAvatar
+                  name={channel.name}
+                  userId={channel.peer_id}
+                  className="size-5 text-[9px]"
+                />
+                <span className="min-w-0 flex-1 truncate">{channel.name}</span>
+                <Counter value={channel.unread} label="непрочитанных" />
+              </HoverLink>
+            </li>
+          );
+        })}
+      </SidebarGroup>
     </>
   );
 }

@@ -105,9 +105,9 @@ export function describeAppError(error: AppError): string {
     case "SESSION_EXPIRED":
       return "Сессия истекла. Войдите снова.";
     case "FORBIDDEN":
-      return error.detail === "archived"
-        ? "Материал в архиве: доступно только чтение."
-        : "У вас нет прав на это действие.";
+      if (error.detail === "archived") return "Материал в архиве: доступно только чтение.";
+      if (error.detail === "peer_left") return "Собеседник больше не состоит в пространстве.";
+      return "У вас нет прав на это действие.";
     case "NOT_FOUND":
       return "Материал недоступен.";
     case "CONFLICT":

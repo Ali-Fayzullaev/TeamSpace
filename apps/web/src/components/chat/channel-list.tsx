@@ -14,8 +14,14 @@ import { plural } from "@/lib/chat/format";
 import type { ChatChannel } from "@/lib/chat/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useChat } from "./chat-provider";
+import { NewDirectDialog, PeerAvatar } from "./direct";
 
 export function ChannelIcon({ channel, className }: { channel: ChatChannel; className?: string }) {
+  if (channel.kind === "direct") {
+    return (
+      <PeerAvatar name={channel.name} userId={channel.peer_id} className="size-5 text-[9px]" />
+    );
+  }
   const Icon = channel.archived ? Archive : channel.kind === "project" ? FolderKanban : Hash;
   return <Icon className={cn("size-4 shrink-0", className)} aria-hidden="true" />;
 }
@@ -45,8 +51,12 @@ function ChannelList() {
   const pathname = usePathname();
   const canManage = !archived && (role === "owner" || role === "admin");
   const groups = [
-    ["Каналы", channels.filter((item) => !item.archived && item.kind !== "project")],
+    [
+      "Каналы",
+      channels.filter((item) => !item.archived && ["general", "custom"].includes(item.kind)),
+    ],
     ["Проекты", channels.filter((item) => !item.archived && item.kind === "project")],
+    ["Личные", channels.filter((item) => item.kind === "direct" && !item.dormant)],
     ["Архив", channels.filter((item) => item.archived)],
   ] as const;
   return (
@@ -60,9 +70,17 @@ function ChannelList() {
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4"
       >
         {groups.map(([title, items]) =>
-          items.length === 0 ? null : (
+          items.length === 0 && title !== "Личные" ? null : (
             <section key={title} aria-label={title}>
-              <h2 className="text-muted px-2 pb-1 text-xs font-medium">{title}</h2>
+              <div className="flex items-center justify-between pb-1 pl-2">
+                <h2 className="text-muted text-xs font-medium">{title}</h2>
+                {title === "Личные" ? (
+                  <NewDirectDialog className="text-muted size-7 rounded-lg pointer-coarse:size-11" />
+                ) : null}
+              </div>
+              {items.length === 0 ? (
+                <p className="text-muted px-2 text-xs">Напишите коллеге: чат увидите вы двое.</p>
+              ) : null}
               <ul className="flex flex-col gap-0.5">
                 {items.map((channel) => {
                   const href = `/w/${slug}/chat/${channel.id}`;

@@ -7,6 +7,7 @@ import { useChat } from "./chat-provider";
 
 type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value"> & {
   value: string;
+  channelId: string;
   onValue: (value: string) => void;
   onSubmit: () => void;
   /** Человек, выбранный из списка: нужен, если имена совпадают. */
@@ -16,6 +17,7 @@ type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "val
 /** Поле ввода с подсказкой упоминаний после «@». */
 export function MentionTextarea({
   value,
+  channelId,
   onValue,
   onSubmit,
   onChoose,
@@ -23,7 +25,7 @@ export function MentionTextarea({
   className,
   ...rest
 }: Props) {
-  const { members } = useChat();
+  const { audienceOf } = useChat();
   const field = useRef<HTMLTextAreaElement>(null);
   const listId = useId();
   const [query, setQuery] = useState<{ start: number; text: string } | null>(null);
@@ -31,7 +33,7 @@ export function MentionTextarea({
 
   const needle = query?.text.toLocaleLowerCase("ru") ?? "";
   const options = query
-    ? members
+    ? audienceOf(channelId)
         .filter((member) => member.display_name.toLocaleLowerCase("ru").includes(needle))
         .slice(0, 6)
     : [];

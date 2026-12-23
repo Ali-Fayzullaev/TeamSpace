@@ -10,6 +10,7 @@ import {
   normalizeDbError,
   type WorkspaceRole,
 } from "@teamspace/contracts";
+import { useOpenDirect } from "@/components/chat/direct";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +59,8 @@ export function MembersPanel({
     queryFn: () => fetchMembers(workspaceId),
   });
   const online = useOnline();
+  const direct = useOpenDirect();
+  const canWrite = !archived && myRole !== "viewer";
   const [query, setQuery] = useState("");
   const needle = query.trim().toLocaleLowerCase("ru");
   const visible = (members.data ?? []).filter((member) =>
@@ -245,6 +248,18 @@ export function MembersPanel({
                       {new Date(member.joined_at).toLocaleDateString("ru-RU")}
                     </p>
                   </div>
+                  {!isMe && canWrite ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`Написать: ${member.display_name}`}
+                      loading={direct.opening === member.user_id}
+                      onClick={() => void direct.open(member.user_id)}
+                      className="pointer-coarse:h-11"
+                    >
+                      Написать
+                    </Button>
+                  ) : null}
                   {editable ? (
                     <>
                       <Select

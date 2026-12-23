@@ -27,7 +27,7 @@ export function resultTitle(result: SearchResult, nameOf: (id: string | null) =>
 }
 
 /** Где находится объект: номер, статус, проект или канал. */
-export function resultPlace(result: SearchResult): string {
+export function resultPlace(result: SearchResult, nameOf: (id: string | null) => string): string {
   const parts =
     result.kind === "task"
       ? [
@@ -35,7 +35,11 @@ export function resultPlace(result: SearchResult): string {
           result.status ? TASK_STATUS_LABELS[result.status] : null,
         ]
       : result.kind === "message"
-        ? [`Канал «${result.channelName}»`]
+        ? [
+            result.peerId
+              ? `Личная переписка: ${nameOf(result.peerId)}`
+              : `Канал «${result.channelName}»`,
+          ]
         : [result.projectKey ? `Документ ${result.projectKey}` : "Документ"];
   if (result.archived) parts.push("в архиве");
   return parts.filter(Boolean).join(" · ");

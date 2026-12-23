@@ -38,13 +38,14 @@ export async function getTaskSource(taskId: string) {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("message_tasks")
-    .select("messages(id, channel_id, author_id, body, deleted_at, channels(name))")
+    .select("messages(id, channel_id, author_id, body, deleted_at, channels(name, kind))")
     .eq("task_id", taskId)
     .maybeSingle();
   if (error) throw error;
+  // Источник из чужой личной переписки база не отдаёт: для остальных его просто нет.
   if (!data) return null;
   const { channels, ...message } = data.messages;
-  return { ...message, channelName: channels.name };
+  return { ...message, channelName: channels.name, direct: channels.kind === "direct" };
 }
 
 /** Комментарии задачи в порядке появления. */

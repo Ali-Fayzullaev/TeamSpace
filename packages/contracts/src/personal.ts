@@ -1,4 +1,11 @@
-export const NOTIFICATION_KINDS = ["assignment", "mention", "reply", "due", "unassigned"] as const;
+export const NOTIFICATION_KINDS = [
+  "assignment",
+  "mention",
+  "reply",
+  "direct",
+  "due",
+  "unassigned",
+] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** Типы, которые человек может отключить. */
@@ -7,6 +14,11 @@ export const NOTIFICATION_SETTINGS = [
     kind: "assignment",
     label: "Назначение задачи",
     hint: "Когда вас назначают исполнителем",
+  },
+  {
+    kind: "direct",
+    label: "Личное сообщение",
+    hint: "Одна запись на переписку, пока вы её не прочитали",
   },
   { kind: "mention", label: "Упоминание", hint: "Когда вас упоминают в сообщении" },
   { kind: "reply", label: "Ответ в ветке", hint: "Когда отвечают в вашей ветке или лично вам" },

@@ -89,7 +89,8 @@ export default async function TaskPage({
           <MessageSquare className="text-muted size-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="text-muted block truncate text-xs leading-[18px]">
-              Из канала «{source.channelName}» · {nameOf(source.author_id)}
+              {source.direct ? "Из личной переписки" : `Из канала «${source.channelName}»`} ·{" "}
+              {nameOf(source.author_id)}
             </span>
             {source.deleted_at ? (
               <span className="text-muted block text-sm italic">Сообщение удалено</span>

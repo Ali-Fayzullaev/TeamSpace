@@ -66,7 +66,9 @@ export const MessageItem = memo(function MessageItem({
 
   const author = nameOf(message.author_id);
   const own = message.author_id === userId;
-  const moderator = chat.role === "owner" || chat.role === "admin";
+  // В личной переписке модерации нет: каждый удаляет только своё.
+  const moderator =
+    (chat.role === "owner" || chat.role === "admin") && !chat.isDirect(message.channel_id);
   const time = formatTime(message.created_at, timezone);
   const hidden = message.deleted_at !== null;
 
@@ -377,6 +379,7 @@ function EditForm({ message, onDone }: { message: MessageView; onDone: () => voi
       <div className="border-border bg-surface field-focus rounded-[var(--radius-control)] border">
         <MentionTextarea
           value={text}
+          channelId={message.channel_id}
           onValue={setText}
           onSubmit={() => void save()}
           onChoose={(name, id) => chosen.set(name, id)}

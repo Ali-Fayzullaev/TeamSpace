@@ -46,7 +46,7 @@ select throws_ok($$ select public.open_direct(pg_temp.g('ws'), 'd2222222-2222-22
 select throws_ok($$ select public.open_direct(pg_temp.g('ws'), 'd5555555-5555-5555-5555-555555555555') $$, null, 'NOT_FOUND', 'человек не из пространства');
 select is((select name from public.list_channels(pg_temp.g('ws')) where id = pg_temp.g('dm')), 'Борис', 'имя — собеседник');
 select pg_temp.act('boris');
-select is((select count(*)::int from public.list_channels(pg_temp.g('ws')) where kind = 'direct'), 0, 'пустая переписка собеседнику не показывается');
+select is((select dormant from public.list_channels(pg_temp.g('ws')) where kind = 'direct'), true, 'пустая переписка собеседнику в списке не показывается');
 select is(public.open_direct(pg_temp.g('ws'), 'd2222222-2222-2222-2222-222222222222'), pg_temp.g('dm'), 'встречный вызов открывает ту же');
 select pg_temp.act('viewer');
 select throws_ok($$ select public.open_direct(pg_temp.g('ws'), 'd2222222-2222-2222-2222-222222222222') $$, null, 'FORBIDDEN', 'наблюдатель не начинает переписку');

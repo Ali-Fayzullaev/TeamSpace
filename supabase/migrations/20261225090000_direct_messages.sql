@@ -279,12 +279,14 @@ $$;
 -- Список каналов и прочтение
 -- ---------------------------------------------------------------------------
 
--- Имя личной переписки — имя собеседника. Пустую переписку видит только тот, кто её открыл.
+-- Имя личной переписки — имя собеседника. Пустая переписка, которую открыл другой, помечена
+-- dormant: в списке её нет, но по адресу она открывается.
 drop function public.list_channels(uuid);
 create function public.list_channels(p_workspace uuid)
 returns table (
   id uuid, name text, kind text, project_key text, archived boolean,
-  last_read_at timestamptz, unread integer, peer_id uuid, last_message_at timestamptz
+  last_read_at timestamptz, unread integer, peer_id uuid, last_message_at timestamptz,
+  dormant boolean
 )
 language plpgsql
 stable
@@ -308,7 +310,8 @@ begin
                   coalesce(r.last_read_at, m.joined_at),
                   coalesce(r.last_read_id, '00000000-0000-0000-0000-000000000000'::uuid))
               limit 100) limited),
-           d.peer_id, l.at
+           d.peer_id, l.at,
+           c.kind = 'direct' and l.at is null and c.created_by is distinct from v_actor
     from public.channels c
     join public.workspace_members m on m.workspace_id = c.workspace_id and m.user_id = v_actor
     left join public.channel_reads r on r.channel_id = c.id and r.user_id = v_actor
@@ -322,9 +325,7 @@ begin
       where x.channel_id = c.id and x.parent_id is null
       order by x.created_at desc, x.id desc limit 1) l on true
     where c.workspace_id = p_workspace
-      and (c.kind <> 'direct'
-        or (v_actor in (c.direct_low, c.direct_high)
-          and (l.at is not null or c.created_by = v_actor)))
+      and (c.kind <> 'direct' or v_actor in (c.direct_low, c.direct_high))
     order by (c.kind = 'general') desc, (c.kind = 'project') desc,
       case when c.kind = 'direct' then coalesce(l.at, c.created_at) end desc nulls last, c.name, c.id;
 end;

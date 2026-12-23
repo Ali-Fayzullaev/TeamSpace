@@ -1,6 +1,13 @@
 "use client";
 
-import { AtSign, CalendarClock, MessageSquareReply, UserMinus, UserPlus } from "lucide-react";
+import {
+  AtSign,
+  CalendarClock,
+  MessageSquareReply,
+  MessagesSquare,
+  UserMinus,
+  UserPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useLive } from "@/components/live/live-provider";
 import { cn } from "@/components/ui/cn";
@@ -10,6 +17,7 @@ import { notificationHref, type NotificationView } from "@/lib/personal/notifica
 const ICONS = {
   assignment: { icon: UserPlus, tone: "bg-primary-soft text-primary" },
   mention: { icon: AtSign, tone: "bg-warning-soft text-warning" },
+  direct: { icon: MessagesSquare, tone: "bg-primary-soft text-primary" },
   reply: { icon: MessageSquareReply, tone: "bg-success-soft text-success" },
   due: { icon: CalendarClock, tone: "bg-warning-soft text-warning" },
   unassigned: { icon: UserMinus, tone: "bg-danger-soft text-danger" },
@@ -22,7 +30,13 @@ function headline(item: NotificationView, nameOf: (id: string | null) => string)
     case "mention":
       return `${nameOf(item.actorId)} упоминает вас в «${item.message?.channelName ?? ""}»`;
     case "reply":
-      return `${nameOf(item.actorId)} отвечает вам в «${item.message?.channelName ?? ""}»`;
+      return item.message?.direct
+        ? `${nameOf(item.actorId)} отвечает вам в личной переписке`
+        : `${nameOf(item.actorId)} отвечает вам в «${item.message?.channelName ?? ""}»`;
+    case "direct":
+      return (item.amount ?? 1) > 1
+        ? `${nameOf(item.actorId)} пишет вам лично, ${plural(item.amount ?? 0, "сообщение", "сообщения", "сообщений")}`
+        : `${nameOf(item.actorId)} пишет вам лично`;
     case "due":
       return "Сегодня срок задачи";
     case "unassigned":

@@ -26,6 +26,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { ChannelIcon } from "./channel-list";
 import { useChat } from "./chat-provider";
 import { Composer } from "./composer";
+import { DirectCaption, DirectIntro, DirectTyping } from "./direct";
 import { MessageItem } from "./message-item";
 import { MessageList } from "./message-list";
 import { PersonAvatar } from "./person-avatar";
@@ -40,11 +41,18 @@ export function ChannelRoute({ channelId, target }: { channelId: string; target:
     if (missing) void refreshChannels();
   }, [missing, refreshChannels]);
   if (!channel) return <div className="h-full" aria-busy="true" />;
-  return <ChannelView key={`${channelId}:${target ?? ""}`} channel={channel} target={target} />;
+  const view = (
+    <ChannelView key={`${channelId}:${target ?? ""}`} channel={channel} target={target} />
+  );
+  return channel.kind === "direct" ? (
+    <DirectTyping channelId={channelId}>{view}</DirectTyping>
+  ) : (
+    view
+  );
 }
 
 function ChannelView({ channel, target }: { channel: ChatChannel; target: string | null }) {
-  const { role, archived, connection, outbox } = useChat();
+  const { role, archived, connection, outbox, members } = useChat();
   const { notify } = useToast();
   const { feed, state } = useFeed(channel.id, null);
   const [thread, setThread] = useState<{ rootId: string; replyTo: MessageView | null } | null>(
@@ -52,7 +60,9 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
   );
   const [unreadAfter] = useState(() => (channel.unread > 0 ? channel.last_read_at : null));
   const [highlight, setHighlight] = useState(target);
-  const writable = !archived && !channel.archived && role !== "viewer";
+  const direct = channel.kind === "direct";
+  const peerLeft = direct && !members.some((member) => member.user_id === channel.peer_id);
+  const writable = !archived && !channel.archived && role !== "viewer" && !peerLeft;
   const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -120,7 +130,7 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
     <div className="relative flex h-full min-w-0">
       <section
         ref={section}
-        aria-label={`Канал ${channel.name}`}
+        aria-label={direct ? `Личная переписка: ${channel.name}` : `Канал ${channel.name}`}
         className="flex min-w-0 flex-1 flex-col"
       >
         <ChannelHeader channel={channel} />
@@ -137,20 +147,26 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
           feed={feed}
           state={state}
           outbox={outbox.filter((item) => item.channelId === channel.id && !item.rootId)}
-          label={`Сообщения канала ${channel.name}`}
+          label={
+            direct ? `Сообщения переписки: ${channel.name}` : `Сообщения канала ${channel.name}`
+          }
           highlightId={highlight}
           unreadAfter={unreadAfter}
           onSeen={markRead}
           empty={
-            <div className="m-auto flex flex-col items-center gap-2 px-6 text-center">
-              <MessagesSquare className="text-muted size-8" aria-hidden="true" />
-              <h2 className="text-base font-semibold">Здесь пока тихо</h2>
-              <p className="text-muted text-sm">
-                {writable
-                  ? "Напишите первое сообщение. Его увидят все участники пространства."
-                  : "Сообщения появятся, когда участники начнут обсуждение."}
-              </p>
-            </div>
+            direct ? (
+              <DirectIntro name={channel.name} writable={writable} />
+            ) : (
+              <div className="m-auto flex flex-col items-center gap-2 px-6 text-center">
+                <MessagesSquare className="text-muted size-8" aria-hidden="true" />
+                <h2 className="text-base font-semibold">Здесь пока тихо</h2>
+                <p className="text-muted text-sm">
+                  {writable
+                    ? "Напишите первое сообщение. Его увидят все участники пространства."
+                    : "Сообщения появятся, когда участники начнут обсуждение."}
+                </p>
+              </div>
+            )
           }
           renderMessage={(message, compact) => (
             <MessageItem
@@ -163,9 +179,25 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
           )}
         />
         {writable ? (
-          <Composer channelId={channel.id} rootId={null} label={`Сообщение в «${channel.name}»`} />
+          <Composer
+            channelId={channel.id}
+            rootId={null}
+            label={
+              direct ? `Сообщение, получатель: ${channel.name}` : `Сообщение в «${channel.name}»`
+            }
+          />
         ) : (
-          <ReadOnlyNote archived={archived || channel.archived} />
+          <ReadOnlyNote
+            text={
+              archived || channel.archived
+                ? "В архиве, только чтение."
+                : peerLeft
+                  ? "Собеседник больше не состоит в пространстве. История остаётся у вас."
+                  : direct
+                    ? "Наблюдатель читает переписку, но не пишет."
+                    : "Наблюдатель читает канал, но не пишет в него."
+            }
+          />
         )}
       </section>
       {thread ? (
@@ -182,12 +214,8 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
   );
 }
 
-function ReadOnlyNote({ archived }: { archived: boolean }) {
-  return (
-    <p className="border-border text-muted border-t px-4 py-4 text-center text-sm">
-      {archived ? "В архиве, только чтение." : "Наблюдатель читает канал, но не пишет в него."}
-    </p>
-  );
+function ReadOnlyNote({ text }: { text: string }) {
+  return <p className="border-border text-muted border-t px-4 py-4 text-center text-sm">{text}</p>;
 }
 
 function ChannelHeader({ channel }: { channel: ChatChannel }) {
@@ -228,14 +256,17 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
         <ChevronLeft className="size-5" aria-hidden="true" />
       </Link>
       <ChannelIcon channel={channel} className="text-muted" />
-      <h2 className="min-w-0 truncate text-base font-semibold">{channel.name}</h2>
+      <div className="min-w-0">
+        <h2 className="truncate text-base leading-5 font-semibold">{channel.name}</h2>
+        {channel.kind === "direct" ? <DirectCaption peerId={channel.peer_id} /> : null}
+      </div>
       {channel.archived ? <Badge tone="warning">В архиве</Badge> : null}
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        <OnlinePeople />
+        {channel.kind === "direct" ? null : <OnlinePeople />}
         <Link
           href={`/w/${slug}/search?channel=${channel.id}`}
-          aria-label="Поиск в канале"
-          title="Поиск в канале"
+          aria-label={channel.kind === "direct" ? "Поиск в переписке" : "Поиск в канале"}
+          title={channel.kind === "direct" ? "Поиск в переписке" : "Поиск в канале"}
           className="text-muted hover:bg-surface-muted hover:text-text grid size-9 place-items-center rounded-lg pointer-coarse:size-11"
         >
           <Search className="size-4" aria-hidden="true" />
