@@ -19,6 +19,8 @@ const message = (index: number, patch: Partial<MessageView> = {}): MessageView =
   reactions: [],
   attachments: [],
   task: null,
+  quote: null,
+  pinned_at: null,
   ...patch,
 });
 
@@ -116,5 +118,18 @@ describe("MessageFeed", () => {
     await feed.refresh(["m0002", "m0000"]);
     expect(numbers(feed)).toEqual([1]);
     expect(feed.getState().root?.id).toBe("m0000");
+  });
+
+  it("правка исходного сообщения обновляет ответ, где оно процитировано", async () => {
+    const quote = { id: "far", author_id: "u", body: "было", deleted: false, file: null };
+    const store = [message(1, { quote }), message(2)];
+    const api = fakeApi(store);
+    const feed = new MessageFeed(api, "c", null);
+    await feed.open();
+    store[0] = message(1, { quote: { ...quote, body: "стало" } });
+    const byIds = vi.spyOn(api, "byIds");
+    feed.handle({ type: "message", id: "far", channelId: "c", parentId: null, inserted: false });
+    await vi.waitFor(() => expect(feed.getState().items[0]?.quote?.body).toBe("стало"));
+    expect(byIds.mock.calls[0]?.[0]).not.toContain("m0002");
   });
 });

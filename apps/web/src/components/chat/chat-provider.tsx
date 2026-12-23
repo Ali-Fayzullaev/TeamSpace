@@ -13,9 +13,10 @@ import {
   type ReactNode,
 } from "react";
 import { useLive, type Connection } from "@/components/live/live-provider";
+import { useToast } from "@/components/ui/toast";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { fetchChannels } from "@/lib/chat/api";
-import type { ChatChannel, ChatSignal, OutboxItem } from "@/lib/chat/types";
+import type { ChatChannel, ChatSignal, MessageView, OutboxItem } from "@/lib/chat/types";
 import { channelsKey } from "@/lib/live/members";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
@@ -39,6 +40,10 @@ type ChatContextValue = {
   listen: (listener: (signal: ChatSignal) => void) => () => void;
   emit: (signal: ChatSignal) => void;
   refreshChannels: () => Promise<void>;
+  /** Закрепляет чат у себя наверху списка или возвращает на место. */
+  pinChannel: (channel: ChatChannel) => Promise<void>;
+  /** Закрепляет сообщение для всех, кто видит чат, или открепляет его. */
+  pinMessage: (message: MessageView) => Promise<void>;
   send: (item: Omit<OutboxItem, "clientId" | "state" | "error">) => void;
   retry: (clientId: string) => void;
   discard: (clientId: string) => void;
@@ -65,6 +70,7 @@ export function ChatProvider({
   const live = useLive();
   const { workspaceId, listen: listenLive } = live;
   const queryClient = useQueryClient();
+  const { notify } = useToast();
   const { data: channels } = useQuery({
     queryKey: channelsKey(workspaceId),
     queryFn: () => fetchChannels(workspaceId),
@@ -103,6 +109,7 @@ export function ChatProvider({
             channelId: String(row.channel_id),
             parentId: row.parent_id ?? null,
             inserted,
+            pinned: Boolean(row.pinned_at),
           });
         } else if (table === "reactions" || table === "message_tasks") {
           emit({ type: "related", messageId: String(row.message_id) });
@@ -129,6 +136,7 @@ export function ChatProvider({
             p_body: item.body,
             p_client_id: item.clientId,
             p_uploads: item.files.map((file) => file.id),
+            ...(item.quote ? { p_quote: item.quote.id } : {}),
           })
           .abortSignal(AbortSignal.timeout(SEND_TIMEOUT_MS));
         if (error) {
@@ -200,6 +208,45 @@ export function ChatProvider({
     setOutbox((current) => current.filter((entry) => entry.clientId !== clientId));
   }, []);
 
+  const pinChannel = async (channel: ChatChannel) => {
+    const { error } = await createSupabaseBrowserClient().rpc("set_channel_pin", {
+      p_channel: channel.id,
+      p_pinned: !channel.pinned_at,
+    });
+    if (error) {
+      notify({
+        tone: "error",
+        title: channel.pinned_at ? "Чат не откреплён" : "Чат не закреплён",
+        description: describeAppError(normalizeDbError(error)),
+      });
+    }
+    await refreshChannels();
+  };
+
+  const pinMessage = async (message: MessageView) => {
+    const pinned = !message.pinned_at;
+    const { error } = await createSupabaseBrowserClient().rpc("set_message_pin", {
+      p_message: message.id,
+      p_pinned: pinned,
+    });
+    // Об успехе скажет сама строка закреплённых.
+    if (error) {
+      notify({
+        tone: "error",
+        title: pinned ? "Сообщение не закреплено" : "Сообщение не откреплено",
+        description: describeAppError(normalizeDbError(error)),
+      });
+    }
+    emit({
+      type: "message",
+      id: message.id,
+      channelId: message.channel_id,
+      parentId: message.parent_id,
+      inserted: false,
+      pinned,
+    });
+  };
+
   const isDirect = (channelId: string) =>
     channels.some((channel) => channel.id === channelId && channel.kind === "direct");
   const audienceOf = (channelId: string) => {
@@ -226,6 +273,8 @@ export function ChatProvider({
     listen,
     emit,
     refreshChannels,
+    pinChannel,
+    pinMessage,
     send,
     retry,
     discard,

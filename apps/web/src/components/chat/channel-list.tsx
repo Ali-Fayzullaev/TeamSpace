@@ -1,17 +1,20 @@
 "use client";
 
-import { Archive, ChevronRight, Hash, Search } from "lucide-react";
+import { Archive, ChevronRight, Hash, Pin, PinOff, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { DesktopAlertsOffer } from "@/components/personal/desktop-alerts";
 import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Resizer } from "@/components/ui/resizer";
-import { formatListTime, plural, previewText } from "@/lib/chat/format";
+import { formatListTime, isRead, plural, previewText } from "@/lib/chat/format";
 import type { ChatChannel } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { CreateChannelDialog } from "./create-channel-dialog";
 import { NewDirectDialog, PeerAvatar } from "./direct";
+import { Receipt } from "./receipt";
 
 /** Круглый знак чата: человек, проект в своём цвете или общий канал. */
 export function ChannelAvatar({
@@ -77,9 +80,11 @@ export function ChatFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** Сверху чаты со свежими сообщениями, пустые — в конце в том порядке, в каком их отдаёт база. */
+const time = (iso: string | null) => (iso ? Date.parse(iso) : 0);
+
+/** Сверху закреплённые, затем чаты со свежими сообщениями, пустые — в конце в том порядке, в каком их отдаёт база. */
 const byActivity = (a: ChatChannel, b: ChatChannel) =>
-  Date.parse(b.last_message_at ?? "1970-01-01") - Date.parse(a.last_message_at ?? "1970-01-01");
+  time(b.pinned_at) - time(a.pinned_at) || time(b.last_message_at) - time(a.last_message_at);
 
 function ChannelList({
   atRoot,
@@ -152,18 +157,35 @@ function ChannelList({
           </details>
         ) : null}
       </nav>
+      <DesktopAlertsOffer />
     </>
   );
 }
 
 function ChannelRow({ channel }: { channel: ChatChannel }) {
-  const { slug, timezone, userId, nameOf } = useChat();
+  const { slug, timezone, userId, nameOf, pinChannel } = useChat();
   const href = `/w/${slug}/chat/${channel.id}`;
   const current = usePathname() === href;
   const preview = previewText(channel, userId, nameOf);
+  const link = useRef<HTMLAnchorElement>(null);
+  // Место, где нажали правую кнопку: там и открывается меню.
+  const [menuAt, setMenuAt] = useState({ left: 0, top: 0 });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const sent =
+    channel.kind === "direct" && channel.last_author_id === userId && !channel.last_deleted;
   return (
-    <li>
+    <li
+      className="relative"
+      onContextMenu={(event) => {
+        if (channel.archived) return;
+        event.preventDefault();
+        const box = event.currentTarget.getBoundingClientRect();
+        setMenuAt({ left: event.clientX - box.left, top: event.clientY - box.top });
+        setMenuOpen(true);
+      }}
+    >
       <Link
+        ref={link}
         href={href}
         aria-current={current ? "page" : undefined}
         title={channel.name}
@@ -178,6 +200,16 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
             <span className="min-w-0 flex-1 truncate text-sm leading-5 font-semibold">
               {channel.name}
             </span>
+            {sent && channel.last_message_at && channel.last_message_id ? (
+              <span className="-mr-1 self-center">
+                <Receipt
+                  read={isRead(channel, {
+                    created_at: channel.last_message_at,
+                    id: channel.last_message_id,
+                  })}
+                />
+              </span>
+            ) : null}
             {channel.last_message_at ? (
               <time
                 dateTime={channel.last_message_at}
@@ -204,10 +236,37 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
               >
                 {channel.unread > 99 ? "99+" : channel.unread}
               </span>
+            ) : channel.pinned_at && !channel.archived ? (
+              <Pin role="img" aria-label="Закреплён" className="text-muted faces:hidden size-3.5" />
             ) : null}
           </span>
         </span>
       </Link>
+      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+        <MenuTrigger asChild>
+          <span
+            aria-hidden="true"
+            tabIndex={-1}
+            className="pointer-events-none absolute size-px"
+            style={menuAt}
+          />
+        </MenuTrigger>
+        <MenuContent
+          label={`Действия с чатом ${channel.name}`}
+          align="start"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            link.current?.focus();
+          }}
+        >
+          <MenuItem
+            icon={channel.pinned_at ? <PinOff className="size-4" /> : <Pin className="size-4" />}
+            onSelect={() => void pinChannel(channel)}
+          >
+            {channel.pinned_at ? "Открепить чат" : "Закрепить чат"}
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     </li>
   );
 }

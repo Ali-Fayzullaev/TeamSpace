@@ -12,8 +12,13 @@ import Link from "next/link";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { cn } from "@/components/ui/cn";
-import { decodeMentions, formatTime, plural } from "@/lib/chat/format";
-import { notificationHref, type NotificationView } from "@/lib/personal/notifications";
+import { formatTime } from "@/lib/chat/format";
+import {
+  headline,
+  notificationHref,
+  subjectOf,
+  type NotificationView,
+} from "@/lib/personal/notifications";
 
 const ICONS = {
   assignment: { icon: UserPlus, tone: "bg-primary-soft text-primary" },
@@ -23,27 +28,6 @@ const ICONS = {
   due: { icon: CalendarClock, tone: "bg-warning-soft text-warning" },
   unassigned: { icon: UserMinus, tone: "bg-danger-soft text-danger" },
 } as const;
-
-function headline(item: NotificationView, nameOf: (id: string | null) => string): string {
-  switch (item.kind) {
-    case "assignment":
-      return `${nameOf(item.actorId)} назначает вас исполнителем`;
-    case "mention":
-      return `${nameOf(item.actorId)} упоминает вас в «${item.message?.channelName ?? ""}»`;
-    case "reply":
-      return item.message?.direct
-        ? `${nameOf(item.actorId)} отвечает вам в личной переписке`
-        : `${nameOf(item.actorId)} отвечает вам в «${item.message?.channelName ?? ""}»`;
-    case "direct":
-      return (item.amount ?? 1) > 1
-        ? `${nameOf(item.actorId)} пишет вам лично, ${plural(item.amount ?? 0, "сообщение", "сообщения", "сообщений")}`
-        : `${nameOf(item.actorId)} пишет вам лично`;
-    case "due":
-      return "Сегодня срок задачи";
-    case "unassigned":
-      return "После изменения состава нужны новые исполнители";
-  }
-}
 
 export function NotificationItem({
   item,
@@ -58,13 +42,7 @@ export function NotificationItem({
 }) {
   const { slug, nameOf, timezone } = useLive();
   const { icon: Icon, tone } = ICONS[item.kind];
-  const subject = item.task
-    ? `${item.task.label} · ${item.task.title}`
-    : item.message
-      ? item.message.hidden
-        ? "Сообщение удалено"
-        : decodeMentions(item.message.body, nameOf) || "Вложение"
-      : `Без исполнителя: ${plural(item.amount ?? 0, "задача", "задачи", "задач")}`;
+  const subject = subjectOf(item, nameOf);
   return (
     <li
       data-unread={item.read ? undefined : ""}
