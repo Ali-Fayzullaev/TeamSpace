@@ -111,16 +111,14 @@ export function Resizer({
         change(next, true);
       }}
       className={cn(
-        "group/resizer absolute inset-y-0 -right-1.5 z-10 flex w-3 cursor-col-resize touch-none justify-center outline-none pointer-coarse:-right-2.5 pointer-coarse:w-5",
+        "group/resizer absolute inset-y-0 -right-1.5 z-10 flex w-3 cursor-col-resize touch-none justify-center -outline-offset-2 pointer-coarse:-right-2.5 pointer-coarse:w-5",
         className,
       )}
     >
       <span
         className={cn(
           "h-full w-0.5 rounded-full transition-colors duration-150",
-          dragging
-            ? "bg-primary"
-            : "group-hover/resizer:bg-primary/50 group-focus-visible/resizer:bg-primary",
+          dragging ? "bg-primary" : "group-hover/resizer:bg-primary/50",
         )}
       />
     </div>
