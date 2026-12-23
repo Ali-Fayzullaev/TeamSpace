@@ -2,6 +2,25 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Боковая панель: развёрнутая на широком экране, узкая — на ноутбуке и в чатах. */
+@custom-variant side {
+  @media (width >= 80rem) {
+    &:where([data-side="wide"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant rail {
+  @media (width < 80rem) {
+    @slot;
+  }
+  @media (width >= 80rem) {
+    &:where([data-side="rail"] *) {
+      @slot;
+    }
+  }
+}
+
 /*
  * Системные шрифты, подогнанные под ширину и высоту Inter на русском тексте.
  * Пока Inter загружается, строки переносятся в тех же местах, и страница не прыгает.
@@ -83,6 +102,7 @@
   --ts-primary: #3451d1;
   --ts-primary-hover: #2b44b8;
   --ts-primary-soft: #e8edfc;
+  --ts-bubble: #dfe8ff;
   --ts-on-primary: #ffffff;
   --ts-success: #087451;
   --ts-success-soft: #e3f5ee;
@@ -110,6 +130,7 @@
   --ts-primary: #a6b6ff;
   --ts-primary-hover: #c1ceff;
   --ts-primary-soft: #222c4d;
+  --ts-bubble: #27345f;
   --ts-on-primary: #111a39;
   --ts-success: #6edcb0;
   --ts-success-soft: #173a30;
@@ -136,6 +157,7 @@
   --color-raised: var(--ts-raised);
   --color-primary-hover: var(--ts-primary-hover);
   --color-primary-soft: var(--ts-primary-soft);
+  --color-bubble: var(--ts-bubble);
   --color-primary: var(--ts-primary);
   --color-on-primary: var(--ts-on-primary);
   --color-success-soft: var(--ts-success-soft);

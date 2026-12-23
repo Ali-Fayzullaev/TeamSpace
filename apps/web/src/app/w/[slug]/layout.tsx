@@ -58,7 +58,7 @@ async function ResolvedWorkspace({ children, params }: { children: ReactNode; pa
 function ShellFallback() {
   return (
     <div className="bg-background flex min-h-dvh" aria-busy="true" aria-live="polite">
-      <div className="hidden w-[72px] shrink-0 lg:block xl:w-[264px]" />
+      <div className="hidden w-[76px] shrink-0 lg:block xl:w-[264px]" />
       <div className="bg-surface border-border min-w-0 flex-1 lg:my-2 lg:mr-2 lg:rounded-[var(--radius-card)] lg:border">
         <div className="border-border bg-background h-14 border-b lg:hidden" />
         <div className="mx-auto flex max-w-[1168px] flex-col gap-8 px-4 pt-5 md:px-8 md:pt-6">
