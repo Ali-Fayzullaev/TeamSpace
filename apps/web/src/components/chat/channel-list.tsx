@@ -1,172 +1,203 @@
 "use client";
 
-import { Archive, FolderKanban, Hash } from "lucide-react";
+import { Archive, ChevronRight, Hash, Search } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
-import { formatDay, plural } from "@/lib/chat/format";
+import { formatListTime, plural, previewText } from "@/lib/chat/format";
 import type { ChatChannel } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
 import { CreateChannelDialog } from "./create-channel-dialog";
 import { NewDirectDialog, PeerAvatar } from "./direct";
 
-export function ChannelIcon({ channel, className }: { channel: ChatChannel; className?: string }) {
+/** Круглый знак чата: человек, проект в своём цвете или общий канал. */
+export function ChannelAvatar({
+  channel,
+  className = "size-11 text-sm",
+}: {
+  channel: ChatChannel;
+  className?: string;
+}) {
   if (channel.kind === "direct") {
+    return <PeerAvatar name={channel.name} userId={channel.peer_id} className={className} />;
+  }
+  if (channel.project_key && channel.project_color && !channel.archived) {
     return (
-      <PeerAvatar name={channel.name} userId={channel.peer_id} className="size-6 text-[10px]" />
+      <ProjectTile
+        projectKey={channel.project_key}
+        color={channel.project_color}
+        className={cn("rounded-full!", className)}
+      />
     );
   }
-  const Icon = channel.archived ? Archive : channel.kind === "project" ? FolderKanban : Hash;
-  return <Icon className={cn("size-4 shrink-0", className)} aria-hidden="true" />;
+  const Icon = channel.archived ? Archive : Hash;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full",
+        channel.archived ? "bg-surface-muted text-muted" : "bg-primary-soft text-primary",
+        className,
+      )}
+    >
+      <Icon className="size-[45%]" />
+    </span>
+  );
 }
 
-/**
- * Рамка раздела. Рядом с широкой боковой панелью второй список каналов не нужен: он открывается
- * целой страницей «Чаты». При узкой панели список стоит рядом с каналом, на телефоне — по одному.
- */
+/** Рамка раздела: список чатов и открытая переписка рядом, на телефоне — по одному. */
 export function ChatFrame({ children }: { children: ReactNode }) {
   const { slug } = useChat();
-  const pathname = usePathname();
-  const atRoot = pathname === `/w/${slug}/chat`;
+  const atRoot = usePathname() === `/w/${slug}/chat`;
   return (
     <div className="-mx-4 -mt-5 -mb-24 flex h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] min-w-0 md:-mx-8 md:-mt-6 md:-mb-10 md:h-[calc(100dvh-3.5rem)] lg:h-[calc(100dvh-1rem)]">
       <div
         className={cn(
-          "border-border w-full shrink-0 flex-col md:max-xl:flex md:max-xl:w-[240px] md:max-xl:border-r",
-          atRoot ? "flex" : "hidden",
+          "border-border flex w-full shrink-0 flex-col md:w-[280px] md:border-r lg:w-[320px]",
+          !atRoot && "max-md:hidden",
         )}
       >
-        <ChannelList wide={atRoot} />
+        <ChannelList atRoot={atRoot} />
       </div>
-      <div className={cn("min-w-0 flex-1", atRoot && "max-md:hidden xl:hidden")}>{children}</div>
+      <div className={cn("min-w-0 flex-1", atRoot && "max-md:hidden")}>{children}</div>
     </div>
   );
 }
 
-function ChannelList({ wide }: { wide: boolean }) {
-  const { slug, channels, role, archived, timezone } = useChat();
-  const pathname = usePathname();
+/** Сверху чаты со свежими сообщениями, пустые — в конце в том порядке, в каком их отдаёт база. */
+const byActivity = (a: ChatChannel, b: ChatChannel) =>
+  Date.parse(b.last_message_at ?? "1970-01-01") - Date.parse(a.last_message_at ?? "1970-01-01");
+
+function ChannelList({ atRoot }: { atRoot: boolean }) {
+  const { channels, role, archived } = useChat();
+  const [query, setQuery] = useState("");
   const canManage = !archived && (role === "owner" || role === "admin");
-  const Title = wide ? "h1" : "h2";
-  const Section = wide ? "h2" : "h3";
-  const groups = [
-    [
-      "Каналы",
-      channels.filter((item) => !item.archived && ["general", "custom"].includes(item.kind)),
-    ],
-    ["Проекты", channels.filter((item) => !item.archived && item.kind === "project")],
-    ["Личные", channels.filter((item) => item.kind === "direct" && !item.dormant)],
-    ["Архив", channels.filter((item) => item.archived)],
-  ] as const;
-  // Широкая страница показывает больше, узкая колонка — только имя и счётчик.
-  const page = wide ? "xl:mx-auto xl:w-full xl:max-w-[1168px] xl:px-8" : "";
+  const needle = query.trim().toLocaleLowerCase("ru");
+  const found = channels
+    .filter((item) => !item.dormant && item.name.toLocaleLowerCase("ru").includes(needle))
+    .sort(byActivity);
+  const active = found.filter((item) => !item.archived);
+  const old = found.filter((item) => item.archived);
+  // Название раздела — заголовок страницы, пока чат не открыт.
+  const Title = atRoot ? "h1" : "h2";
   return (
     <>
-      <div
-        className={cn(
-          "flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-4",
-          wide && "max-md:pt-2 xl:h-auto xl:pt-6 xl:pb-2",
-          page,
-        )}
-      >
-        <Title
-          className={cn(
-            "font-semibold",
-            wide
-              ? "text-2xl tracking-[-0.02em] md:max-xl:text-[15px] xl:text-[28px] xl:leading-9 xl:tracking-[-0.025em]"
-              : "text-[15px]",
-          )}
-        >
-          Чаты
-        </Title>
-        {canManage ? <CreateChannelDialog className="pointer-coarse:size-11" /> : null}
-      </div>
-      <nav aria-label="Каналы" className="min-h-0 flex-1 overflow-y-auto">
-        <div className={cn("flex flex-col gap-5 px-2 pt-1 pb-6", page)}>
-          {groups.map(([title, items]) =>
-            items.length === 0 && title !== "Личные" ? null : (
-              <section key={title} aria-label={title}>
-                <div className="flex min-h-8 items-center justify-between pl-2">
-                  <Section className="text-muted text-xs font-medium">{title}</Section>
-                  {title === "Личные" ? (
-                    <NewDirectDialog className="text-muted size-7! rounded-lg pointer-coarse:size-11!" />
-                  ) : null}
-                </div>
-                {items.length === 0 ? (
-                  <p className="text-muted px-2 text-sm">Напишите коллеге: чат увидите вы двое.</p>
-                ) : null}
-                <ul className="flex flex-col gap-px">
-                  {items.map((channel) => {
-                    const href = `/w/${slug}/chat/${channel.id}`;
-                    const current = pathname === href;
-                    return (
-                      <li key={channel.id}>
-                        <Link
-                          href={href}
-                          aria-current={current ? "page" : undefined}
-                          className={cn(
-                            "flex h-9 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors duration-150 pointer-coarse:h-12",
-                            wide && "xl:h-12 xl:gap-3",
-                            current ? "bg-surface-muted" : "hover:bg-surface-muted/70",
-                            channel.unread > 0 ? "font-semibold" : "font-medium",
-                          )}
-                        >
-                          {channel.kind === "direct" ? (
-                            <ChannelIcon channel={channel} />
-                          ) : (
-                            <span
-                              className={cn(
-                                "text-muted grid size-6 shrink-0 place-items-center",
-                                wide && "bg-surface-muted rounded-md md:max-xl:bg-transparent",
-                              )}
-                            >
-                              <ChannelIcon channel={channel} />
-                            </span>
-                          )}
-                          <span className="min-w-0 flex-1 truncate">{channel.name}</span>
-                          {wide && channel.last_message_at ? (
-                            <span className="text-muted shrink-0 text-xs font-normal md:max-xl:hidden">
-                              {formatDay(channel.last_message_at, timezone)}
-                            </span>
-                          ) : null}
-                          {channel.unread > 0 ? (
-                            <span
-                              aria-label={plural(
-                                channel.unread,
-                                "непрочитанное",
-                                "непрочитанных",
-                                "непрочитанных",
-                              )}
-                              role="img"
-                              className="bg-primary text-on-primary tabular min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold"
-                            >
-                              {channel.unread > 99 ? "99+" : channel.unread}
-                            </span>
-                          ) : null}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ),
-          )}
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
+        <Title className="text-lg font-semibold tracking-[-0.02em]">Чаты</Title>
+        <div className="text-muted flex">
+          {canManage ? <CreateChannelDialog className="pointer-coarse:size-11" /> : null}
+          <NewDirectDialog className="pointer-coarse:size-11" />
         </div>
+      </div>
+      <label className="bg-surface-muted field-focus mx-3 mb-2 flex h-9 shrink-0 items-center gap-2 rounded-full border border-transparent px-3 pointer-coarse:h-11">
+        <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
+        <span className="sr-only">Найти чат</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Найти чат"
+          className="placeholder:text-muted min-w-0 flex-1 bg-transparent text-sm outline-none pointer-coarse:text-base"
+        />
+      </label>
+      <nav
+        aria-label="Чаты"
+        className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-2 pb-4"
+      >
+        {found.length === 0 ? (
+          <p className="text-muted px-3 py-8 text-center text-sm">Такого чата нет</p>
+        ) : null}
+        <ul className="flex flex-col gap-0.5">
+          {active.map((channel) => (
+            <ChannelRow key={channel.id} channel={channel} />
+          ))}
+        </ul>
+        {old.length > 0 ? (
+          <details className="group mt-2" open={needle !== "" || undefined}>
+            <summary className="text-muted hover:text-text flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium pointer-coarse:h-11">
+              <ChevronRight
+                className="size-4 transition-transform duration-150 group-open:rotate-90"
+                aria-hidden="true"
+              />
+              Архив
+              <span className="tabular font-normal">{old.length}</span>
+            </summary>
+            <ul className="flex flex-col gap-0.5">
+              {old.map((channel) => (
+                <ChannelRow key={channel.id} channel={channel} />
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </nav>
     </>
   );
 }
 
-/** Со списком сбоку раздел сразу открывает общий канал. Иначе список и есть страница. */
+function ChannelRow({ channel }: { channel: ChatChannel }) {
+  const { slug, timezone, userId, nameOf } = useChat();
+  const href = `/w/${slug}/chat/${channel.id}`;
+  const current = usePathname() === href;
+  const preview = previewText(channel, userId, nameOf);
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={cn(
+          "flex h-16 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150",
+          current ? "bg-primary-soft" : "hover:bg-surface-muted/70",
+        )}
+      >
+        <ChannelAvatar channel={channel} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-2">
+            <span className="min-w-0 flex-1 truncate text-sm leading-5 font-semibold">
+              {channel.name}
+            </span>
+            {channel.last_message_at ? (
+              <time
+                dateTime={channel.last_message_at}
+                className="text-muted tabular shrink-0 text-[11px]"
+              >
+                {formatListTime(channel.last_message_at, timezone)}
+              </time>
+            ) : null}
+          </span>
+          <span className="flex h-5 items-center gap-2">
+            <span className="text-muted min-w-0 flex-1 truncate text-[13px] leading-5">
+              {preview || "Сообщений пока нет"}
+            </span>
+            {channel.unread > 0 ? (
+              <span
+                aria-label={plural(
+                  channel.unread,
+                  "непрочитанное",
+                  "непрочитанных",
+                  "непрочитанных",
+                )}
+                role="img"
+                className="bg-primary text-on-primary tabular min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold"
+              >
+                {channel.unread > 99 ? "99+" : channel.unread}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Чат ещё не выбран. Сам не открывается, иначе его сообщения сразу стали бы прочитанными. */
 export function ChatIndex() {
-  const { slug, channels } = useChat();
-  const router = useRouter();
-  const general = channels.find((channel) => channel.kind === "general")?.id;
-  useEffect(() => {
-    if (general && window.matchMedia("(min-width: 768px) and (max-width: 1279.98px)").matches) {
-      router.replace(`/w/${slug}/chat/${general}`);
-    }
-  }, [general, router, slug]);
-  return null;
+  return (
+    <div className="bg-background grid h-full place-items-center px-6">
+      <p className="bg-surface text-muted shadow-raised rounded-full px-4 py-1.5 text-[13px]">
+        Выберите чат, чтобы начать переписку
+      </p>
+    </div>
+  );
 }

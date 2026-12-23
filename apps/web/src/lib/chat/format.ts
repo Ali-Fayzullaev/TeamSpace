@@ -1,3 +1,5 @@
+import type { ChatChannel } from "./types";
+
 /** Разбор текста сообщения в безопасные части. HTML не создаётся: части выводит React как текст. */
 export type Segment =
   | { type: "text"; value: string }
@@ -98,6 +100,43 @@ export function suggestTaskTitle(plain: string): string {
       .map((part) => part.trim())
       .find(Boolean) ?? "";
   return line.length > 160 ? `${line.slice(0, 159).trimEnd()}…` : line;
+}
+
+/** Последнее сообщение одной строкой. База отдаёт начало текста, упоминание на краю бывает неполным. */
+export function previewText(
+  channel: Pick<
+    ChatChannel,
+    "kind" | "last_message_at" | "last_author_id" | "last_body" | "last_deleted" | "last_file"
+  >,
+  userId: string,
+  nameOf: (id: string | null) => string,
+): string {
+  if (!channel.last_message_at) return "";
+  if (channel.last_deleted) return "Сообщение удалено";
+  const text = decodeMentions((channel.last_body ?? "").replace(/<(@[0-9a-f-]*)?$/, ""), nameOf)
+    .replace(/`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const line = text || (channel.last_file?.startsWith("image/") ? "Фотография" : "Документ");
+  if (channel.last_author_id === userId) return `Вы: ${line}`;
+  // В личной переписке второй человек и так назван в заголовке строки.
+  return channel.kind === "direct"
+    ? line
+    : `${nameOf(channel.last_author_id).split(" ")[0]}: ${line}`;
+}
+
+/** Время в списке чатов: сегодня — часы, на неделе — день, раньше — дата. */
+export function formatListTime(iso: string, timezone: string, now = new Date()): string {
+  const day = dayKey(iso, timezone);
+  const today = dayKey(now, timezone);
+  if (day === today) return formatTime(iso, timezone);
+  const options: Intl.DateTimeFormatOptions =
+    Date.parse(today) - Date.parse(day) < 7 * 86_400_000
+      ? { weekday: "short" }
+      : day.slice(0, 4) === today.slice(0, 4)
+        ? { day: "numeric", month: "short" }
+        : { day: "2-digit", month: "2-digit", year: "2-digit" };
+  return new Intl.DateTimeFormat("ru-RU", { ...options, timeZone: timezone }).format(new Date(iso));
 }
 
 export function formatBytes(bytes: number): string {

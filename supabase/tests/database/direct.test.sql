@@ -1,6 +1,6 @@
 -- pgTAP: личные сообщения. Владелец пространства здесь — посторонний для чужой переписки.
 begin;
-select plan(52);
+select plan(56);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
 select id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', mail, jsonb_build_object('display_name', name)
@@ -122,6 +122,23 @@ select lives_ok($$ select public.hide_message(pg_temp.g('m2')) $$, 'своё у�
 select pg_temp.act('postgres');
 select is((select count(*)::int from private.audit_events where workspace_id = pg_temp.g('ws') and action like 'message.%'), 0, 'журнал пространства о переписке не знает');
 select throws_ok($$ insert into public.channels (workspace_id, name, kind, direct_low, direct_high) values (pg_temp.g('ws'), 'x', 'direct', 'd3333333-3333-3333-3333-333333333333', 'd2222222-2222-2222-2222-222222222222') $$, '23514', null, 'порядок пары проверяет база');
+
+-- Последнее сообщение в списке. Внутри теста время у всех одно, поэтому порядок задаём сами
+create function pg_temp.last_line() returns text language sql as $$
+  select concat_ws('|', last_author_id, last_body, last_deleted, last_file)
+  from public.list_channels(pg_temp.g('ws')) where id = pg_temp.g('dm') $$;
+select pg_temp.act('postgres');
+update public.messages set created_at = now() + interval '1 minute' where id = pg_temp.g('m1');
+update public.messages set created_at = now() + interval '3 minutes' where id = pg_temp.g('r2');
+select pg_temp.act('boris');
+select is(pg_temp.last_line(), 'd2222222-2222-2222-2222-222222222222|Секретный пароль <@d1111111-1111-1111-1111-111111111111> <@d3333333-3333-3333-3333-333333333333>|f', 'список показывает последнее сообщение, а не ответ в ветке');
+select pg_temp.act('postgres');
+update public.messages set created_at = now() + interval '2 minutes' where id = pg_temp.g('m3');
+select pg_temp.act('boris');
+select is(pg_temp.last_line(), 'd2222222-2222-2222-2222-222222222222|Файл|f|image/png', 'вложение видно в списке');
+select pg_temp.act('anna');
+select lives_ok($$ select public.hide_message(pg_temp.g('m3')) $$, 'последнее сообщение удаляется');
+select is(pg_temp.last_line(), 'd2222222-2222-2222-2222-222222222222||t', 'текст и файл удалённого в список не попадают');
 
 -- Отключённый вид уведомлений и уход собеседника
 select pg_temp.act('boris');

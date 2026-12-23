@@ -88,8 +88,9 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { slug, connection } = useLive();
+  const pathname = usePathname();
   // В открытом чате о связи говорит сам канал: здесь плашка закрыла бы поле ввода.
-  const inChannel = usePathname().startsWith(`/w/${slug}/chat/`);
+  const inChannel = pathname.startsWith(`/w/${slug}/chat/`);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const data = useShellData();
@@ -111,7 +112,12 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="bg-background text-text flex min-h-dvh" data-connection={connection}>
+    <div
+      className="bg-background text-text flex min-h-dvh"
+      data-connection={connection}
+      // Рядом с чатами стоит их список, поэтому разделы сжимаются до значков.
+      data-side={isActive(pathname, `/w/${slug}/chat`) ? "rail" : "wide"}
+    >
       <a
         href="#content"
         className="bg-surface focus:shadow-menu text-primary fixed top-3 left-3 z-[70] -translate-y-20 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium focus:translate-y-0"
@@ -119,23 +125,23 @@ export function AppShell({
         К содержимому
       </a>
       <aside
-        className="bg-background sticky top-0 z-[31] hidden h-dvh w-[72px] shrink-0 flex-col px-3 pt-3 pb-2 lg:flex xl:w-[264px]"
+        className="bg-background rail:px-1.5 side:w-[264px] sticky top-0 z-[31] hidden h-dvh w-[76px] shrink-0 flex-col px-3 pt-3 pb-2 lg:flex"
         aria-label="Боковая панель"
       >
         <div className="flex items-center gap-1">
-          <div className="flex min-w-0 flex-1 max-xl:justify-center">
+          <div className="rail:justify-center flex min-w-0 flex-1">
             <WorkspaceSwitcher name={workspaceName} variant="sidebar" />
           </div>
-          <SettingsLink className="max-xl:hidden" />
+          <SettingsLink className="rail:hidden" />
         </div>
-        <div className="mt-2 flex items-center gap-2 max-xl:flex-col">
+        <div className="rail:flex-col mt-2 flex items-center gap-2">
           <SearchButton variant="sidebar" onClick={openPalette} />
           <CreateMenu projects={data.projects} />
         </div>
         <div className="-mx-2 mt-3 flex-1 [scrollbar-width:thin] overflow-y-auto px-2 py-1 pb-4">
           <SidebarBody data={data} expanded={false} />
         </div>
-        <SettingsLink className="mx-auto mb-1 xl:hidden" />
+        <SettingsLink className="side:hidden mx-auto mb-1" />
         <ProfileMenu userName={userName} variant="sidebar" />
       </aside>
 
@@ -143,7 +149,7 @@ export function AppShell({
         {/* Рамка листа неподвижна, содержимое прокручивается под ней вместе со страницей. */}
         <div
           aria-hidden="true"
-          className="border-border pointer-events-none fixed inset-y-2 right-2 left-[72px] z-30 rounded-[var(--radius-card)] border shadow-[0_0_0_10px_var(--ts-background)] max-lg:hidden xl:left-[264px]"
+          className="border-border side:left-[264px] pointer-events-none fixed inset-y-2 right-2 left-[76px] z-30 rounded-[var(--radius-card)] border shadow-[0_0_0_10px_var(--ts-background)] max-lg:hidden"
         />
         <header className="border-border bg-background sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 md:px-4 lg:hidden">
           <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>

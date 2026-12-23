@@ -1319,10 +1319,15 @@ export type Database = {
           dormant: boolean;
           id: string;
           kind: string;
+          last_author_id: string;
+          last_body: string;
+          last_deleted: boolean;
+          last_file: string;
           last_message_at: string;
           last_read_at: string;
           name: string;
           peer_id: string;
+          project_color: string;
           project_key: string;
           unread: number;
         }[];

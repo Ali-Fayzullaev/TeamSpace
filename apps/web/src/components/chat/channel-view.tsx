@@ -22,14 +22,15 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { fetchMessages } from "@/lib/chat/api";
 import type { ChatChannel, MessageView } from "@/lib/chat/types";
+import { plural } from "@/lib/chat/format";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { ChannelIcon } from "./channel-list";
+import { ChannelAvatar } from "./channel-list";
 import { useChat } from "./chat-provider";
 import { Composer } from "./composer";
 import { DirectCaption, DirectIntro, DirectTyping } from "./direct";
 import { MessageItem } from "./message-item";
 import { MessageList } from "./message-list";
-import { PersonAvatar } from "./person-avatar";
+import { Subtitle } from "./typing-line";
 import { useFeed } from "./use-feed";
 
 /** Канал по адресу. Ключ пересоздаёт ленту при переходе в другой канал или по другой ссылке. */
@@ -250,19 +251,20 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
     <header className="border-border flex h-14 shrink-0 items-center gap-2.5 border-b px-2 md:px-5">
       <Link
         href={`/w/${slug}/chat`}
-        aria-label="К списку каналов"
+        aria-label="К списку чатов"
         className="text-muted hover:bg-surface-muted grid size-11 shrink-0 place-items-center rounded-lg md:hidden"
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
       </Link>
-      <ChannelIcon channel={channel} className="text-muted" />
+      <ChannelAvatar channel={channel} className="size-9 text-xs" />
       <div className="min-w-0">
         <h1 className="truncate text-[15px] leading-5 font-semibold">{channel.name}</h1>
-        {channel.kind === "direct" ? <DirectCaption peerId={channel.peer_id} /> : null}
+        <Subtitle channelId={channel.id} rootId={null}>
+          {channel.kind === "direct" ? <DirectCaption peerId={channel.peer_id} /> : <Audience />}
+        </Subtitle>
       </div>
       {channel.archived ? <Badge tone="warning">В архиве</Badge> : null}
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        {channel.kind === "direct" ? null : <OnlinePeople />}
         <Link
           href={`/w/${slug}/search?channel=${channel.id}`}
           aria-label={channel.kind === "direct" ? "Поиск в переписке" : "Поиск в канале"}
@@ -276,8 +278,8 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
             href={`/w/${slug}/projects/${channel.project_key}`}
             className="text-muted hover:bg-surface-muted hover:text-text flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-medium pointer-coarse:h-11"
           >
-            Проект
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            <span className="max-sm:sr-only">Проект</span>
+            <ArrowUpRight className="size-3.5 max-sm:size-4" aria-hidden="true" />
           </Link>
         ) : null}
         {canManage ? (
@@ -333,34 +335,19 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
   );
 }
 
-const FACES = 4;
-
-/** Кто сейчас в пространстве. Две вкладки одного человека дают один аватар. */
-function OnlinePeople() {
+/** Кто читает канал и сколько людей сейчас в сети. Две вкладки одного человека считаются раз. */
+function Audience() {
   const { members } = useChat();
   const online = useOnline();
   const people = members.filter((member) => online.has(member.user_id));
-  if (people.length === 0) return null;
-  const names = people.map((member) => member.display_name).join(", ");
+  const total = plural(members.length, "участник", "участника", "участников");
   return (
-    <div
-      role="img"
-      aria-label={`Сейчас в сети: ${names}`}
-      title={`Сейчас в сети: ${names}`}
-      className="mr-1 flex items-center max-sm:hidden"
+    <p
+      title={people.map((member) => member.display_name).join(", ")}
+      className="text-muted truncate"
     >
-      {people.slice(0, FACES).map((member) => (
-        <PersonAvatar
-          key={member.user_id}
-          name={member.display_name}
-          userId={member.user_id}
-          className="ring-surface -ml-1.5 size-7 text-[10px] ring-2"
-        />
-      ))}
-      {people.length > FACES ? (
-        <span className="text-muted tabular ml-1.5 text-xs">+{people.length - FACES}</span>
-      ) : null}
-    </div>
+      {people.length > 0 ? `${total}, ${people.length} в сети` : total}
+    </p>
   );
 }
 
@@ -407,7 +394,10 @@ function ThreadPanel({
       className="border-border bg-surface animate-fade-in md:max-xl:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:border-l md:max-xl:absolute md:max-xl:inset-y-0 md:max-xl:right-0 md:max-xl:z-10 md:max-xl:w-[400px] xl:w-[380px] xl:shrink-0"
     >
       <header className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4">
-        <h2 className="text-[15px] font-semibold">Ветка</h2>
+        <div className="min-w-0">
+          <h2 className="text-[15px] leading-5 font-semibold">Ветка</h2>
+          <Subtitle channelId={channelId} rootId={rootId} />
+        </div>
         <Button
           variant="ghost"
           size="icon"
@@ -426,7 +416,7 @@ function ThreadPanel({
         highlightId={highlightId}
         header={
           state.root ? (
-            <div className="border-border mb-2 border-b pb-3">
+            <div className="border-border mb-1 border-b pb-3">
               <MessageItem message={state.root} writable={writable} inThread onReply={reply} />
             </div>
           ) : null

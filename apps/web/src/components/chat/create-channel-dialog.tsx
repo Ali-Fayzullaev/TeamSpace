@@ -14,13 +14,7 @@ import { channelsKey } from "@/lib/live/members";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 /** Новый канал: видят все участники пространства. */
-export function CreateChannelDialog({
-  className,
-  onOpened,
-}: {
-  className?: string;
-  onOpened?: () => void;
-}) {
+export function CreateChannelDialog({ className }: { className?: string }) {
   const { workspaceId, slug } = useLive();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -51,7 +45,6 @@ export function CreateChannelDialog({
     setOpen(false);
     void queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     router.push(`/w/${slug}/chat/${data}`);
-    onOpened?.();
   }
 
   return (

@@ -82,7 +82,8 @@ export function MessageList(props: Props) {
     }
   }, [items, pending.length, status, hasNewer, highlightId]);
 
-  // Высота меняется при появлении клавиатуры и росте поля ввода.
+  // Высота меняется, когда открывается клавиатура, растёт поле ввода, загружается снимок
+  // или под сообщением появляется ошибка отправки.
   useEffect(() => {
     const element = box.current;
     if (!element) return;
@@ -90,6 +91,7 @@ export function MessageList(props: Props) {
       if (stick.current) element.scrollTop = element.scrollHeight;
     });
     observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
     return () => observer.disconnect();
   }, []);
 
@@ -139,7 +141,7 @@ export function MessageList(props: Props) {
   }
 
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="bg-background relative min-h-0 flex-1">
       <div
         ref={box}
         onScroll={onScroll}
@@ -147,64 +149,71 @@ export function MessageList(props: Props) {
         aria-label={label}
         aria-busy={status === "loading"}
         tabIndex={0}
-        className="flex h-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain py-3 [overflow-anchor:none]"
+        className="h-full overflow-x-hidden overflow-y-auto overscroll-contain [overflow-anchor:none]"
       >
-        {header}
-        {status === "loading" ? <FeedSkeleton /> : null}
-        {status === "error" ? (
-          <div className="m-auto flex flex-col items-center gap-3 px-6 text-center">
-            <p className="text-sm">Не удалось загрузить сообщения.</p>
-            <Button variant="secondary" size="sm" onClick={() => void feed.open()}>
-              Повторить
-            </Button>
-          </div>
-        ) : null}
-        {status === "ready" && items.length === 0 && pending.length === 0 ? empty : null}
-        {/* Короткая переписка прижата к полю ввода. */}
-        {items.length > 0 && !header ? <div className="mt-auto" /> : null}
-        {items.map((message, index) => {
-          const previous = items[index - 1];
-          const newDay =
-            !previous ||
-            dayKey(previous.created_at, timezone) !== dayKey(message.created_at, timezone);
-          const unread = message.id === firstUnread;
-          const compact =
-            !newDay &&
-            !unread &&
-            !previous.deleted_at &&
-            previous.author_id === message.author_id &&
-            Date.parse(message.created_at) - Date.parse(previous.created_at) < GROUP_MS;
-          return (
-            <Fragment key={message.id}>
-              {newDay && !(index === 0 && hasOlder) ? (
-                <Divider>{formatDay(message.created_at, timezone)}</Divider>
-              ) : null}
-              {unread ? (
-                <div
-                  data-unread=""
-                  className="text-danger flex items-center gap-3 px-4 py-2 text-xs font-medium md:px-5"
-                >
-                  Новые
-                  <span className="bg-danger/40 h-px flex-1" />
-                </div>
-              ) : null}
-              {props.renderMessage(message, compact)}
-            </Fragment>
-          );
-        })}
-        {pending.map((item) => (
-          <PendingMessage key={item.clientId} item={item} />
-        ))}
+        <div className="mx-auto flex min-h-full w-full max-w-[860px] flex-col py-3">
+          {header}
+          {status === "loading" ? <FeedSkeleton /> : null}
+          {status === "error" ? (
+            <div className="m-auto flex flex-col items-center gap-3 px-6 text-center">
+              <p className="text-sm">Не удалось загрузить сообщения.</p>
+              <Button variant="secondary" size="sm" onClick={() => void feed.open()}>
+                Повторить
+              </Button>
+            </div>
+          ) : null}
+          {status === "ready" && items.length === 0 && pending.length === 0 ? empty : null}
+          {/* Короткая переписка прижата к полю ввода. */}
+          {items.length > 0 && !header ? <div className="mt-auto" /> : null}
+          {items.map((message, index) => {
+            const previous = items[index - 1];
+            const newDay =
+              !previous ||
+              dayKey(previous.created_at, timezone) !== dayKey(message.created_at, timezone);
+            const unread = message.id === firstUnread;
+            const compact =
+              !newDay &&
+              !unread &&
+              !previous.deleted_at &&
+              previous.author_id === message.author_id &&
+              Date.parse(message.created_at) - Date.parse(previous.created_at) < GROUP_MS;
+            return (
+              <Fragment key={message.id}>
+                {newDay && !(index === 0 && hasOlder) ? (
+                  <Divider>{formatDay(message.created_at, timezone)}</Divider>
+                ) : null}
+                {unread ? (
+                  <p
+                    data-unread=""
+                    className="bg-primary-soft text-primary mx-3 my-2 rounded-full py-1 text-center text-xs font-medium md:mx-4"
+                  >
+                    Новые
+                  </p>
+                ) : null}
+                {props.renderMessage(message, compact)}
+              </Fragment>
+            );
+          })}
+          {pending.map((item) => (
+            <PendingMessage key={item.clientId} item={item} />
+          ))}
+        </div>
       </div>
       {!atBottom ? (
         <Button
-          size="sm"
-          variant={fresh > 0 ? "primary" : "secondary"}
+          size="icon"
+          variant="secondary"
+          aria-label={fresh > 0 ? `К последним, новых: ${fresh}` : "К последним"}
+          title="К последним"
           onClick={() => void toLatest()}
-          className="shadow-menu animate-fade-in absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full active:translate-y-0 pointer-coarse:h-11"
+          className="shadow-menu animate-fade-in absolute right-3 bottom-3 rounded-full! pointer-coarse:size-11!"
         >
-          <ArrowDown className="size-3.5" aria-hidden="true" />
-          {fresh > 0 ? `Новые сообщения (${fresh})` : "К последним"}
+          <ArrowDown className="size-4" aria-hidden="true" />
+          {fresh > 0 ? (
+            <span className="bg-primary text-on-primary tabular absolute -top-1.5 min-w-5 rounded-full px-1.5 text-[11px] leading-5 font-semibold">
+              {fresh > 99 ? "99+" : fresh}
+            </span>
+          ) : null}
         </Button>
       ) : null}
     </div>
@@ -213,25 +222,17 @@ export function MessageList(props: Props) {
 
 function Divider({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-2 md:px-5">
-      <span className="bg-border h-px flex-1" />
-      <span className="text-muted text-xs font-medium">{children}</span>
-      <span className="bg-border h-px flex-1" />
-    </div>
+    <p className="bg-surface text-muted shadow-raised mx-auto mt-3 mb-1 rounded-full px-3 py-1 text-xs font-medium">
+      {children}
+    </p>
   );
 }
 
 function FeedSkeleton() {
   return (
-    <div className="mt-auto flex flex-col gap-5 px-4 md:px-5">
-      {["w-2/3", "w-1/2", "w-3/4", "w-2/5"].map((width) => (
-        <div key={width} className="flex gap-3">
-          <Skeleton className="size-9 shrink-0 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-28" />
-            <Skeleton className={`h-3.5 ${width}`} />
-          </div>
-        </div>
+    <div className="mt-auto flex flex-col gap-2 px-3 md:px-4">
+      {["w-1/2", "w-2/5 self-end", "w-3/5", "w-1/3", "w-1/2 self-end"].map((shape) => (
+        <Skeleton key={shape} className={`h-10 rounded-2xl ${shape}`} />
       ))}
     </div>
   );

@@ -1,18 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDown, FolderKanban, Hash, Search, Settings } from "lucide-react";
+import { ChevronsUpDown, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, type ReactNode } from "react";
-import { CreateChannelDialog } from "@/components/chat/create-channel-dialog";
-import { NewDirectDialog, PeerAvatar } from "@/components/chat/direct";
 import { Initials } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
 import { fetchChannels } from "@/lib/chat/api";
-import type { ChatChannel } from "@/lib/chat/types";
 import { channelsKey, myTasksKey, notificationsKey, projectsKey } from "@/lib/live/members";
 import { countMyTasks, countUnread, fetchNavProjects } from "@/lib/live/nav";
 import { HoverLink } from "./hover-link";
@@ -96,23 +93,31 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       title={item.label}
       onClick={onNavigate}
-      className={cn(rowClass(active), !expanded && "max-xl:h-10 max-xl:justify-center")}
+      className={cn(
+        rowClass(active),
+        !expanded && "rail:h-12 rail:flex-col rail:justify-center rail:gap-1 rail:px-0",
+      )}
     >
       <Icon
         className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted")}
         aria-hidden="true"
         strokeWidth={1.75}
       />
-      <span className={cn("flex-1 truncate", !expanded && "sr-only xl:not-sr-only")}>
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate",
+          !expanded && "rail:flex-none rail:text-[10px] rail:leading-3 rail:tracking-[-0.01em]",
+        )}
+      >
         {item.label}
       </span>
       {dot && !expanded ? (
         <span
           aria-hidden="true"
-          className="bg-primary ring-background absolute top-2 right-2.5 size-2 rounded-full ring-2 xl:hidden"
+          className="bg-primary ring-background side:hidden absolute top-1.5 right-4 size-2 rounded-full ring-2"
         />
       ) : null}
-      <span className={expanded ? "contents" : "hidden xl:contents"}>
+      <span className={expanded ? "contents" : "side:contents hidden"}>
         {strong ? (
           <Counter value={count} label={countLabel} />
         ) : count > 0 ? (
@@ -127,16 +132,8 @@ function NavLink({
   );
 }
 
-/** Проекты, каналы и личные переписки в развёрнутой панели. */
-function Group({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
+/** Группа ссылок в развёрнутой панели. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="mt-5">
@@ -144,49 +141,13 @@ function Group({
         <h2 id={id} className="text-muted text-xs font-medium">
           {title}
         </h2>
-        {action}
       </div>
       <ul className="flex flex-col gap-px">{children}</ul>
     </section>
   );
 }
 
-const GROUP_ACTION = "text-muted hover:text-text size-6! rounded-md! pointer-coarse:size-11!";
 const GROUP_LIMIT = 8;
-
-function ChannelRow({
-  channel,
-  onNavigate,
-  children,
-}: {
-  channel: ChatChannel;
-  onNavigate?: () => void;
-  children: ReactNode;
-}) {
-  const { slug } = useLive();
-  const href = `/w/${slug}/chat/${channel.id}`;
-  const active = usePathname() === href;
-  return (
-    <li>
-      <HoverLink
-        href={href}
-        onClick={onNavigate}
-        aria-current={active ? "page" : undefined}
-        className={cn(rowClass(active), channel.unread > 0 && "font-semibold")}
-      >
-        {children}
-        <span className="min-w-0 flex-1 truncate">{channel.name}</span>
-        <Counter value={channel.unread} label="непрочитанных" />
-      </HoverLink>
-    </li>
-  );
-}
-
-/** Непрочитанные поднимаются в видимую часть списка. */
-const unreadFirst = (channels: ChatChannel[]) => [
-  ...channels.filter((channel) => channel.unread > 0),
-  ...channels.filter((channel) => channel.unread === 0),
-];
 
 export function SidebarBody({
   data,
@@ -198,14 +159,18 @@ export function SidebarBody({
   expanded: boolean;
   onNavigate?: () => void;
 }) {
-  const { slug, role, archived } = useLive();
+  const { slug } = useLive();
   const pathname = usePathname();
-  const { projects, channels, unread, openTasks, unreadChats } = data;
+  const { projects, unread, openTasks, unreadChats } = data;
   const counters: Record<string, Partial<Parameters<typeof NavLink>[0]>> = {
     "my-tasks": { count: openTasks, countLabel: "незавершённых" },
     inbox: { count: unread, countLabel: "непрочитанных", strong: true, dot: unread > 0 },
-    // В развёрнутой панели непрочитанное видно у самих каналов.
-    chat: { dot: unreadChats > 0 },
+    chat: {
+      count: unreadChats,
+      countLabel: "непрочитанных",
+      strong: true,
+      dot: unreadChats > 0,
+    },
   };
   const links = (place: NavItem["place"]) => (
     <ul className="flex flex-col gap-px">
@@ -215,8 +180,8 @@ export function SidebarBody({
             item={item}
             expanded={expanded}
             active={
-              item.key === "projects" || item.key === "chat"
-                ? // Открытый проект или канал отмечен в своём списке ниже.
+              item.key === "projects"
+                ? // Открытый проект отмечен в своём списке ниже.
                   pathname === `/w/${slug}/${item.segment}`
                 : isActive(pathname, `/w/${slug}/${item.segment}`)
             }
@@ -229,30 +194,14 @@ export function SidebarBody({
   );
   const favorites = projects.filter((project) => project.favorite);
   const shownProjects = favorites.length > 0 ? favorites : projects.slice(0, GROUP_LIMIT);
-  // Канал проекта открывают из самого проекта: здесь он виден, пока в нём есть новое или он открыт.
-  const open = unreadFirst(
-    channels.filter(
-      (channel) =>
-        !channel.archived &&
-        (channel.kind === "general" ||
-          channel.kind === "custom" ||
-          (channel.kind === "project" &&
-            (channel.unread > 0 || pathname === `/w/${slug}/chat/${channel.id}`))),
-    ),
-  );
-  // Личные идут по времени последнего сообщения: так их отдаёт база.
-  const direct = channels
-    .filter((channel) => channel.kind === "direct" && !channel.dormant)
-    .slice(0, GROUP_LIMIT);
-  const canManage = !archived && (role === "owner" || role === "admin");
   return (
     <>
       <nav aria-label="Разделы" className="flex flex-col gap-3">
         {links("personal")}
-        <div className={cn("bg-border mx-2 h-px", !expanded ? "xl:hidden" : "hidden")} />
+        <div className={cn("bg-border mx-2 h-px", !expanded ? "side:hidden" : "hidden")} />
         {links("team")}
       </nav>
-      <div className={expanded ? "" : "hidden xl:block"}>
+      <div className={expanded ? "" : "side:block hidden"}>
         {shownProjects.length > 0 ? (
           <Group title={favorites.length > 0 ? "Избранные проекты" : "Проекты"}>
             {shownProjects.map((project) => {
@@ -274,56 +223,6 @@ export function SidebarBody({
             })}
           </Group>
         ) : null}
-        {open.length > 0 ? (
-          <Group
-            title="Каналы"
-            action={
-              canManage ? (
-                <CreateChannelDialog className={GROUP_ACTION} onOpened={onNavigate} />
-              ) : null
-            }
-          >
-            {open.slice(0, GROUP_LIMIT).map((channel) => (
-              <ChannelRow key={channel.id} channel={channel} onNavigate={onNavigate}>
-                {channel.kind === "project" ? (
-                  <FolderKanban className="text-muted mx-0.5 size-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Hash className="text-muted mx-0.5 size-4 shrink-0" aria-hidden="true" />
-                )}
-              </ChannelRow>
-            ))}
-            {open.length > GROUP_LIMIT ? (
-              <li>
-                <Link
-                  href={`/w/${slug}/chat`}
-                  onClick={onNavigate}
-                  className={cn(rowClass(false), "text-muted pl-9 text-[13px]")}
-                >
-                  Ещё {open.length - GROUP_LIMIT}
-                </Link>
-              </li>
-            ) : null}
-          </Group>
-        ) : null}
-        <Group
-          title="Личные"
-          action={<NewDirectDialog onOpened={onNavigate} className={GROUP_ACTION} />}
-        >
-          {direct.map((channel) => (
-            <ChannelRow key={channel.id} channel={channel} onNavigate={onNavigate}>
-              <PeerAvatar
-                name={channel.name}
-                userId={channel.peer_id}
-                className="size-5 text-[9px]"
-              />
-            </ChannelRow>
-          ))}
-          {direct.length === 0 ? (
-            <li className="text-muted px-2 py-1 text-xs leading-[18px]">
-              Напишите коллеге: чат увидите вы двое.
-            </li>
-          ) : null}
-        </Group>
       </div>
     </>
   );
@@ -336,13 +235,13 @@ export function WorkspaceSwitcher({
   name: string;
   variant: "sidebar" | "header" | "drawer";
 }) {
-  const label = variant === "sidebar" ? "hidden xl:block" : "block";
+  const label = variant === "sidebar" ? "hidden side:block" : "block";
   return (
     <Link
       href="/workspaces"
       className={cn(
         "hover:bg-surface-muted flex h-10 min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-150 pointer-coarse:h-11",
-        variant === "sidebar" && "max-xl:justify-center xl:flex-1",
+        variant === "sidebar" && "rail:justify-center side:flex-1",
       )}
       aria-label={`Пространство: ${name}. Сменить пространство`}
       title={name}
@@ -413,18 +312,18 @@ export function SearchButton({
       className={cn(
         "text-muted hover:text-text flex size-9 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors duration-150 pointer-coarse:size-11",
         wide
-          ? "bg-surface border-border hover:border-border-strong border xl:w-auto xl:min-w-0 xl:flex-1 xl:justify-start xl:px-2.5"
+          ? "bg-surface border-border hover:border-border-strong side:w-auto side:min-w-0 side:flex-1 side:justify-start side:px-2.5 border"
           : "hover:bg-surface-muted",
       )}
     >
       <Search className="size-[18px] shrink-0" aria-hidden="true" strokeWidth={1.75} />
       <span
-        className={cn("flex-1 truncate text-left", wide ? "sr-only xl:not-sr-only" : "sr-only")}
+        className={cn("flex-1 truncate text-left", wide ? "side:not-sr-only sr-only" : "sr-only")}
       >
         Поиск
       </span>
       {wide ? (
-        <kbd className="tabular hidden text-xs xl:inline" aria-hidden="true">
+        <kbd className="tabular side:inline hidden text-xs" aria-hidden="true">
           Ctrl K
         </kbd>
       ) : null}

@@ -77,7 +77,7 @@ export function ProfileMenu({
           className={cn(
             "group flex shrink-0 items-center",
             sidebar
-              ? "hover:bg-surface-muted data-[state=open]:bg-surface-muted h-12 w-full justify-center gap-2.5 rounded-lg transition-colors duration-150 xl:justify-start xl:px-2"
+              ? "hover:bg-surface-muted data-[state=open]:bg-surface-muted side:justify-start side:px-2 h-12 w-full justify-center gap-2.5 rounded-lg transition-colors duration-150"
               : "hover:ring-border size-9 justify-center rounded-full hover:ring-2 pointer-coarse:size-11",
           )}
         >
@@ -93,14 +93,14 @@ export function ProfileMenu({
           </span>
           {sidebar ? (
             <>
-              <span className="hidden min-w-0 flex-1 text-left xl:block">
+              <span className="side:block hidden min-w-0 flex-1 text-left">
                 <span className="block truncate text-sm leading-[18px] font-medium">
                   {userName}
                 </span>{" "}
                 <span className="text-muted block text-xs leading-4">{status.label}</span>
               </span>
               <ChevronsUpDown
-                className="text-muted hidden size-4 shrink-0 xl:block"
+                className="text-muted side:block hidden size-4 shrink-0"
                 aria-hidden="true"
               />
             </>

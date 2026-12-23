@@ -2,7 +2,7 @@
 
 import { WORKSPACE_ROLE_LABELS, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Lock, Plus, Search } from "lucide-react";
+import { Lock, Search, SquarePen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { TypingContext, useLive, useOnline } from "@/components/live/live-provider";
@@ -79,13 +79,7 @@ export function PeerAvatar({
 }
 
 /** Выбор человека для новой переписки. */
-export function NewDirectDialog({
-  className,
-  onOpened,
-}: {
-  className?: string;
-  onOpened?: () => void;
-}) {
+export function NewDirectDialog({ className }: { className?: string }) {
   const { members, userId } = useLive();
   const online = useOnline();
   const { open: openDirect, opening } = useOpenDirect();
@@ -112,7 +106,7 @@ export function NewDirectDialog({
           title="Написать человеку"
           className={className}
         >
-          <Plus className="size-4" aria-hidden="true" />
+          <SquarePen className="size-4" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -146,7 +140,6 @@ export function NewDirectDialog({
                     void openDirect(member.user_id).then((done) => {
                       if (!done) return;
                       setOpen(false);
-                      onOpened?.();
                     })
                   }
                   className="hover:bg-surface-muted flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left disabled:opacity-60"
@@ -180,7 +173,7 @@ export function NewDirectDialog({
 export function DirectCaption({ peerId }: { peerId: string | null }) {
   const online = useOnline();
   return (
-    <p className="text-muted flex items-center gap-1 truncate text-xs leading-4">
+    <p className="text-muted flex items-center gap-1 truncate">
       <Lock className="size-3 shrink-0" aria-hidden="true" />
       <span className="truncate">
         {peerId && online.has(peerId) ? "В сети · " : ""}видите только вы двое

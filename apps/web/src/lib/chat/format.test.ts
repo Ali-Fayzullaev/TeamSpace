@@ -3,8 +3,10 @@ import {
   decodeMentions,
   encodeMentions,
   formatDay,
+  formatListTime,
   parseMessage,
   plural,
+  previewText,
   suggestTaskTitle,
 } from "./format";
 
@@ -90,5 +92,46 @@ describe("подписи", () => {
       "11 ответов",
       "21 ответ",
     ]);
+  });
+});
+
+describe("список чатов", () => {
+  const base = {
+    kind: "general" as const,
+    last_message_at: "2026-12-23T08:00:00Z",
+    last_author_id: LIS,
+    last_body: "Готово",
+    last_deleted: false,
+    last_file: null,
+  };
+  const nameOf = (id: string | null) =>
+    members.find((member) => member.user_id === id)?.display_name ?? "Бывший участник";
+  const preview = (change: Partial<Parameters<typeof previewText>[0]>) =>
+    previewText({ ...base, ...change }, ANNA, nameOf);
+
+  it("называет автора в канале и не повторяет его в личной переписке", () => {
+    expect(preview({})).toBe("Анна: Готово");
+    expect(preview({ kind: "direct" })).toBe("Готово");
+    expect(preview({ kind: "direct", last_author_id: ANNA })).toBe("Вы: Готово");
+  });
+
+  it("сводит текст к одной строке без разметки и обрезанных упоминаний", () => {
+    expect(preview({ last_body: `<@${ANNA}>\n\`код\`  и <@2222` })).toBe("Анна: @Анна Ли код и");
+  });
+
+  it("описывает файл, удалённое сообщение и пустой чат", () => {
+    expect(preview({ last_body: "", last_file: "image/png" })).toBe("Анна: Фотография");
+    expect(preview({ last_body: null, last_file: "application/pdf" })).toBe("Анна: Документ");
+    expect(preview({ last_deleted: true })).toBe("Сообщение удалено");
+    expect(preview({ last_message_at: null })).toBe("");
+  });
+
+  it("сокращает время до часов, дня недели или даты в поясе человека", () => {
+    const now = new Date("2026-12-23T21:30:00Z");
+    const at = (iso: string) => formatListTime(iso, "Europe/Moscow", now);
+    expect(at("2026-12-23T21:10:00Z")).toBe("00:10");
+    expect(at("2026-12-23T20:00:00Z")).toBe("ср");
+    expect(at("2026-12-01T10:00:00Z")).toBe("1 дек.");
+    expect(at("2025-12-31T10:00:00Z")).toBe("31.12.25");
   });
 });

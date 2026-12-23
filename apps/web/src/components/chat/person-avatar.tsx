@@ -15,6 +15,23 @@ const TONES = [
   "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900 dark:text-fuchsia-100",
 ] as const;
 
+/** Цвет имени в общем чате: тот же оттенок, что у аватара. */
+const NAMES = [
+  "text-blue-700 dark:text-blue-300",
+  "text-emerald-700 dark:text-emerald-300",
+  "text-amber-700 dark:text-amber-300",
+  "text-rose-700 dark:text-rose-300",
+  "text-violet-700 dark:text-violet-300",
+  "text-teal-700 dark:text-teal-300",
+  "text-orange-700 dark:text-orange-300",
+  "text-fuchsia-700 dark:text-fuchsia-300",
+] as const;
+
+const toneOf = (name: string) =>
+  [...name].reduce((sum, char) => (sum * 31 + (char.codePointAt(0) ?? 0)) >>> 0, 7) % TONES.length;
+
+export const personText = (name: string) => NAMES[toneOf(name)];
+
 /** Буквы рисует CSS: для голосового управления и поиска по странице это картинка, а не подпись кнопки. */
 export function Initials({ text }: { text: string }) {
   return <span aria-hidden="true" data-text={text} className="before:content-[attr(data-text)]" />;
@@ -37,7 +54,6 @@ export function PersonAvatar({
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
-  const hash = [...name].reduce((sum, char) => (sum * 31 + (char.codePointAt(0) ?? 0)) >>> 0, 7);
   return (
     <span
       aria-hidden="true"
@@ -45,7 +61,7 @@ export function PersonAvatar({
         "grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold select-none",
         // Размер по умолчанию не должен спорить с заданным: порядок классов в CSS не гарантирован.
         className?.includes("size-") ? "" : "size-9 text-xs",
-        TONES[hash % TONES.length],
+        TONES[toneOf(name)],
         className,
       )}
     >
