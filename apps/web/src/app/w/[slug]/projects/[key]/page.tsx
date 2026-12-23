@@ -3,7 +3,7 @@ import { Columns3, FileText, List, ListTodo, MessageSquare, Plus, Settings2 } fr
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
-import { ColorDot } from "@/components/projects/color";
+import { ProjectTile } from "@/components/projects/color";
 import { FavoriteButton } from "@/components/projects/favorite-button";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { TaskBoard } from "@/components/tasks/board";
@@ -13,6 +13,7 @@ import { TaskList } from "@/components/tasks/task-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { EmptyState, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import {
   TASK_PAGE_LIMIT,
@@ -58,15 +59,22 @@ export default async function ProjectPage({
   const canManage =
     !context.workspace.archived && (context.role === "owner" || context.role === "admin");
   const filtered = hasActiveFilters(filters);
-  const shared = { tasks, slug, projectKey: project.key, members, labels, today };
+  const shared = { tasks, slug, members, labels, today };
+  const option = { id: project.id, key: project.key, name: project.name };
 
   const viewHref = (target: "board" | "list") => {
     const query = new URLSearchParams(taskFilterSearch(filters));
     query.set("view", target);
     return `/w/${slug}/projects/${project.key}?${query}`;
   };
+  const linkTab = (href: string, label: string, Icon: typeof List) => (
+    <Link href={href} className={tabClass(false)}>
+      <Icon className="size-4" aria-hidden="true" />
+      {label}
+    </Link>
+  );
   const tabs = (current: "board" | "list", className?: string) => (
-    <nav aria-label="Вид проекта" className={cn("flex gap-1 overflow-x-auto", className)}>
+    <TabBar label="Вид проекта" className={className}>
       {(
         [
           ["board", "Доска", Columns3],
@@ -77,66 +85,54 @@ export default async function ProjectPage({
           key={target}
           href={viewHref(target)}
           aria-current={current === target ? "page" : undefined}
-          className={cn(
-            "flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11",
-            current === target
-              ? "bg-primary-soft text-primary"
-              : "text-muted hover:bg-surface-muted",
-          )}
+          className={tabClass(current === target)}
         >
           <Icon className="size-4" aria-hidden="true" />
           {label}
         </Link>
       ))}
-      <Link
-        href={`/w/${slug}/docs?project=${project.key}`}
-        className="text-muted hover:bg-surface-muted flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11"
-      >
-        <FileText className="size-4" aria-hidden="true" />
-        Документы
-      </Link>
-      {channelId ? (
-        <Link
-          href={`/w/${slug}/chat/${channelId}`}
-          className="text-muted hover:bg-surface-muted flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium pointer-coarse:h-11"
-        >
-          <MessageSquare className="size-4" aria-hidden="true" />
-          Чат
-        </Link>
-      ) : null}
-    </nav>
+      {linkTab(`/w/${slug}/docs?project=${project.key}`, "Документы", FileText)}
+      {channelId ? linkTab(`/w/${slug}/chat/${channelId}`, "Чат", MessageSquare) : null}
+    </TabBar>
   );
-  const createButton = canWrite ? (
-    <CreateTaskDialog slug={slug} projects={[project]} members={members}>
-      <Button>
-        <Plus className="size-4" aria-hidden="true" />
-        Добавить задачу
-      </Button>
-    </CreateTaskDialog>
-  ) : null;
+  const board = view !== "list" && tasks.length > 0;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-4",
+        // Доска занимает всю высоту листа, прокручиваются только колонки.
+        board && "md:-mb-10 md:h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-2.5rem)]",
+      )}
+    >
       <LiveRefresh tables={["tasks"]} column="project_id" value={project.id} />
       <LiveRefresh tables={["projects"]} column="id" value={project.id} />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-muted flex items-center gap-2 text-xs leading-[18px] font-medium">
-            <ColorDot color={project.color as ProjectColor} />
-            {project.key}
-            {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
-          </p>
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] break-words">
-            {project.name}
-          </h1>
-          {project.description ? (
-            <p className="text-muted max-w-[720px] text-sm whitespace-pre-line">
-              {project.description}
-            </p>
-          ) : null}
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-1 basis-[280px] items-center gap-3">
+          <ProjectTile
+            projectKey={project.key}
+            color={project.color as ProjectColor}
+            className="size-10 rounded-[10px]! text-lg"
+          />
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-1">
+              <h1 className="truncate text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+                {project.name}
+              </h1>
+              {archived ? null : <FavoriteButton projectId={project.id} />}
+            </div>
+            {project.description ? (
+              <p
+                className="text-muted truncate text-[13px] leading-[18px]"
+                title={project.description}
+              >
+                {project.description}
+              </p>
+            ) : null}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {archived ? null : <FavoriteButton projectId={project.id} />}
+        <div className="flex items-center gap-1.5 max-sm:w-full">
+          {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
           {canManage && !archived ? (
             <ProjectDialog
               workspaceId={context.workspace.id}
@@ -144,30 +140,42 @@ export default async function ProjectPage({
               members={members}
               project={project}
             >
-              <Button variant="secondary">
-                <Settings2 className="size-4" aria-hidden="true" />
-                Настроить
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Настроить"
+                title="Настроить проект"
+                className="text-muted size-9! pointer-coarse:size-11!"
+              >
+                <Settings2 className="size-[18px]" aria-hidden="true" strokeWidth={1.75} />
               </Button>
             </ProjectDialog>
           ) : null}
           {canManage ? (
             <ArchiveProjectButton projectId={project.id} name={project.name} archived={archived} />
           ) : null}
-          {createButton}
+          {canWrite ? (
+            <CreateTaskDialog slug={slug} projects={[option]} members={members}>
+              <Button className="ml-1.5 h-9! pl-3! max-sm:order-first max-sm:mr-auto max-sm:ml-0 pointer-coarse:h-11!">
+                <Plus className="size-4" aria-hidden="true" />
+                Добавить задачу
+              </Button>
+            </CreateTaskDialog>
+          ) : null}
         </div>
       </header>
 
-      {/* Без явного выбора телефон открывает список, широкий экран — доску (раздел 4.2 ТЗ). */}
-      {view ? (
-        tabs(view)
-      ) : (
-        <>
-          {tabs("list", "md:hidden")}
-          {tabs("board", "max-md:hidden")}
-        </>
-      )}
-
-      <FiltersBar filters={filters} view={view} members={members} labels={labels} />
+      <FiltersBar filters={filters} view={view} members={members} labels={labels}>
+        {/* Без явного выбора телефон открывает список, широкий экран — доску (раздел 4.2 ТЗ). */}
+        {view ? (
+          tabs(view)
+        ) : (
+          <>
+            {tabs("list", "md:hidden")}
+            {tabs("board", "max-md:hidden")}
+          </>
+        )}
+      </FiltersBar>
 
       {truncated ? (
         <p className="text-warning text-sm">
@@ -176,31 +184,31 @@ export default async function ProjectPage({
       ) : null}
 
       {tasks.length === 0 ? (
-        <div className="border-border bg-surface flex flex-col items-center gap-4 rounded-[var(--radius-card)] border px-6 py-14 text-center">
-          <ListTodo className="text-muted size-8" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">
-              {filtered ? "Нет задач по этим фильтрам" : "Пока нет задач"}
-            </h2>
-            <p className="text-muted text-sm">
-              {filtered
-                ? "Измените условия или сбросьте фильтры."
-                : canWrite
-                  ? "Добавьте первую задачу, она появится на доске и в списке."
-                  : "Здесь появятся задачи проекта."}
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          icon={<ListTodo />}
+          title={filtered ? "Нет задач по этим фильтрам" : "Пока нет задач"}
+        >
+          {filtered
+            ? "Измените условия или сбросьте фильтры."
+            : canWrite
+              ? "Добавьте первую задачу, она появится на доске и в списке."
+              : "Здесь появятся задачи проекта."}
+        </EmptyState>
       ) : (
         <>
           {view !== "list" ? (
-            <div className={view ? undefined : "max-md:hidden"}>
-              <TaskBoard {...shared} canWrite={canWrite} orderVisible={!filtered} />
+            <div className={cn("flex min-h-0 flex-1 flex-col", !view && "max-md:hidden")}>
+              <TaskBoard
+                {...shared}
+                project={option}
+                canWrite={canWrite}
+                orderVisible={!filtered}
+              />
             </div>
           ) : null}
           {view !== "board" ? (
             <div className={view ? undefined : "md:hidden"}>
-              <TaskList {...shared} />
+              <TaskList {...shared} projectKey={project.key} sorted={filters.sort !== null} />
             </div>
           ) : null}
         </>

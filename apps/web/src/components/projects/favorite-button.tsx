@@ -46,11 +46,12 @@ export function FavoriteButton({ projectId }: { projectId: string }) {
       title={favorite ? "Убрать из избранного" : "Добавить в избранное"}
       disabled={toggle.isPending}
       onClick={() => toggle.mutate()}
-      className="pointer-coarse:size-11"
+      className="size-9! pointer-coarse:size-11!"
     >
       <Star
-        className={cn("size-4", favorite ? "text-warning fill-current" : "text-muted")}
+        className={cn("size-[18px]", favorite ? "text-warning fill-current" : "text-muted")}
         aria-hidden="true"
+        strokeWidth={1.75}
       />
     </Button>
   );

@@ -54,8 +54,14 @@ export function ArchiveProjectButton({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary">
-          <Archive className="size-4" aria-hidden="true" />В архив
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="В архив"
+          title="Отправить проект в архив"
+          className="text-muted size-9! pointer-coarse:size-11!"
+        >
+          <Archive className="size-[18px]" aria-hidden="true" strokeWidth={1.75} />
         </Button>
       </DialogTrigger>
       <DialogContent

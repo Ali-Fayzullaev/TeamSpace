@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Attachment } from "@/components/chat/attachment";
 import { Button } from "@/components/ui/button";
+import { SECTION_TITLE } from "@/components/ui/page";
 import { useToast } from "@/components/ui/toast";
 import { uploadFile } from "@/lib/chat/api";
 import type { AttachmentView } from "@/lib/chat/types";
@@ -73,20 +74,17 @@ export function TaskFiles({
   }
 
   return (
-    <section
-      aria-labelledby="files-title"
-      className="border-border bg-surface flex flex-col gap-3 rounded-[var(--radius-card)] border p-5"
-    >
+    <section aria-labelledby="files-title" className="flex min-w-0 flex-col gap-2">
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <h2 id="files-title" className="text-base font-semibold">
+        <h2 id="files-title" className={SECTION_TITLE}>
           Вложения
         </h2>
         {canWrite ? (
           <>
             <Button
               size="sm"
-              variant="secondary"
-              className="pointer-coarse:h-11"
+              variant="quiet"
+              className="pointer-coarse:h-11!"
               onClick={() => picker.current?.click()}
             >
               <Paperclip className="size-3.5" aria-hidden="true" />
