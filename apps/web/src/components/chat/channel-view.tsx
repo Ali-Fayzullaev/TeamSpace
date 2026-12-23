@@ -247,7 +247,7 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
   }
 
   return (
-    <header className="border-border bg-surface flex h-14 shrink-0 items-center gap-2 border-b px-2 md:px-5">
+    <header className="border-border flex h-14 shrink-0 items-center gap-2.5 border-b px-2 md:px-5">
       <Link
         href={`/w/${slug}/chat`}
         aria-label="К списку каналов"
@@ -257,7 +257,7 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
       </Link>
       <ChannelIcon channel={channel} className="text-muted" />
       <div className="min-w-0">
-        <h2 className="truncate text-base leading-5 font-semibold">{channel.name}</h2>
+        <h1 className="truncate text-[15px] leading-5 font-semibold">{channel.name}</h1>
         {channel.kind === "direct" ? <DirectCaption peerId={channel.peer_id} /> : null}
       </div>
       {channel.archived ? <Badge tone="warning">В архиве</Badge> : null}
@@ -404,10 +404,10 @@ function ThreadPanel({
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) onClose();
       }}
-      className="border-border bg-background animate-fade-in md:max-xl:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:border-l md:max-xl:absolute md:max-xl:inset-y-0 md:max-xl:right-0 md:max-xl:z-10 md:max-xl:w-[400px] xl:w-[380px] xl:shrink-0"
+      className="border-border bg-surface animate-fade-in md:max-xl:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:border-l md:max-xl:absolute md:max-xl:inset-y-0 md:max-xl:right-0 md:max-xl:z-10 md:max-xl:w-[400px] xl:w-[380px] xl:shrink-0"
     >
-      <header className="border-border bg-surface flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4">
-        <h2 className="text-base font-semibold">Ветка</h2>
+      <header className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4">
+        <h2 className="text-[15px] font-semibold">Ветка</h2>
         <Button
           variant="ghost"
           size="icon"

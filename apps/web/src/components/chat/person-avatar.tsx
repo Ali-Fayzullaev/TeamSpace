@@ -3,11 +3,16 @@
 import { useAvatarUrl } from "@/components/live/live-provider";
 import { cn } from "@/components/ui/cn";
 
+// Фон непрозрачный: аватары в стопке перекрывают друг друга.
 const TONES = [
-  "bg-primary-soft text-primary",
-  "bg-success-soft text-success",
-  "bg-warning-soft text-warning",
-  "bg-danger-soft text-danger",
+  "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100",
+  "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100",
+  "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100",
+  "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100",
+  "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-100",
+  "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-100",
+  "bg-orange-100 text-orange-900 dark:bg-orange-900 dark:text-orange-100",
+  "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900 dark:text-fuchsia-100",
 ] as const;
 
 /** Буквы рисует CSS: для голосового управления и поиска по странице это картинка, а не подпись кнопки. */
@@ -32,12 +37,14 @@ export function PersonAvatar({
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
-  const hash = [...name].reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0);
+  const hash = [...name].reduce((sum, char) => (sum * 31 + (char.codePointAt(0) ?? 0)) >>> 0, 7);
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold select-none",
+        "grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold select-none",
+        // Размер по умолчанию не должен спорить с заданным: порядок классов в CSS не гарантирован.
+        className?.includes("size-") ? "" : "size-9 text-xs",
         TONES[hash % TONES.length],
         className,
       )}
