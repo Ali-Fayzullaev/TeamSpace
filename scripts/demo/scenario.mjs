@@ -166,12 +166,12 @@ try {
       await glide(marina, marina.getByRole("region", { name: "Мои задачи на сегодня" }));
     });
     await say("problem", async () => {
+      await click(marina, marina.locator('aside a[href$="/chat"]'));
       await click(
         marina,
         marina
-          .locator('aside a[href*="/chat/"], nav a[href*="/chat/"]')
-          .filter({ hasText: "Запуск сайта" })
-          .first(),
+          .getByRole("navigation", { name: "Чаты" })
+          .getByRole("link", { name: /Запуск сайта/ }),
       );
       await expect(message(marina)).toBeVisible();
       await glide(marina, message(marina).getByText(DESIGNER_MESSAGE).first());
