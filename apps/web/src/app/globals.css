@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * Системные шрифты, подогнанные под ширину и высоту Inter на русском тексте.
  * Пока Inter загружается, строки переносятся в тех же местах, и страница не прыгает.
@@ -75,6 +77,9 @@
   --ts-text: #162033;
   --ts-muted: #55647b;
   --ts-border: #dce3ed;
+  --ts-border-strong: #c2ccda;
+  /* Приподнятый элемент: активный пункт меню, выбранная вкладка, карточка на доске. */
+  --ts-raised: #ffffff;
   --ts-primary: #3451d1;
   --ts-primary-hover: #2b44b8;
   --ts-primary-soft: #e8edfc;
@@ -87,6 +92,7 @@
   --ts-danger-soft: #fbe9ec;
   --ts-focus: #3451d1;
   --ts-overlay: rgb(22 32 51 / 0.4);
+  --ts-shadow-raised: 0 0 0 1px rgb(22 32 51 / 0.07), 0 1px 2px rgb(22 32 51 / 0.07);
   --ts-shadow-menu: 0 12px 32px -8px rgb(22 32 51 / 0.18), 0 2px 6px rgb(22 32 51 / 0.06);
   --ts-shadow-drag: 0 18px 40px -12px rgb(22 32 51 / 0.28);
   color-scheme: light;
@@ -99,6 +105,8 @@
   --ts-text: #f1f5fc;
   --ts-muted: #a8b5c9;
   --ts-border: #303b4e;
+  --ts-border-strong: #47556d;
+  --ts-raised: #283246;
   --ts-primary: #a6b6ff;
   --ts-primary-hover: #c1ceff;
   --ts-primary-soft: #222c4d;
@@ -111,6 +119,7 @@
   --ts-danger-soft: #3f1d24;
   --ts-focus: #a6b6ff;
   --ts-overlay: rgb(3 6 12 / 0.6);
+  --ts-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3);
   --ts-shadow-menu: 0 16px 36px -8px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
   --ts-shadow-drag: 0 18px 40px -12px rgb(0 0 0 / 0.7);
   color-scheme: dark;
@@ -122,7 +131,9 @@
   --color-surface: var(--ts-surface);
   --color-text: var(--ts-text);
   --color-muted: var(--ts-muted);
+  --color-border-strong: var(--ts-border-strong);
   --color-border: var(--ts-border);
+  --color-raised: var(--ts-raised);
   --color-primary-hover: var(--ts-primary-hover);
   --color-primary-soft: var(--ts-primary-soft);
   --color-primary: var(--ts-primary);
@@ -145,6 +156,7 @@
   --radius-card: 14px;
   --radius-modal: 18px;
 
+  --shadow-raised: var(--ts-shadow-raised);
   --shadow-menu: var(--ts-shadow-menu);
   --shadow-drag: var(--ts-shadow-drag);
 

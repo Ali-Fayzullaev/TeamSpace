@@ -1,6 +1,7 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
@@ -40,6 +41,7 @@ export function MenuItem({
   icon,
   shortcut,
   danger = false,
+  selected = false,
   onSelect,
   disabled,
 }: {
@@ -47,6 +49,8 @@ export function MenuItem({
   icon?: ReactNode;
   shortcut?: string;
   danger?: boolean;
+  /** Текущий выбор: отмечен галочкой. */
+  selected?: boolean;
   onSelect?: () => void;
   disabled?: boolean;
 }) {
@@ -64,6 +68,12 @@ export function MenuItem({
         {icon}
       </span>
       <span className="flex-1">{children}</span>
+      {selected ? (
+        <>
+          <Check className="text-primary size-4" aria-hidden="true" />
+          <span className="sr-only">(выбрано)</span>
+        </>
+      ) : null}
       {shortcut ? <kbd className="text-muted tabular text-xs">{shortcut}</kbd> : null}
     </DropdownMenu.Item>
   );

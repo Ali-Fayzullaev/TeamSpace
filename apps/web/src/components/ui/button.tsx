@@ -2,7 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "./cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "quiet" | "danger";
 export type ButtonSize = "sm" | "md" | "icon";
 
 const variantClass: Record<ButtonVariant, string> = {
@@ -10,6 +10,8 @@ const variantClass: Record<ButtonVariant, string> = {
     "bg-primary text-on-primary hover:bg-primary-hover shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]",
   secondary: "bg-surface text-text border border-border hover:bg-surface-muted",
   ghost: "text-text hover:bg-surface-muted",
+  // Вспомогательное действие рядом с содержимым: не спорит с ним, пока не наведут курсор.
+  quiet: "text-muted hover:bg-surface-muted hover:text-text",
   danger: "bg-danger text-on-primary hover:opacity-90",
 };
 
