@@ -4,9 +4,9 @@
 
 **Обновлено:** 2026-12-23
 **Текущая ветка:** `main`
-**Pull Request:** #1–#8 слиты в `main`.
+**Pull Request:** #1–#9 слиты в `main`.
 **Репозиторий:** [Ali-Fayzullaev/TeamSpace](https://github.com/Ali-Fayzullaev/TeamSpace) (публичный)
-**Следующий конкретный шаг:** после выпуска 1.0.0 — ручной проход с программой чтения с экрана и на настоящем телефоне ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)).
+**Следующий конкретный шаг:** после выпуска 1.0.1 — ручной проход с программой чтения с экрана и на настоящем телефоне ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)).
 
 ---
 
@@ -201,4 +201,5 @@
 - Pull Request этапа 6: [#6](https://github.com/Ali-Fayzullaev/TeamSpace/pull/6)
 - Pull Request этапа 7: [#7](https://github.com/Ali-Fayzullaev/TeamSpace/pull/7)
 - Pull Request этапа 8: [#8](https://github.com/Ali-Fayzullaev/TeamSpace/pull/8)
-- Релиз: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0)
+- Исправление запуска после перезагрузки: [#9](https://github.com/Ali-Fayzullaev/TeamSpace/pull/9)
+- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1)
