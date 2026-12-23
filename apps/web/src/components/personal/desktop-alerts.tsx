@@ -52,7 +52,7 @@ export function DesktopAlerts() {
   });
 
   useEffect(() => {
-    const tabs = new BroadcastChannel("teamspace-tabs");
+    const tabs = new BroadcastChannel(`teamspace:${workspaceId}`);
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const shown = new Map<string, Notification>();
     let answered = 0;
