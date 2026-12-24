@@ -63,6 +63,35 @@ test("гость без почты проходит путь от сообщен
   await expect(page).toHaveURL(new RegExp(`/w/${slug}/chat/`));
 });
 
+test("кнопка гостя видна сразу, ещё до загрузки скриптов", async ({ browser }) => {
+  // Без скриптов видно только то, что пришло в самой странице, а не дополнилось позже.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ["/", "/login"]) {
+    await page.goto(path);
+    await expect(enter(page), path).toBeVisible();
+    await expect(enter(page), path).toHaveCSS("opacity", "1");
+  }
+  await context.close();
+});
+
+test("неудачный вход гостя: понятная ошибка, затем повтор", async ({ page }) => {
+  await page.route("**/auth/v1/signup**", (route) =>
+    route.fulfill({
+      status: 422,
+      json: { code: 422, error_code: "anonymous_provider_disabled", msg: "disabled" },
+    }),
+  );
+  await page.goto("/login");
+  await enter(page).click();
+  await expect(page.getByText("Не удалось открыть демо.")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.unroute("**/auth/v1/signup**");
+  await enter(page).click();
+  await expect(page).toHaveURL(/\/w\/demo-/);
+});
+
 test("вход гостя со страницы входа, лишних действий в интерфейсе нет", async ({ page }) => {
   // Приглашённому аккаунт нужен, остальным без почтового сервера регистрироваться незачем.
   await page.goto("/login?next=%2Finvite");
