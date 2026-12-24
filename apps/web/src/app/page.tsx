@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
 import { GuestEntry } from "@/components/auth/guest-entry";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/components/ui/cn";
@@ -99,11 +98,6 @@ function Shot({
   ));
 }
 
-/** Пустое место размером с кнопку гостя, чтобы страница не прыгала. */
-function GuestPlaceholder() {
-  return <span aria-hidden="true" className="h-11 w-[258px] max-sm:w-full" />;
-}
-
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
@@ -131,10 +125,7 @@ export default function HomePage() {
               обсуждении.
             </p>
             <div className="mt-8 flex w-full flex-wrap justify-center gap-3">
-              {/* Главная остаётся статической: кнопка приходит следом, место под неё занято сразу. */}
-              <Suspense fallback={<GuestPlaceholder />}>
-                <GuestEntry primary />
-              </Suspense>
+              <GuestEntry primary />
               <Link href="/login" prefetch={false} className={cn(SECONDARY, "max-sm:w-full")}>
                 Войти
               </Link>
@@ -221,9 +212,7 @@ export default function HomePage() {
           <p className="text-muted max-w-[480px] text-base leading-6">
             Откройте готовый пример проекта: он ваш на сутки, почта и пароль не нужны.
           </p>
-          <Suspense fallback={<GuestPlaceholder />}>
-            <GuestEntry primary />
-          </Suspense>
+          <GuestEntry primary />
         </section>
       </main>
     </div>
