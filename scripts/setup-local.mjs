@@ -107,6 +107,7 @@ if (existsSync(envPath)) {
     `NEXT_PUBLIC_SUPABASE_URL=${values.API_URL}`,
     `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${values.PUBLISHABLE_KEY ?? values.ANON_KEY}`,
     "NEXT_PUBLIC_SITE_URL=http://localhost:3000",
+    "NEXT_PUBLIC_GUEST_ACCESS=true",
     "",
   ].join("\n");
   writeFileSync(envPath, content, { mode: 0o600 });
