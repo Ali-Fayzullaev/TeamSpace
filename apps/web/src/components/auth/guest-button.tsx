@@ -56,7 +56,8 @@ export function GuestButton({ primary }: { primary: boolean }) {
   }
 
   return (
-    <div className={cn("flex flex-col gap-3", primary && "max-sm:w-full")}>
+    // Ширину задаёт кнопка: длинное сообщение об ошибке переносится, а не растягивает её.
+    <div className={cn("flex flex-col gap-3", primary && "w-full sm:w-min")}>
       <Button
         variant={primary ? "primary" : "secondary"}
         loading={pending}
