@@ -103,7 +103,9 @@ export function DesktopAlerts() {
 
 /** Одно предложение включить уведомления. После ответа не возвращается. */
 export function DesktopAlertsOffer() {
-  if (useAlertsState() !== "new") return null;
+  const { guest } = useLive();
+  // Гость зашёл посмотреть: запрос разрешения браузера ему ни к чему.
+  if (useAlertsState() !== "new" || guest) return null;
   return (
     <div className="border-border faces:hidden flex shrink-0 items-center gap-2 border-t py-2 pr-2 pl-4 max-md:hidden">
       <BellRing className="text-primary size-4 shrink-0" aria-hidden="true" />

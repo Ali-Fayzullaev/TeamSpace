@@ -91,7 +91,10 @@ export function decodeMentions(body: string, nameOf: (id: string) => string): st
   return body.replace(new RegExp(`<@(${ID})>`, "g"), (_, id: string) => `@${nameOf(id)}`);
 }
 
-/** Название задачи из первой непустой строки сообщения. */
+/**
+ * Название задачи: первое предложение первой непустой строки. Короткое приветствие пропускается,
+ * остальной текст остаётся в сообщении, на которое ведёт карточка.
+ */
 export function suggestTaskTitle(plain: string): string {
   const line =
     plain
@@ -99,7 +102,10 @@ export function suggestTaskTitle(plain: string): string {
       .split("\n")
       .map((part) => part.trim())
       .find(Boolean) ?? "";
-  return line.length > 160 ? `${line.slice(0, 159).trimEnd()}…` : line;
+  const title = (
+    line.split(/(?<=[.!?…])\s+(?=[\p{Lu}«"])/u).find((part) => part.split(/\s+/).length > 2) ?? line
+  ).replace(/[.…]+$/, "");
+  return title.length > 160 ? `${title.slice(0, 159).trimEnd()}…` : title || line;
 }
 
 /** Текст сообщения одной строкой, без разметки. У файла без подписи — его вид. */

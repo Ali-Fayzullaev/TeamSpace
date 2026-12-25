@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useOnline } from "@/components/live/live-provider";
+import { useLive, useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
@@ -57,7 +57,8 @@ export function ChannelRoute({ channelId, target }: { channelId: string; target:
 }
 
 function ChannelView({ channel, target }: { channel: ChatChannel; target: string | null }) {
-  const { role, archived, connection, outbox, members } = useChat();
+  const { role, archived, connection, outbox, members, userId } = useChat();
+  const { guest } = useLive();
   const { notify } = useToast();
   const { feed, state } = useFeed(channel.id, null);
   const [thread, setThread] = useState<{ rootId: string; replyTo: MessageView | null } | null>(
@@ -70,6 +71,11 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
   const peerLeft = direct && !members.some((member) => member.user_id === channel.peer_id);
   const writable = !archived && !channel.archived && role !== "viewer" && !peerLeft;
   const section = useRef<HTMLElement>(null);
+  // Гость сразу видит первый шаг у последнего сообщения коллеги в чате проекта.
+  const suggested =
+    guest && channel.kind === "project"
+      ? state.items.findLast((item) => item.author_id !== userId && !item.deleted_at)?.id
+      : undefined;
 
   useEffect(() => {
     let active = true;
@@ -131,7 +137,7 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
     // Панель убирается из DOM, фокус возвращаем к сообщению, от которого её открыли.
     requestAnimationFrame(() =>
       section.current
-        ?.querySelector<HTMLElement>(`[data-message="${rootId}"] [aria-haspopup="menu"]:last-child`)
+        ?.querySelector<HTMLElement>(`[data-message="${rootId}"] [data-actions]`)
         ?.focus({ preventScroll: true }),
     );
   }
@@ -186,6 +192,7 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
               compact={compact}
               highlighted={message.id === highlight}
               writable={writable}
+              suggestTask={message.id === suggested}
               onReply={reply}
               onThread={openThread}
               onJump={jump}

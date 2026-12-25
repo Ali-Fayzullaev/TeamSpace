@@ -35,26 +35,50 @@ test("гость без почты проходит путь от сообщен
   await expect(page).toHaveURL(/\/w\/demo-[0-9a-f]{12}\/chat\//);
   const feed = page.getByRole("log").first();
   const message = (text: string) => feed.getByRole("article").filter({ hasText: text });
-  await expect(message("Макет главной страницы готов").getByRole("link")).toContainText("Готово");
-  await expect(page.locator("[data-connection=online]")).toBeVisible(REALTIME);
+  await expect(message("Макет главной страницы готов")).toContainText("Готово");
 
+  // Первый шаг виден без наведения. Подсказку можно закрыть, кнопка остаётся.
   const letter = message("не хватает адреса доставки");
-  await letter.hover();
-  await letter.getByRole("button", { name: "Действия с сообщением" }).click();
-  await page.getByRole("menuitem", { name: "Создать задачу" }).click();
+  const create = letter.getByRole("button", { name: "Создать задачу" });
+  await expect(create).toHaveCSS("opacity", "1");
+  await expect(page.getByText("Превратите это сообщение в задачу")).toHaveCount(1);
+  await letter.getByRole("button", { name: "Закрыть подсказку" }).click();
+  await expect(page.getByText("Превратите это сообщение в задачу")).toHaveCount(0);
+  await expect(page.getByText("Уведомления, когда вкладка в фоне")).toHaveCount(0);
+
+  await create.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Название").fill("Добавить адрес в письмо");
+  await expect(dialog.getByLabel("Название")).toHaveValue(
+    "В письме о заказе не хватает адреса доставки",
+  );
   await dialog.getByRole("button", { name: "Создать задачу" }).click();
   await expect(dialog).toHaveCount(0);
-  const link = letter.getByRole("link", { name: /WEB-11/ });
-  await expect(link).toContainText("К работе");
+
+  // Карточка появилась под сообщением, следующий шаг уже в фокусе.
+  const status = letter.getByRole("button", { name: /^Статус WEB-11/ });
+  await expect(status).toContainText("К работе");
+  await expect(status).toBeFocused();
+  await expect(create).toHaveCount(0);
+  await expect(page.locator("[data-connection=online]")).toBeVisible(REALTIME);
+
+  // Сбой связи: понятная ошибка не исчезает, повтор доводит дело до конца.
+  await page.route("**/rpc/move_task", (route) => route.abort());
+  await status.click();
+  await page.getByRole("menuitem", { name: "Готово" }).click();
+  const failure = page.getByRole("status").filter({ hasText: "Статус не изменён" });
+  await expect(failure).toBeVisible();
+  await expect(status).toContainText("К работе");
+  await page.unroute("**/rpc/move_task");
+  await failure.getByRole("button", { name: "Повторить" }).click();
+  await expect(failure).toHaveCount(0);
+  await expect(status).toContainText("Готово");
+
   const chat = page.url();
-  await link.click();
+  await letter.getByRole("link", { name: /WEB-11/ }).click();
   await expect(page).toHaveURL(/\/tasks\//);
-  await page.getByLabel("Статус").selectOption("done");
-  await expect(page.getByText("Изменения сохранены")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Статус" })).toHaveValue("done");
   await page.goto(chat);
-  await expect(letter.getByRole("link", { name: /WEB-11/ })).toContainText("Готово");
+  await expect(status).toContainText("Готово");
 
   // Повторное нажатие на главной возвращает в то же пространство.
   const slug = new URL(chat).pathname.split("/")[2];

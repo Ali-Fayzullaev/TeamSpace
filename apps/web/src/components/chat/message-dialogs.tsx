@@ -16,7 +16,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { decodeMentions, suggestTaskTitle } from "@/lib/chat/format";
-import type { MessageView } from "@/lib/chat/types";
+import type { LinkedTask, MessageView } from "@/lib/chat/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import { useChat } from "./chat-provider";
@@ -99,7 +99,12 @@ export function HideMessageDialog({ message, own, open, onOpenChange }: Props & 
   );
 }
 
-export function TaskFromMessageDialog({ message, open, onOpenChange }: Props) {
+export function TaskFromMessageDialog({
+  message,
+  open,
+  onOpenChange,
+  onCreated,
+}: Props & { onCreated: (task: LinkedTask) => void }) {
   const formId = useId();
   const [pending, setPending] = useState(false);
   const [available, setAvailable] = useState(false);
@@ -129,7 +134,10 @@ export function TaskFromMessageDialog({ message, open, onOpenChange }: Props) {
           formId={formId}
           onPending={setPending}
           onAvailable={setAvailable}
-          onDone={() => onOpenChange(false)}
+          onDone={(task) => {
+            onOpenChange(false);
+            if (task) onCreated(task);
+          }}
         />
       </DialogContent>
     </Dialog>
@@ -149,7 +157,8 @@ function TaskForm({
   formId: string;
   onPending: (pending: boolean) => void;
   onAvailable: (available: boolean) => void;
-  onDone: () => void;
+  /** Без задачи, если её раньше создал кто-то другой. */
+  onDone: (task: LinkedTask | null) => void;
 }) {
   const { workspaceId, slug, channels, members, nameOf, emit } = useChat();
   const router = useRouter();
@@ -205,11 +214,21 @@ function TaskForm({
       return;
     }
     emit({ type: "related", messageId: message.id });
-    onDone();
     if (task.already_existed) {
+      onDone(null);
       notify({ tone: "info", title: "Задача из этого сообщения уже создана" });
       router.push(`/w/${slug}/tasks/${task.task_id}`);
-    } else notify({ tone: "success", title: "Задача создана" });
+      return;
+    }
+    // Результат виден на месте: карточка раскрывается под сообщением.
+    onDone({
+      id: task.task_id,
+      number: task.task_number,
+      title: title.data,
+      status: "todo",
+      revision: 1,
+      projectKey: projects?.find((project) => project.id === data.get("project"))?.key ?? "",
+    });
   }
 
   if (projects === null) {

@@ -34,6 +34,7 @@ export type LinkedTask = {
   number: number;
   title: string;
   status: TaskStatus;
+  revision: number;
   projectKey: string;
 };
 
