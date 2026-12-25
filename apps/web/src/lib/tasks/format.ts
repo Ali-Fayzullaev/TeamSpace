@@ -1,6 +1,7 @@
 import {
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
+  addDays,
   type TaskPriority,
   type TaskStatus,
 } from "@teamspace/contracts";
@@ -13,6 +14,15 @@ export function formatDueDate(iso: string, today: string): string {
     year: iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
     timeZone: "UTC",
   }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** День недели: «Завтра» или «Понедельник». Годится для дат на неделю вперёд. */
+export function formatWeekday(iso: string, today: string): string {
+  if (iso === addDays(today, 1)) return "Завтра";
+  const name = new Intl.DateTimeFormat("ru-RU", { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 export type DueState = "overdue" | "today" | "later";

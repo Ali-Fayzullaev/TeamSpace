@@ -1,6 +1,7 @@
 import { todayInTimezone } from "@teamspace/contracts";
 import { describe, expect, it } from "vitest";
-import { greeting, groupOf, nextTask, type MyTask } from "./tasks";
+import { formatWeekday } from "@/lib/tasks/format";
+import { greeting, groupByDay, groupOf, nextTask, type MyTask } from "./tasks";
 
 const task = (patch: Partial<MyTask>): MyTask => ({
   id: "1",
@@ -26,6 +27,21 @@ describe("личные задачи", () => {
   it("завершённая задача не просрочена", () => {
     expect(groupOf({ status: "done", due_date: "2020-01-01" }, "2031-03-10")).toBe("done");
     expect(groupOf({ status: "review", due_date: null }, "2031-03-10")).toBe("none");
+  });
+
+  it("задачи недели раскладываются по дням по порядку", () => {
+    const days = groupByDay([
+      task({ id: "b", due_date: "2031-03-12" }),
+      task({ id: "a", due_date: "2031-03-11" }),
+      task({ id: "c", due_date: "2031-03-12" }),
+      task({ id: "none" }),
+    ]);
+    expect(days.map(([day, items]) => [day, items.map((item) => item.id)])).toEqual([
+      ["2031-03-11", ["a"]],
+      ["2031-03-12", ["b", "c"]],
+    ]);
+    expect(formatWeekday("2031-03-11", "2031-03-10")).toBe("Завтра");
+    expect(formatWeekday("2031-03-12", "2031-03-10")).toBe("Среда");
   });
 
   it("ближайшее действие выбирается по сроку, затем по приоритету", () => {
