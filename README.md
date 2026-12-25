@@ -16,8 +16,8 @@
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-2F9E6E?logo=supabase&logoColor=white)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/web/src/assets/landing/board-dark.webp">
-  <img src="apps/web/src/assets/landing/board-light.webp" alt="Доска проекта: колонки «К работе», «В работе», «На проверке», «Готово»">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
+  <img src="docs/screenshots/board-light.webp" alt="Доска проекта: колонки «К работе», «В работе», «На проверке», «Готово»">
 </picture>
 
 </div>

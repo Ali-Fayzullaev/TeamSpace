@@ -7,21 +7,11 @@ import {
   SquareKanban,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { GuestEntry } from "@/components/auth/guest-entry";
 import { Logo } from "@/components/brand/logo";
+import { MessageStory } from "@/components/landing/message-story";
 import { cn } from "@/components/ui/cn";
-import boardDark from "@/assets/landing/board-dark.webp";
-import boardLight from "@/assets/landing/board-light.webp";
-import chatDark from "@/assets/landing/chat-dark.webp";
-import chatLight from "@/assets/landing/chat-light.webp";
-
-// Импорт добавляет к адресу хеш содержимого: после обновления снимка кэш не отдаст прежний.
-const SHOTS = {
-  board: { light: boardLight, dark: boardDark },
-  chat: { light: chatLight, dark: chatDark },
-};
 
 const STEPS = [
   [
@@ -75,29 +65,6 @@ const BUTTON =
   "inline-flex h-11 items-center justify-center rounded-[var(--radius-control)] px-5 text-sm font-medium transition-colors duration-150";
 const SECONDARY = cn(BUTTON, "border-border bg-surface hover:border-border-strong border");
 
-/** Снимок в теме страницы: скрытый вариант браузер не загружает. */
-function Shot({
-  name,
-  alt,
-  sizes,
-  className,
-}: {
-  name: "board" | "chat";
-  alt: string;
-  sizes: string;
-  className?: string;
-}) {
-  return (["light", "dark"] as const).map((theme) => (
-    <Image
-      key={theme}
-      src={SHOTS[name][theme]}
-      alt={alt}
-      sizes={sizes}
-      className={cn(theme === "light" ? "theme-light-only" : "theme-dark-only", className)}
-    />
-  ));
-}
-
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
@@ -118,11 +85,11 @@ export default function HomePage() {
         <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8">
           <div className="mx-auto flex max-w-[820px] flex-col items-center pt-12 text-center md:pt-20">
             <h1 className="text-[36px] leading-[42px] font-semibold tracking-[-0.035em] text-balance md:text-[60px] md:leading-[64px]">
-              Команда, задачи и документы в одном месте
+              От сообщения в чате до «Готово»
             </h1>
             <p className="text-muted mt-5 max-w-[580px] text-base leading-6 text-pretty md:text-lg md:leading-7">
-              Превращайте сообщение в задачу, ссылайтесь на документы и видите итог прямо в
-              обсуждении.
+              Чат, задачи и документы команды вместе. Сообщение становится задачей, а её итог виден
+              там, где начался разговор.
             </p>
             <div className="mt-8 flex w-full flex-wrap justify-center gap-3">
               <GuestEntry primary />
@@ -132,31 +99,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          <figure className="relative mt-12 md:mt-16">
-            <div className="border-border bg-surface overflow-hidden rounded-[var(--radius-modal)] border shadow-[var(--ts-shadow-menu)] max-md:hidden">
-              <Shot
-                name="board"
-                alt="Доска проекта «Запуск сайта»: задачи в колонках «К работе», «В работе», «На проверке» и «Готово»"
-                sizes="(min-width: 1200px) 1136px, 95vw"
-                className="h-auto w-full"
-              />
-            </div>
-            <div className="border-border bg-surface mx-auto w-full max-w-[320px] overflow-hidden rounded-[28px] border shadow-[var(--ts-shadow-menu)] md:absolute md:right-[-8px] md:bottom-[-48px] md:w-[250px]">
-              <Shot
-                name="chat"
-                alt="Канал проекта на телефоне: дизайнер показывает снимок корзины со скрытой кнопкой"
-                sizes="(min-width: 768px) 250px, 320px"
-                className="h-auto w-full"
-              />
-            </div>
-          </figure>
+          <div className="mt-10 md:mt-14">
+            <MessageStory />
+          </div>
 
-          <section aria-labelledby="how-title" className="mt-24 md:mt-36">
+          <section aria-labelledby="how-title" className="mt-16 md:mt-24">
             <h2
               id="how-title"
               className="text-[28px] leading-9 font-semibold tracking-[-0.025em] md:text-[36px] md:leading-[44px]"
             >
-              От разговора до результата
+              Как это работает
             </h2>
             <ol className="mt-8 grid gap-8 md:grid-cols-3">
               {STEPS.map(([title, text], index) => (
@@ -215,6 +167,18 @@ export default function HomePage() {
           <GuestEntry primary />
         </section>
       </main>
+
+      <footer className="border-border border-t">
+        <div className="text-muted mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-6 px-4 py-4 text-sm md:px-8">
+          <p>Личный проект, Ali Fayzullaev</p>
+          <a
+            href="https://github.com/Ali-Fayzullaev/TeamSpace"
+            className="text-text inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
+          >
+            Код на GitHub
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }
