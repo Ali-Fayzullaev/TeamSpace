@@ -46,7 +46,7 @@ test("гость без почты проходит путь от сообщен
   await dialog.getByLabel("Название").fill("Добавить адрес в письмо");
   await dialog.getByRole("button", { name: "Создать задачу" }).click();
   await expect(dialog).toHaveCount(0);
-  const link = letter.getByRole("link", { name: /WEB-6/ });
+  const link = letter.getByRole("link", { name: /WEB-11/ });
   await expect(link).toContainText("К работе");
   const chat = page.url();
   await link.click();
@@ -54,7 +54,7 @@ test("гость без почты проходит путь от сообщен
   await page.getByLabel("Статус").selectOption("done");
   await expect(page.getByText("Изменения сохранены")).toBeVisible();
   await page.goto(chat);
-  await expect(letter.getByRole("link", { name: /WEB-6/ })).toContainText("Готово");
+  await expect(letter.getByRole("link", { name: /WEB-11/ })).toContainText("Готово");
 
   // Повторное нажатие на главной возвращает в то же пространство.
   const slug = new URL(chat).pathname.split("/")[2];
