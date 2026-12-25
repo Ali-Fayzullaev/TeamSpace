@@ -36,7 +36,7 @@ export default async function InvitePage() {
       <AuthShell title="Вы уже в пространстве" description="Ваша роль не изменилась.">
         <Link
           href={`/w/${invite.member_slug}/today`}
-          className="bg-primary text-on-primary hover:bg-primary-hover flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium"
+          className="bg-primary text-on-primary hover:bg-primary-hover flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium pointer-coarse:h-11"
         >
           Перейти в «{invite.workspace_name}»
         </Link>

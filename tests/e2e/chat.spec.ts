@@ -238,7 +238,10 @@ test("A14: одна задача из сообщения и статус «Го�
   await dialog.getByLabel("Исполнитель").selectOption({ label: "Илья Котов" });
   await dialog.getByRole("button", { name: "Создать задачу" }).click();
   const link = message(page, "Добавить тёмную тему").getByRole("link", { name: /WEB-2/ });
-  await expect(link).toContainText("К работе");
+  const status = message(page, "Добавить тёмную тему").getByRole("button", {
+    name: /^Статус WEB-2/,
+  });
+  await expect(status).toContainText("К работе");
 
   const [task] = await select<{ id: string }>(
     owner,
@@ -250,7 +253,7 @@ test("A14: одна задача из сообщения и статус «Го�
     p_before: null,
     p_expected_revision: 1,
   });
-  await expect(link).toContainText("Готово", REALTIME);
+  await expect(status).toContainText("Готово", REALTIME);
 
   await link.click();
   await expect(page).toHaveURL(`${base}/tasks/${task?.id}`);

@@ -8,7 +8,6 @@ import {
   TASK_PRIORITY_LABELS,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
-  describeAppError,
   normalizeDbError,
   taskTitleSchema,
   type Json,
@@ -38,7 +37,7 @@ import { cn } from "@/components/ui/cn";
 import { Input } from "@/components/ui/input";
 import { SECTION_TITLE } from "@/components/ui/page";
 import { PROPERTY_ROW, Select } from "@/components/ui/select";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { readDraft, writeDraft } from "@/lib/chat/drafts";
@@ -105,11 +104,7 @@ export function TaskEditor({
         const { error, revision: next } = await result;
         if (next) revision.current = next;
         if (error) {
-          notify({
-            tone: "error",
-            title: "Изменение не сохранено",
-            description: describeAppError(normalizeDbError(error)),
-          });
+          notify(failure("Изменение не сохранено", error, () => void run(patch, command)));
         }
         startTransition(() => router.refresh());
         resolve(!error);
@@ -273,8 +268,13 @@ function DueField({
         Срок
       </label>
       <div className="flex min-w-0 items-center">
-        <div className="field-focus hover:has-enabled:bg-surface-muted flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-transparent px-2 transition-colors duration-150 pointer-coarse:h-11">
-          <CalendarDays className="text-muted size-4 shrink-0" aria-hidden="true" />
+        <div className="field-focus hover:has-enabled:bg-surface-muted relative flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-transparent px-2 transition-colors duration-150 pointer-coarse:h-11">
+          {/* Значок один: кнопка календаря браузера прозрачна и лежит поверх нашего.
+              В Firefox её не изменить, поэтому там остаётся она, а наш скрыт. */}
+          <CalendarDays
+            className="text-muted size-4 shrink-0 supports-[-moz-appearance:none]:hidden"
+            aria-hidden="true"
+          />
           <input
             id="task-due"
             type="date"
@@ -283,6 +283,7 @@ function DueField({
             disabled={!canWrite}
             className={cn(
               "min-w-0 flex-1 bg-transparent text-sm outline-none disabled:opacity-60",
+              "[&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-y-0 [&::-webkit-calendar-picker-indicator]:left-0 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-9 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:opacity-0",
               !draft && "text-muted",
             )}
             onChange={(event) => setDraft(event.target.value)}

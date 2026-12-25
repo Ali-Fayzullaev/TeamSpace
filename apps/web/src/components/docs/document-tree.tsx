@@ -3,7 +3,7 @@
 import { DOCUMENT_LIMITS } from "@teamspace/contracts";
 import { ChevronRight, FileText, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
 import { formatTimestamp } from "@/lib/tasks/format";
@@ -44,8 +44,8 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
   return (
     <li>
       <div
-        className="hover:bg-surface-muted/70 group relative mx-1.5 flex min-h-10 items-center gap-1 rounded-lg pr-1.5 transition-colors duration-150 pointer-coarse:min-h-11"
-        style={{ paddingLeft: (item.level - 1) * 24 + 4 }}
+        className="hover:bg-surface-muted/70 group relative mx-1.5 flex min-h-10 items-center gap-1 rounded-lg pr-1.5 pl-[calc(var(--depth)*24px+4px)] transition-colors duration-150 max-sm:pl-[calc(var(--depth)*16px+10px)] pointer-coarse:min-h-11"
+        style={{ "--depth": item.level - 1 } as CSSProperties}
       >
         {item.children.length > 0 ? (
           <button
@@ -53,7 +53,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
             aria-expanded={open}
             aria-label={`Вложенные страницы: ${item.title}`}
             onClick={() => setOpen(!open)}
-            className="text-muted hover:text-text relative z-10 grid size-7 shrink-0 place-items-center rounded-md pointer-coarse:size-11"
+            className="text-muted hover:text-text relative z-10 grid size-7 shrink-0 place-items-center rounded-md max-sm:-mx-3.5 max-sm:size-11 pointer-coarse:size-11"
           >
             <ChevronRight
               className={cn("size-4 transition-transform duration-150", open && "rotate-90")}
@@ -61,12 +61,16 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
             />
           </button>
         ) : (
-          <span className="w-7 shrink-0 pointer-coarse:w-11" />
+          <span className="w-7 shrink-0 max-sm:hidden pointer-coarse:w-11" />
         )}
-        <FileText className="text-muted size-4 shrink-0" aria-hidden="true" />
+        {/* На телефоне стрелка вложенных страниц стоит на месте значка: названию достаётся вся строка. */}
+        <FileText
+          className={cn("text-muted size-4 shrink-0", item.children.length > 0 && "max-sm:hidden")}
+          aria-hidden="true"
+        />
         <Link
           href={`/w/${slug}/docs/${item.id}`}
-          className="ml-1.5 min-w-0 flex-1 truncate py-2 text-sm font-medium after:absolute after:inset-0 after:rounded-lg"
+          className="ml-1.5 min-w-0 flex-1 text-sm font-medium after:absolute after:inset-0 after:rounded-lg max-sm:my-2 max-sm:line-clamp-2 sm:truncate sm:py-2"
         >
           {item.title}
         </Link>

@@ -1,6 +1,6 @@
 -- pgTAP: гостевой вход. Изоляция двух гостей, запреты в базе и удаление через сутки.
 begin;
-select plan(45);
+select plan(59);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select case p when 'guest' then 'a1111111-1111-1111-1111-111111111111' when 'second' then 'a2222222-2222-2222-2222-222222222222'
@@ -39,13 +39,26 @@ select matches(current_setting('t.slug'), '^demo-[0-9a-f]{12}$', 'адрес с�
 select is((select display_name from public.profiles), 'Гость', 'имя гостя из запроса не берётся');
 select is(private.member_role(pg_temp.g('mine')), 'owner', 'гость владеет своим пространством') from (select set_config('role', 'postgres', true)) r;
 select pg_temp.act('guest');
-select ok((select count(*) >= 5 from public.tasks), 'в примере есть задачи');
-select is((select count(*)::int from public.documents), 1, 'в примере есть документ');
+select results_eq($$ select p.key, count(t.id)::int from public.projects p join public.tasks t on t.project_id = p.id group by 1 order by 1 $$,
+  $$ values ('CAT', 8), ('WEB', 10) $$, 'в примере два проекта и восемнадцать задач');
+select is((select count(distinct (project_id, status))::int from public.tasks), 8, 'в обоих проектах заняты все четыре колонки');
+select is((select count(distinct assignee_id)::int from public.tasks), 3, 'исполнители разные');
+select is_empty($$ select 1 from public.tasks t where not exists (select 1 from public.task_labels l where l.task_id = t.id) $$, 'у каждой задачи есть метка');
+select is((select count(distinct task_id)::int from public.checklist_items), 3, 'у трёх задач есть чек-лист');
+select is((select array_agg(due_date - (now() at time zone 'Europe/Moscow')::date order by due_date) from public.tasks
+  where assignee_id = pg_temp.id('guest') and status <> 'done'), '{0,1,3,4,5}', 'сроки гостя считаются от дня входа');
+select is((select count(*)::int from public.documents), 3, 'в примере три документа');
+select is((select count(*)::int from public.messages), 14, 'в примере четырнадцать сообщений');
+select is((select max(reply_count) from public.messages), 2, 'есть ветка с двумя ответами');
+select is((select count(*)::int from public.messages m join public.channels c on c.id = m.channel_id where c.kind = 'direct'), 3, 'есть личный диалог');
+select results_eq($$ select kind::text from public.notifications where read_at is null order by 1 $$, $$ values ('assignment'), ('direct'), ('mention') $$, 'гостя ждут три уведомления');
+select is((select m.body from public.messages m where m.channel_id = pg_temp.g('channel') and m.parent_id is null order by m.created_at desc limit 1),
+  'В письме о заказе не хватает адреса доставки.', 'последним в чате проекта говорит Тимур, без указаний');
 select results_eq($$ select t.status::text from public.message_tasks x join public.tasks t on t.id = x.task_id order by 1 $$,
   $$ values ('done'), ('todo') $$, 'одно сообщение дошло до «Готово», у второго задача открыта');
 select pg_temp.s('fresh', (select m.id from public.messages m where m.channel_id = pg_temp.g('channel') and m.parent_id is null
-  and not exists (select 1 from public.message_tasks x where x.message_id = m.id)));
-select pg_temp.s('project', (select id from public.projects));
+  order by m.created_at desc limit 1));
+select pg_temp.s('project', (select id from public.projects where key = 'WEB'));
 select lives_ok($$ select set_config('t.task', c.task_id::text, true) from public.create_task_from_message(pg_temp.g('fresh'), pg_temp.g('project'), 'Адрес в письме', null, null, gen_random_uuid()) c $$, 'третье сообщение гость превращает в задачу');
 select lives_ok($$ select public.move_task(pg_temp.g('task'), 'done', null, 1) $$, 'и доводит её до «Готово»');
 select lives_ok($$ select public.send_message(pg_temp.g('channel'), null, 'Привет', gen_random_uuid()) $$, 'гость пишет в чат');
@@ -86,8 +99,21 @@ select lives_ok($$ update auth.users set email = 'g-owner2@example.test' where i
 
 -- Предел записей
 select pg_temp.act('guest');
-select throws_ok($$ do $x$ begin for i in 1..101 loop perform public.create_task(pg_temp.g('project'), 'Т' || i, '', 'todo', 'low', null, null, gen_random_uuid()); end loop; end $x$ $$,
-  'P0001', 'FORBIDDEN', 'больше ста задач не создать');
+create function pg_temp.add_tasks(p_project uuid, p_count integer) returns void language plpgsql as $$
+begin
+  for i in 1..p_count loop perform public.create_task(p_project, 'Т' || i, '', 'todo', 'low', null, null, gen_random_uuid()); end loop;
+end; $$;
+select lives_ok($$ select pg_temp.add_tasks(pg_temp.g('project'), 99) $$, 'сто своих задач помещаются: пример в счёт не идёт');
+select pg_temp.denied($$ select pg_temp.add_tasks(pg_temp.g('project'), 1) $$, 'больше ста своих задач не создать');
+select throws_ok($$ delete from private.guest_samples $$, '42501', null, 'счёт примера гостю недоступен');
+-- Гости, вошедшие до обновления, живут по прежнему счёту.
+select pg_temp.act('postgres');
+delete from private.guest_samples where workspace_id = (select id from public.workspaces where created_by = pg_temp.id('second'));
+select pg_temp.act('second');
+select pg_temp.s('project2', (select id from public.projects where key = 'WEB'));
+select lives_ok($$ select pg_temp.add_tasks(pg_temp.g('project2'), 82) $$, 'без записи о примере считается всё пространство');
+select pg_temp.denied($$ select pg_temp.add_tasks(pg_temp.g('project2'), 1) $$, 'и предел остаётся прежним');
+select pg_temp.act('guest');
 select throws_ok($$ select public.create_document(pg_temp.g('mine'), pg_temp.g('project'), null, 'Большой', jsonb_build_object('type', 'doc', 'content',
   jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', repeat('а', 40000)))))), gen_random_uuid()) $$,
   'P0001', 'FORBIDDEN', 'огромный документ не сохранить');

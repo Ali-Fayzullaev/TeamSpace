@@ -9,14 +9,15 @@ import { UnreadChats } from "@/components/personal/unread-chats";
 import { UnreadMentions } from "@/components/personal/unread-mentions";
 import { ProjectProgress, ProjectTile } from "@/components/projects/color";
 import { DueBadge, PriorityBadge } from "@/components/tasks/bits";
+import { CreateOwnTask } from "@/components/tasks/create-own-task";
 import { cn } from "@/components/ui/cn";
 import { PageHeader, SECTION_TITLE } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listRecentDocuments } from "@/lib/data/docs";
 import { listMyTasks, listProjectOptions, listProjects } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
-import { greeting, groupTasks, nextTask, type MyTask } from "@/lib/personal/tasks";
-import { formatTimestamp } from "@/lib/tasks/format";
+import { greeting, groupByDay, groupTasks, nextTask } from "@/lib/personal/tasks";
+import { formatDueDate, formatTimestamp, formatWeekday } from "@/lib/tasks/format";
 
 export const metadata = { title: "Сегодня" };
 
@@ -24,14 +25,14 @@ export const metadata = { title: "Сегодня" };
 export const instant = false;
 
 const UPCOMING_DAYS = 7;
-const UPCOMING_LIMIT = 6;
+const UPCOMING_LIMIT = 14;
 const PROJECTS_LIMIT = 5;
 
 function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="text-muted hover:text-primary flex shrink-0 items-center text-[13px] font-medium transition-colors duration-150 pointer-coarse:min-h-11"
+      className="text-muted hover:text-primary flex shrink-0 items-center justify-end text-[13px] font-medium transition-colors duration-150 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
     >
       {children}
     </Link>
@@ -54,10 +55,16 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
   // «Сегодня» считается по времени пространства, как и сроки задач.
   const today = todayInTimezone(workspace.timezone);
   const groups = groupTasks(all, today);
-  const tasks = [...groups.overdue, ...groups.today];
-  const horizon = addDays(today, UPCOMING_DAYS);
-  const upcoming = groups.later.filter((task) => task.due_date && task.due_date <= horizon);
   const next = nextTask(all);
+  // Ближайшая задача показана крупно, ниже она не повторяется.
+  const tasks = [...groups.overdue, ...groups.today].filter((task) => task.id !== next?.id);
+  const nextIsNow = Boolean(next?.due_date && next.due_date <= today);
+  // Если на сегодня есть только она, второй раздел ничего бы не добавил.
+  const showToday = tasks.length > 0 || !nextIsNow;
+  const horizon = addDays(today, UPCOMING_DAYS);
+  const upcoming = groups.later.filter(
+    (task) => task.id !== next?.id && task.due_date && task.due_date <= horizon,
+  );
   const canWrite = !workspace.archived && role !== "viewer";
   const date = new Intl.DateTimeFormat("ru-RU", {
     weekday: "long",
@@ -79,14 +86,6 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
     ],
     ["Всего открыто", all.filter((task) => task.status !== "done").length, "", ""],
   ] as const;
-
-  const list = (items: MyTask[]) => (
-    <ul className="divide-border border-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
-      {items.map((task) => (
-        <MyTaskRow key={task.id} task={task} slug={slug} today={today} canWrite={canWrite} />
-      ))}
-    </ul>
-  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-7">
@@ -157,36 +156,75 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
             </section>
           ) : null}
 
-          <section aria-labelledby="my-tasks-title" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="my-tasks-title" className={SECTION_TITLE}>
-                Мои задачи на сегодня
-                <span className="text-muted tabular font-medium">{tasks.length}</span>
-              </h2>
-              <MoreLink href={`/w/${slug}/my-tasks`}>Все мои</MoreLink>
-            </div>
-            {tasks.length === 0 ? (
-              <div className="border-border flex items-center gap-4 rounded-[var(--radius-card)] border border-dashed px-5 py-6">
-                <CheckCircle2 className="text-success size-7 shrink-0" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-medium">На сегодня задач нет</p>
-                  <p className="text-muted text-sm">
-                    Здесь появятся назначенные вам задачи со сроком на сегодня и просроченные.
-                  </p>
-                </div>
+          {showToday ? (
+            <section aria-labelledby="my-tasks-title" className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="my-tasks-title" className={SECTION_TITLE}>
+                  {nextIsNow ? "Ещё на сегодня" : "Мои задачи на сегодня"}
+                  <span className="text-muted tabular font-medium">{tasks.length}</span>
+                </h2>
+                <MoreLink href={`/w/${slug}/my-tasks`}>Все мои</MoreLink>
               </div>
-            ) : (
-              list(tasks)
-            )}
-          </section>
+              {tasks.length === 0 ? (
+                <div className="border-border flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-dashed px-5 py-6">
+                  <CheckCircle2 className="text-success size-7 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0 flex-1 basis-[200px]">
+                    <p className="text-sm font-medium">На сегодня задач нет</p>
+                    <p className="text-muted text-sm">
+                      Здесь появятся назначенные вам задачи со сроком на сегодня и просроченные.
+                    </p>
+                  </div>
+                  <CreateOwnTask projects={options} />
+                </div>
+              ) : (
+                <ul className="divide-border border-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
+                  {tasks.map((task) => (
+                    <MyTaskRow
+                      key={task.id}
+                      task={task}
+                      slug={slug}
+                      today={today}
+                      canWrite={canWrite}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
 
           {upcoming.length > 0 ? (
             <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
-              <h2 id="upcoming-title" className={SECTION_TITLE}>
-                Ближайшие 7 дней
-                <span className="text-muted tabular font-medium">{upcoming.length}</span>
-              </h2>
-              {list(upcoming.slice(0, UPCOMING_LIMIT))}
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="upcoming-title" className={SECTION_TITLE}>
+                  Ближайшие 7 дней
+                  <span className="text-muted tabular font-medium">{upcoming.length}</span>
+                </h2>
+                {showToday ? null : <MoreLink href={`/w/${slug}/my-tasks`}>Все мои</MoreLink>}
+              </div>
+              <ol className="divide-border border-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
+                {groupByDay(upcoming.slice(0, UPCOMING_LIMIT)).map(([day, items]) => (
+                  <li key={day} className="grid sm:grid-cols-[148px_minmax(0,1fr)]">
+                    <h3 className="flex items-baseline gap-2 px-4 pt-3 text-sm font-medium sm:flex-col sm:gap-0 sm:py-3">
+                      {formatWeekday(day, today)}
+                      <span className="text-muted tabular text-xs font-normal">
+                        {formatDueDate(day, today)}
+                      </span>
+                    </h3>
+                    <ul className="divide-border divide-y">
+                      {items.map((task) => (
+                        <MyTaskRow
+                          key={task.id}
+                          task={task}
+                          slug={slug}
+                          today={today}
+                          canWrite={canWrite}
+                          showDue={false}
+                        />
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
             </section>
           ) : null}
         </div>

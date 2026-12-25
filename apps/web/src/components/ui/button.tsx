@@ -16,10 +16,17 @@ const variantClass: Record<ButtonVariant, string> = {
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-[var(--radius-control)]",
-  icon: "h-10 w-10 rounded-[var(--radius-control)] justify-center",
+  sm: "h-8 pointer-coarse:h-11 px-3 text-[13px] gap-1.5 rounded-lg",
+  md: "h-10 pointer-coarse:h-11 px-4 text-sm gap-2 rounded-[var(--radius-control)]",
+  icon: "size-10 pointer-coarse:size-11 rounded-[var(--radius-control)] justify-center",
 };
+
+const BASE =
+  "inline-flex items-center justify-center font-medium whitespace-nowrap select-none transition-colors duration-150 ease-[var(--ease-standard)] active:translate-y-px touch-manipulation";
+
+/** Вид кнопки для ссылки: переход остаётся ссылкой, а не кнопкой со скриптом. */
+export const buttonClass = (variant: ButtonVariant = "primary", size: ButtonSize = "md") =>
+  cn(BASE, variantClass[variant], sizeClass[size]);
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -48,12 +55,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center font-medium whitespace-nowrap select-none",
-        "transition-colors duration-150 ease-[var(--ease-standard)]",
-        "active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
-        "touch-manipulation",
-        variantClass[variant],
-        sizeClass[size],
+        buttonClass(variant, size),
+        "disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
       {...rest}

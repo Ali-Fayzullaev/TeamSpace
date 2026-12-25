@@ -10,7 +10,7 @@ import type { FeedApi, FeedCursor } from "./feed";
 import type { AttachmentView, ChatChannel, MessageView, QuoteView } from "./types";
 
 const MESSAGE_SELECT =
-  "id, channel_id, parent_id, author_id, reply_to_user_id, body, client_id, reply_count, revision, edited_at, deleted_at, moderated, created_at, pinned_at, quote:quote_id(id, author_id, body, deleted_at, attachments(mime)), reactions(user_id, emoji, active, updated_at), attachments(id, name, mime, byte_size), message_tasks(tasks(id, number, title, status, projects(key)))" as const;
+  "id, channel_id, parent_id, author_id, reply_to_user_id, body, client_id, reply_count, revision, edited_at, deleted_at, moderated, created_at, pinned_at, quote:quote_id(id, author_id, body, deleted_at, attachments(mime)), reactions(user_id, emoji, active, updated_at), attachments(id, name, mime, byte_size), message_tasks(tasks(id, number, title, status, revision, projects(key)))" as const;
 
 function selectMessages() {
   return createSupabaseBrowserClient().from("messages").select(MESSAGE_SELECT);
@@ -32,6 +32,7 @@ function toView({ message_tasks, reactions, quote, ...row }: MessageRow): Messag
           number: task.number,
           title: task.title,
           status: task.status as TaskStatus,
+          revision: task.revision,
           projectKey: task.projects.key,
         }
       : null,

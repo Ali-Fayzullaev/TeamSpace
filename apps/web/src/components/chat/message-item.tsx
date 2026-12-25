@@ -3,7 +3,6 @@
 import {
   REACTIONS,
   REACTION_LABELS,
-  TASK_STATUS_LABELS,
   describeAppError,
   normalizeDbError,
   type Reaction,
@@ -22,20 +21,19 @@ import {
   Reply,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { memo, useEffect, useRef, useState } from "react";
-import { StatusIcon } from "@/components/tasks/bits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { decodeMentions, encodeMentions, formatTime, isRead, plural } from "@/lib/chat/format";
-import type { MessageView } from "@/lib/chat/types";
+import type { LinkedTask, MessageView } from "@/lib/chat/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { Attachment } from "./attachment";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
 import { HideMessageDialog, TaskFromMessageDialog } from "./message-dialogs";
+import { MessageTask, TaskSuggestion, useTaskHint } from "./message-task";
 import { PersonAvatar, personText } from "./person-avatar";
 import { Quote } from "./quote";
 import { Receipt } from "./receipt";
@@ -54,6 +52,8 @@ type Props = {
   /** Канал открыт для записи, и роль позволяет писать. */
   writable: boolean;
   inThread?: boolean;
+  /** Гостю на этом сообщении показан первый шаг: кнопка «Создать задачу». */
+  suggestTask?: boolean;
   onReply: (message: MessageView) => void;
   /** Открывает ветку. В самой ветке не нужен. */
   onThread?: (message: MessageView) => void;
@@ -67,6 +67,7 @@ export const MessageItem = memo(function MessageItem({
   highlighted = false,
   writable,
   inThread = false,
+  suggestTask = false,
   onReply,
   onThread,
   onJump,
@@ -77,6 +78,11 @@ export const MessageItem = memo(function MessageItem({
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<"hide" | "task" | null>(null);
+  const [hint, closeHint] = useTaskHint(userId);
+  const [hadTask] = useState(message.task !== null);
+  // Карточка видна сразу после ответа, не дожидаясь, пока лента перечитает сообщение.
+  const [created, setCreated] = useState<LinkedTask | null>(null);
+  const task = message.task ?? created;
 
   // «Ответить» и «Изменить» переводят фокус в поле ввода. Открытое меню удерживает фокус у себя,
   // поэтому действие выполняется после его закрытия.
@@ -102,11 +108,7 @@ export const MessageItem = memo(function MessageItem({
       p_active: active,
     });
     if (error) {
-      notify({
-        tone: "error",
-        title: "Реакция не сохранена",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(failure("Реакция не сохранена", error, () => void react(emoji, active)));
     }
     emit({ type: "related", messageId: message.id });
   }
@@ -250,18 +252,16 @@ export const MessageItem = memo(function MessageItem({
             )}
           </>
         )}
-        {message.task ? (
-          <Link
-            href={`/w/${slug}/tasks/${message.task.id}`}
-            className="border-border bg-surface hover:border-primary/50 my-1 flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs pointer-coarse:min-h-11"
-          >
-            <StatusIcon status={message.task.status} />
-            <span className="tabular shrink-0 font-semibold">
-              {message.task.projectKey}-{message.task.number}
-            </span>
-            <span className="truncate">{message.task.title}</span>
-            <span className="text-muted shrink-0">{TASK_STATUS_LABELS[message.task.status]}</span>
-          </Link>
+        {task ? (
+          <MessageTask
+            key={task.id}
+            task={task}
+            writable={writable}
+            fresh={!hadTask}
+            takeFocus={created !== null}
+          />
+        ) : suggestTask && writable && !hidden && !editing ? (
+          <TaskSuggestion hint={hint} onCloseHint={closeHint} onCreate={() => setDialog("task")} />
         ) : null}
         {groups.length > 0 ? (
           <ul aria-label="Реакции" className="my-1 flex flex-wrap gap-1">
@@ -275,7 +275,7 @@ export const MessageItem = memo(function MessageItem({
                   title={people.map((item) => nameOf(item.user_id)).join(", ")}
                   onClick={() => void react(emoji, !mine(emoji))}
                   className={cn(
-                    "tabular flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium pointer-coarse:h-9 pointer-coarse:px-3",
+                    "tabular flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium pointer-coarse:h-11 pointer-coarse:px-3",
                     mine(emoji)
                       ? "border-primary/50 bg-primary-soft text-primary"
                       : "border-border bg-surface enabled:hover:border-muted",
@@ -320,12 +320,25 @@ export const MessageItem = memo(function MessageItem({
               <Reply className="size-4" aria-hidden="true" />
             </Button>
           ) : null}
+          {writable && !task && !suggestTask ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Создать задачу"
+              title="Создать задачу"
+              className={cn(actionClass, "pointer-coarse:hidden")}
+              onClick={() => setDialog("task")}
+            >
+              <ListPlus className="size-4" aria-hidden="true" />
+            </Button>
+          ) : null}
           <Menu open={menuOpen} onOpenChange={setMenuOpen}>
             <MenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Действия с сообщением"
+                data-actions=""
                 className={cn(actionClass, "pointer-coarse:-mx-1")}
               >
                 <MoreHorizontal className="size-4" aria-hidden="true" />
@@ -345,6 +358,14 @@ export const MessageItem = memo(function MessageItem({
                 <>
                   {picker}
                   <MenuSeparator />
+                  {task ? null : (
+                    <MenuItem
+                      icon={<ListPlus className="size-4" />}
+                      onSelect={() => setDialog("task")}
+                    >
+                      Создать задачу
+                    </MenuItem>
+                  )}
                   <MenuItem
                     icon={<Reply className="size-4" />}
                     onSelect={() => {
@@ -377,14 +398,6 @@ export const MessageItem = memo(function MessageItem({
                       </MenuItem>
                     </>
                   ) : null}
-                  {message.task ? null : (
-                    <MenuItem
-                      icon={<ListPlus className="size-4" />}
-                      onSelect={() => setDialog("task")}
-                    >
-                      Создать задачу
-                    </MenuItem>
-                  )}
                 </>
               ) : null}
               {message.body ? (
@@ -431,6 +444,10 @@ export const MessageItem = memo(function MessageItem({
         message={message}
         open={dialog === "task"}
         onOpenChange={(open) => setDialog(open ? "task" : null)}
+        onCreated={(next) => {
+          closeHint();
+          setCreated(next);
+        }}
       />
     </article>
   );

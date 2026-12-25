@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PeerAvatar } from "@/components/chat/direct";
 import { useLive } from "@/components/live/live-provider";
 import { SECTION_TITLE } from "@/components/ui/page";
+import { useHydrated } from "@/components/ui/use-hydrated";
 import { fetchChannels } from "@/lib/chat/api";
 import { formatDay } from "@/lib/chat/format";
 import { channelsKey } from "@/lib/live/members";
@@ -20,7 +21,8 @@ export function UnreadChats() {
     queryFn: () => fetchChannels(workspaceId),
   });
   const unread = data.filter((channel) => !channel.archived && channel.unread > 0);
-  if (unread.length === 0) return null;
+  // Список чатов может загрузиться раньше, чем оживёт эта часть страницы, а на сервере его нет.
+  if (!useHydrated() || unread.length === 0) return null;
   return (
     <section aria-labelledby="unread-title" className="flex flex-col gap-2">
       <h2 id="unread-title" className={SECTION_TITLE}>

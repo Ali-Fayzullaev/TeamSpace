@@ -57,6 +57,15 @@ export function nextTask(tasks: readonly MyTask[]): MyTask | null {
   );
 }
 
+/** Задачи со сроком по дням, от ближайшего. Порядок внутри дня сохраняется. */
+export function groupByDay(tasks: readonly MyTask[]): [day: string, tasks: MyTask[]][] {
+  const days = new Map<string, MyTask[]>();
+  for (const task of tasks) {
+    if (task.due_date) days.set(task.due_date, [...(days.get(task.due_date) ?? []), task]);
+  }
+  return [...days].sort(([a], [b]) => a.localeCompare(b));
+}
+
 /** Приветствие по часам человека, а не команды. */
 export function greeting(timezone: string, now = new Date()): string {
   const hour = Number(

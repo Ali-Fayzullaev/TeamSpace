@@ -318,14 +318,35 @@ test("A24: сроки считаются по зоне команды, а не �
   await expect(group("Без срока")).toContainText("Когда-нибудь");
 
   await page.goto(`${base}/today`);
-  const list = group("Мои задачи на сегодня");
-  await expect(list.getByRole("listitem")).toHaveCount(2);
+  // Ближайшая задача показана крупно и в списке ниже не повторяется.
+  await expect(group("Ближайшая задача")).toContainText("Срок вчера у команды");
+  const list = group("Ещё на сегодня").getByRole("listitem");
+  await expect(list).toHaveCount(1);
+  await expect(list).toContainText("Срок сегодня у команды");
   await page
     .getByRole("main")
     .getByRole("link", { name: /Просрочено/ })
     .click();
   await expect(page).toHaveURL(/show=overdue$/);
   await expect(page.getByRole("main").getByRole("region")).toHaveCount(1);
+});
+
+test("«Сегодня»: задачи недели разложены по дням, дальние в неё не входят", async ({ page }) => {
+  const { owner, project, base } = await setup();
+  const day = (shift: number) => today("Europe/Moscow", shift);
+  await task(owner, project, "Сделать сейчас", { assignee: owner.id, due: day(0) });
+  await task(owner, project, "Завтрашняя", { assignee: owner.id, due: day(1) });
+  await task(owner, project, "Через пять дней", { assignee: owner.id, due: day(5) });
+  await task(owner, project, "Через месяц", { assignee: owner.id, due: day(30) });
+  await openAs(page, owner, `${base}/today`);
+  const main = page.getByRole("main");
+  await expect(main.getByText("Сделать сейчас")).toHaveCount(1);
+  await expect(main.getByRole("region", { name: "Ещё на сегодня" })).toHaveCount(0);
+  const week = main.getByRole("region", { name: "Ближайшие 7 дней" });
+  await expect(week.getByRole("heading", { level: 3 })).toHaveCount(2);
+  await expect(week.getByRole("heading", { level: 3 }).first()).toContainText("Завтра");
+  await expect(week).toContainText("Через пять дней");
+  await expect(week).not.toContainText("Через месяц");
 });
 
 test("быстрый перенос срока меняет группу задачи", async ({ page }) => {
@@ -409,4 +430,23 @@ test("аватар: загрузка, отказ по формату и удал
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(64);
   await page.getByRole("button", { name: "Удалить" }).click();
   await expect(photo).toHaveCount(0);
+});
+
+test("пустые личные экраны предлагают следующий шаг", async ({ page }) => {
+  const { owner, base } = await setup();
+  await openAs(page, owner, `${base}/my-tasks?show=review`);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Показать все задачи" }).click();
+  await expect(page).toHaveURL(/\/my-tasks$/);
+  await main.getByRole("button", { name: "Создать задачу" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Исполнитель")).toHaveValue(owner.id);
+  await dialog.getByLabel("Название").fill("Моя первая");
+  await dialog.getByRole("button", { name: "Создать задачу" }).click();
+  await expect(main.getByRole("link", { name: "Моя первая" })).toBeVisible();
+  // Проект один, карточка сама не открылась: к ней ведёт кнопка уведомления.
+  await page.getByRole("status").getByRole("button", { name: "Открыть" }).click();
+  await expect(page).toHaveURL(/\/tasks\//);
+  await page.goto(`${base}/inbox`);
+  await expect(main.getByRole("link", { name: "Перейти в чаты" })).toBeVisible();
 });

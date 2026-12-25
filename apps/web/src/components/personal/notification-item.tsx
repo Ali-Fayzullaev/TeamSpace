@@ -51,7 +51,7 @@ export function NotificationItem({
       {item.read ? null : (
         <span
           aria-hidden="true"
-          className="bg-primary absolute top-1/2 left-1.5 size-2 -translate-y-1/2 rounded-full"
+          className="bg-primary absolute top-[30px] left-1.5 size-2 -translate-y-1/2 rounded-full"
         />
       )}
       {item.actorId ? (

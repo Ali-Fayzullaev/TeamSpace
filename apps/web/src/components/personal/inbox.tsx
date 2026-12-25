@@ -5,10 +5,10 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { CheckCheck, Inbox as InboxIcon, Mail, MailOpen } from "lucide-react";
 import Link from "next/link";
 import { useLive } from "@/components/live/live-provider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { formatDay } from "@/lib/chat/format";
 import { notificationsKey } from "@/lib/live/members";
 import {
@@ -36,17 +36,14 @@ export function useMarkNotifications() {
   const { workspaceId } = useLive();
   const queryClient = useQueryClient();
   const { notify } = useToast();
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ ids, read }: { ids: string[] | null; read: boolean }) =>
       markNotifications(workspaceId, ids, read),
-    onError: (error) =>
-      notify({
-        tone: "error",
-        title: "Отметка не сохранена",
-        description: describeAppError(normalizeDbError(error)),
-      }),
+    onError: (error, variables) =>
+      notify(failure("Отметка не сохранена", error, () => mutation.mutate(variables))),
     onSettled: () => queryClient.invalidateQueries({ queryKey: notificationsKey(workspaceId) }),
   });
+  return mutation;
 }
 
 export function Inbox({ filter }: { filter: InboxFilter }) {
@@ -119,7 +116,18 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <EmptyState icon={<InboxIcon />} title="Новых уведомлений нет">
+        <EmptyState
+          icon={<InboxIcon />}
+          title="Новых уведомлений нет"
+          action={
+            <Link
+              href={filter === "all" ? `/w/${slug}/chat` : `/w/${slug}/inbox`}
+              className={buttonClass("secondary")}
+            >
+              {filter === "all" ? "Перейти в чаты" : "Показать все уведомления"}
+            </Link>
+          }
+        >
           {EMPTY[filter]}
         </EmptyState>
       ) : (

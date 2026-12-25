@@ -81,7 +81,7 @@ export function DialogContent({
           </div>
           <RadixDialog.Close
             aria-label="Закрыть"
-            className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-2 grid size-10 shrink-0 place-items-center rounded-lg"
+            className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-2 grid size-10 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
           >
             <X className="size-5" aria-hidden="true" />
           </RadixDialog.Close>

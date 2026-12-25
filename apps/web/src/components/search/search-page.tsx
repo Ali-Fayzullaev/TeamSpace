@@ -18,6 +18,7 @@ import { cn } from "@/components/ui/cn";
 import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import {
+  NO_FILTERS,
   isSearchable,
   resultHref,
   searchWorkspace,
@@ -183,7 +184,17 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
         waiting ? (
           <div className="h-40" aria-busy="true" />
         ) : (
-          <EmptyState icon={<SearchX />} title="Ничего не найдено">
+          <EmptyState
+            icon={<SearchX />}
+            title="Ничего не найдено"
+            action={
+              filtered ? (
+                <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
+                  Сбросить фильтры
+                </Button>
+              ) : null
+            }
+          >
             {filtered ? "Попробуйте убрать часть фильтров." : "Проверьте запрос или сократите его."}
           </EmptyState>
         )

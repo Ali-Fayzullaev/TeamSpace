@@ -1,5 +1,6 @@
 "use client";
 
+import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import {
   createContext,
@@ -10,19 +11,51 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Button } from "./button";
 import { cn } from "./cn";
 
 export type ToastTone = "success" | "error" | "info";
 
-type Toast = { id: number; tone: ToastTone; title: string; description?: string };
+type Toast = {
+  id: number;
+  tone: ToastTone;
+  title: string;
+  description?: string;
+  action?: { label: string; onClick: () => void };
+};
+
+export type ToastInput = Omit<Toast, "id">;
 
 type ToastContextValue = {
-  notify: (toast: Omit<Toast, "id">) => void;
+  notify: (toast: ToastInput) => void;
 };
+
+/**
+ * Ошибка команды. Кнопка «Повторить» появляется, только если сбой временный, то есть повтор может
+ * помочь, а вызывающий код передал безопасный повтор: второе выполнение ничего не удвоит.
+ */
+export function failure(
+  title: string,
+  error: Parameters<typeof normalizeDbError>[0],
+  retry?: () => void,
+): ToastInput {
+  const appError = normalizeDbError(error);
+  return {
+    tone: "error",
+    title,
+    description: describeAppError(appError),
+    action:
+      retry && appError.code === "TEMPORARY_FAILURE"
+        ? { label: "Повторить", onClick: retry }
+        : undefined,
+  };
+}
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const AUTO_DISMISS_MS = 5000;
+/** С кнопкой времени нужно больше: до неё ещё надо дойти. */
+const ACTION_DISMISS_MS = 10_000;
 
 const toneIcon = {
   success: <CheckCircle2 className="text-success size-5" aria-hidden="true" />,
@@ -40,10 +73,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const notify = useCallback(
-    (toast: Omit<Toast, "id">) => {
+    (toast: ToastInput) => {
       const id = nextId.current++;
-      setToasts((current) => [...current.slice(-2), { ...toast, id }]);
-      window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
+      // Повторная ошибка заменяет прежнюю, а не копится рядом.
+      setToasts((current) => [
+        ...current.filter((item) => item.title !== toast.title).slice(-2),
+        { ...toast, id },
+      ]);
+      // Ошибка ждёт человека: он мог отвлечься и не узнать, что действие не сохранилось.
+      if (toast.tone === "error") return;
+      window.setTimeout(() => dismiss(id), toast.action ? ACTION_DISMISS_MS : AUTO_DISMISS_MS);
     },
     [dismiss],
   );
@@ -54,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-3 sm:top-4 sm:bottom-auto sm:items-end sm:px-6"
+        className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-3 sm:bottom-6 sm:items-end sm:px-6 sm:[html:has([data-composer])_&]:bottom-24"
         role="region"
         aria-label="Уведомления"
       >
@@ -73,12 +112,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {toast.description ? (
                   <p className="text-muted mt-0.5 text-sm">{toast.description}</p>
                 ) : null}
+                {toast.action ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mt-2.5"
+                    onClick={() => {
+                      dismiss(toast.id);
+                      toast.action?.onClick();
+                    }}
+                  >
+                    {toast.action.label}
+                  </Button>
+                ) : null}
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Скрыть уведомление"
-                className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-1 grid size-8 place-items-center rounded-md"
+                className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:-m-2.5 pointer-coarse:size-11"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

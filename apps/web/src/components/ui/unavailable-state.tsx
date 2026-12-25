@@ -19,7 +19,7 @@ export function UnavailableState({ standalone = false }: { standalone?: boolean 
       <Link
         href="/"
         prefetch={false}
-        className="bg-primary text-on-primary hover:bg-primary-hover mt-6 inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium"
+        className="bg-primary text-on-primary hover:bg-primary-hover mt-6 inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium pointer-coarse:h-11"
       >
         На главную
       </Link>
@@ -29,7 +29,12 @@ export function UnavailableState({ standalone = false }: { standalone?: boolean 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-16 items-center px-4 md:px-8">
-        <Link href="/" prefetch={false} aria-label="TeamSpace, на главную">
+        <Link
+          href="/"
+          prefetch={false}
+          aria-label="TeamSpace, на главную"
+          className="inline-flex items-center pointer-coarse:min-h-11"
+        >
           <Logo />
         </Link>
       </header>

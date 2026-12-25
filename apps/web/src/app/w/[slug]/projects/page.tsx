@@ -4,7 +4,7 @@ import { LiveRefresh } from "@/components/live/live-refresh";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { ProjectProgress, ProjectTile } from "@/components/projects/color";
 import { ProjectDialog } from "@/components/projects/project-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listMembers, listProjects } from "@/lib/data/projects";
@@ -147,7 +147,15 @@ export default async function ProjectsPage({
         <EmptyState
           icon={<FolderKanban />}
           title={query ? "Ничего не найдено" : archived ? "В архиве пусто" : "Пока нет проектов"}
-          action={!query && !archived ? createButton : null}
+          action={
+            query || archived ? (
+              <Link href={`/w/${slug}/projects`} className={buttonClass("secondary")}>
+                Показать активные проекты
+              </Link>
+            ) : (
+              createButton
+            )
+          }
         >
           {query
             ? `По запросу «${query}» нет проектов в этом разделе.`

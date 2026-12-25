@@ -78,6 +78,14 @@ describe("подписи", () => {
   it("название задачи берётся из первой строки и не длиннее 160", () => {
     expect(suggestTaskTitle("\n  Нет кнопки  \nподробности")).toBe("Нет кнопки");
     expect(suggestTaskTitle("я".repeat(300))).toHaveLength(160);
+    expect(suggestTaskTitle("Нет адреса в письме. Проверьте шаблон.")).toBe("Нет адреса в письме");
+    expect(suggestTaskTitle("Привет! Сможете обновить цены на сайте?")).toBe(
+      "Сможете обновить цены на сайте?",
+    );
+    expect(suggestTaskTitle("Обновить версию 2.0 для т. д. и т. п.")).toBe(
+      "Обновить версию 2.0 для т. д. и т. п",
+    );
+    expect(suggestTaskTitle("...")).toBe("...");
   });
 
   it("день считается в зоне профиля", () => {

@@ -201,7 +201,7 @@ export function AppShell({
               />
             ) : null}
           </Link>
-          <CreateMenu projects={data.projects} />
+          <CreateMenu projects={data.projects} light />
           <ProfileMenu userName={userName} />
         </header>
 

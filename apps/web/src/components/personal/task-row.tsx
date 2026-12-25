@@ -51,6 +51,10 @@ export function DueMenu({ task, today }: { task: MyTask; today: string }) {
           appError.code === "CONFLICT"
             ? "Задачу уже изменили в другой вкладке. Показаны свежие данные, повторите действие."
             : describeAppError(appError),
+        action:
+          appError.code === "TEMPORARY_FAILURE"
+            ? { label: "Повторить", onClick: () => void move(due) }
+            : undefined,
       });
     } else {
       notify({
@@ -97,11 +101,14 @@ export function MyTaskRow({
   slug,
   today,
   canWrite,
+  showDue = true,
 }: {
   task: MyTask;
   slug: string;
   today: string;
   canWrite: boolean;
+  /** Не нужен, если срок уже назван в заголовке дня. */
+  showDue?: boolean;
 }) {
   const done = task.status === "done";
   return (
@@ -131,11 +138,13 @@ export function MyTaskRow({
             <PriorityIcon priority={task.priority} />
             <span className="sr-only">Приоритет: {TASK_PRIORITY_LABELS[task.priority]}</span>
           </span>
-          <span className="flex empty:hidden sm:w-[74px] sm:empty:flex">
-            {task.due_date && !done ? (
-              <DueBadge due={task.due_date} status={task.status} today={today} />
-            ) : null}
-          </span>
+          {showDue ? (
+            <span className="flex empty:hidden sm:w-[74px] sm:empty:flex">
+              {task.due_date && !done ? (
+                <DueBadge due={task.due_date} status={task.status} today={today} />
+              ) : null}
+            </span>
+          ) : null}
         </span>
       </div>
       {canWrite && !done ? <DueMenu task={task} today={today} /> : null}

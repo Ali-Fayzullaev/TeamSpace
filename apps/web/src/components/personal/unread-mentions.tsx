@@ -28,7 +28,7 @@ export function UnreadMentions() {
         </h2>
         <Link
           href={`/w/${slug}/inbox?filter=mentions`}
-          className="text-muted hover:text-primary flex items-center text-[13px] font-medium transition-colors duration-150 pointer-coarse:min-h-11"
+          className="text-muted hover:text-primary flex items-center justify-end text-[13px] font-medium transition-colors duration-150 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           Все
         </Link>

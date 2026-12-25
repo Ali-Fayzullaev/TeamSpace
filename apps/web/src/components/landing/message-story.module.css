@@ -1,0 +1,311 @@
+/*
+ * Путь задачи на главной: сообщение, карточка, доска, отметка под сообщением.
+ * Обычные правила описывают последний кадр. Движение добавляется только там, где оно разрешено
+ * и работают скрипты, поэтому без них и при prefers-reduced-motion виден готовый итог.
+ * Всё движется через transform и opacity, вёрстка страницы не пересчитывается.
+ */
+.frame {
+  container-type: inline-size;
+}
+
+.stage {
+  --time: 7.6s;
+  --pad: 12px;
+  --gap: 10px;
+  --head: 32px;
+  --card-h: 106px;
+  --chat-h: 176px;
+  --board-x: 0px;
+  --board-y: var(--chat-h);
+  --col: 46cqw;
+  /* На телефоне доска прокручивается вслед за карточкой, как при работе пальцем. */
+  --pan: calc((4 * var(--col) + 3 * var(--gap) + 2 * var(--pad) - 100cqw) / 3);
+  --step: calc(var(--col) + var(--gap));
+  /* Место сообщения относительно первой колонки. */
+  --from-x: 34px;
+  --from-y: calc(-1 * (var(--pad) + var(--head) + var(--card-h) + 8px) - 118px);
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--board-y) + 2 * var(--pad) + var(--head) + 2 * var(--card-h) + 16px);
+}
+@container (width >= 640px) {
+  .stage {
+    --pad: 16px;
+    --gap: 12px;
+    --col: calc((100cqw - 2 * var(--pad) - 3 * var(--gap)) / 4);
+    --pan: 0px;
+  }
+}
+@container (width >= 940px) {
+  .stage {
+    --chat-h: 100%;
+    --board-x: 35cqw;
+    --board-y: 0px;
+    --col: calc((65cqw - 2 * var(--pad) - 3 * var(--gap)) / 4);
+    --from-x: calc(var(--pad) * -1 - 35cqw + 72px);
+    --from-y: 4px;
+  }
+}
+
+.chat {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--chat-h);
+}
+@container (width >= 940px) {
+  .chat {
+    width: var(--board-x);
+  }
+  .chat .earlier {
+    display: flex;
+  }
+}
+.earlier {
+  display: none;
+}
+
+.track {
+  position: absolute;
+  top: var(--board-y);
+  left: var(--board-x);
+  display: flex;
+  gap: var(--gap);
+  padding: var(--pad);
+  transform: translateX(calc(-3 * var(--pan)));
+}
+.column {
+  width: var(--col);
+  height: calc(var(--head) + 2 * var(--card-h) + 16px);
+}
+.head {
+  height: var(--head);
+}
+.card {
+  height: var(--card-h);
+}
+.moving {
+  position: absolute;
+  top: calc(var(--pad) + var(--head) + var(--card-h) + 8px);
+  left: var(--pad);
+  width: var(--col);
+  padding-inline: 6px;
+  transform: translateX(calc(3 * var(--step)));
+}
+
+/* Кнопка и строка задачи занимают одно место под сообщением. */
+.slot {
+  display: grid;
+}
+.slot > *,
+.states > * {
+  grid-area: 1 / 1;
+}
+.states {
+  display: grid;
+}
+.create,
+.todo,
+.doing,
+.review {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .stage:not([data-state="done"])
+    :is(.track, .moving, .moving > *, .create, .task, .todo, .doing, .review, .final) {
+    animation: var(--time) linear both;
+  }
+  .stage[data-state="idle"] * {
+    animation-play-state: paused !important;
+  }
+  .stage:not([data-state="done"]) {
+    .create {
+      animation-name: create;
+    }
+    .task {
+      animation-name: task;
+    }
+    .track {
+      animation-name: pan;
+    }
+    .moving {
+      animation-name: travel;
+    }
+    .moving > * {
+      animation-name: lift;
+    }
+    .todo {
+      animation-name: todo;
+    }
+    .doing {
+      animation-name: doing;
+    }
+    .review {
+      animation-name: review;
+    }
+    .final {
+      animation-name: final;
+    }
+  }
+}
+
+@keyframes create {
+  0%,
+  13% {
+    opacity: 1;
+    transform: none;
+  }
+  15% {
+    transform: scale(0.95);
+  }
+  17% {
+    opacity: 1;
+    transform: none;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes task {
+  0%,
+  19% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  23%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes travel {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y));
+  }
+  21% {
+    opacity: 1;
+    transform: translate(var(--from-x), var(--from-y));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  32%,
+  40% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  48%,
+  55% {
+    transform: translateX(var(--step));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  63%,
+  70% {
+    transform: translateX(calc(2 * var(--step)));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  78%,
+  100% {
+    transform: translateX(calc(3 * var(--step)));
+  }
+}
+/* Пока карточку несут, она приподнята и чуть наклонена. */
+@keyframes lift {
+  0%,
+  32%,
+  40%,
+  48%,
+  55%,
+  63%,
+  70%,
+  78%,
+  100% {
+    rotate: 0deg;
+    box-shadow: var(--ts-shadow-raised);
+  }
+  25%,
+  44%,
+  59%,
+  74% {
+    rotate: 2.5deg;
+    box-shadow: var(--ts-shadow-drag);
+  }
+}
+@keyframes pan {
+  0%,
+  40% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  48%,
+  55% {
+    transform: translateX(calc(-1 * var(--pan)));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  63%,
+  70% {
+    transform: translateX(calc(-2 * var(--pan)));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+  }
+  78%,
+  100% {
+    transform: translateX(calc(-3 * var(--pan)));
+  }
+}
+@keyframes todo {
+  0%,
+  46% {
+    opacity: 1;
+  }
+  48%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes doing {
+  0%,
+  46% {
+    opacity: 0;
+  }
+  48%,
+  61% {
+    opacity: 1;
+  }
+  63%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes review {
+  0%,
+  61% {
+    opacity: 0;
+  }
+  63%,
+  84% {
+    opacity: 1;
+  }
+  86%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Отметка приходит последней, уже после того, как карточка остановилась. */
+@keyframes final {
+  0%,
+  85% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  91% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  95%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

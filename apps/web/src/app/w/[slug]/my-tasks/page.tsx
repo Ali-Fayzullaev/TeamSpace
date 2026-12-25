@@ -3,10 +3,12 @@ import { CheckCircle2, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { MyTaskRow } from "@/components/personal/task-row";
+import { CreateOwnTask } from "@/components/tasks/create-own-task";
+import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState, PageHeader, SECTION_TITLE, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
-import { listMyTasks } from "@/lib/data/projects";
+import { listMyTasks, listProjectOptions } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
 import { TASK_GROUPS, TASK_GROUP_LABELS, groupTasks, type TaskGroup } from "@/lib/personal/tasks";
 
@@ -34,7 +36,10 @@ export default async function MyTasksPage({
 
   const show = FILTERS.find(([key]) => key === search.show)?.[0] ?? "all";
   const today = todayInTimezone(context.workspace.timezone);
-  const all = await listMyTasks(context.workspace.id, context.userId);
+  const [all, options] = await Promise.all([
+    listMyTasks(context.workspace.id, context.userId),
+    listProjectOptions(context.workspace.id),
+  ]);
   const groups = groupTasks(
     show === "review" ? all.filter((task) => task.status === "review") : all,
     today,
@@ -86,6 +91,15 @@ export default async function MyTasksPage({
               : show === "review"
                 ? "На проверке ничего нет"
                 : "У вас пока нет задач"
+          }
+          action={
+            show === "all" ? (
+              <CreateOwnTask projects={options} />
+            ) : (
+              <Link href={`/w/${slug}/my-tasks`} className={buttonClass("secondary")}>
+                Показать все задачи
+              </Link>
+            )
           }
         >
           {show === "all"

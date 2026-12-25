@@ -1,17 +1,12 @@
 "use client";
 
-import {
-  NOTIFICATION_SETTINGS,
-  describeAppError,
-  normalizeDbError,
-  type NotificationKind,
-} from "@teamspace/contracts";
+import { NOTIFICATION_SETTINGS, type NotificationKind } from "@teamspace/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLive } from "@/components/live/live-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { turnAlertsOff, turnAlertsOn, useAlertsState } from "@/lib/personal/desktop-alerts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -123,12 +118,8 @@ export function NotificationSettings() {
         enabled ? current.filter((item) => item !== kind) : [...current, kind],
       );
     },
-    onError: (error) =>
-      notify({
-        tone: "error",
-        title: "Настройка не сохранена",
-        description: describeAppError(normalizeDbError(error)),
-      }),
+    onError: (error, variables) =>
+      notify(failure("Настройка не сохранена", error, () => change.mutate(variables))),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 

@@ -154,6 +154,9 @@ const half = { viewport: { width: 768, height: 784 }, deviceScaleFactor: 1.25 };
 const message = (page) =>
   page.getByRole("log").first().getByRole("article").filter({ hasText: DESIGNER_MESSAGE });
 
+/** Поле в карточке задачи. Кнопки статуса в чате называются похоже, а прежняя страница остаётся в DOM. */
+const status = (page) => page.getByRole("combobox", { name: "Статус" });
+
 try {
   // 0–40 с: руководитель видит проблему и создаёт задачу.
   const marina = await open("marina", full);
@@ -163,7 +166,7 @@ try {
   await play([marina], "full", async (say) => {
     await say("today", async () => {
       await pause(2600);
-      await glide(marina, marina.getByRole("region", { name: "Мои задачи на сегодня" }));
+      await glide(marina, marina.getByRole("region", { name: "Ближайшая задача" }));
     });
     await say("problem", async () => {
       await click(marina, marina.locator('aside a[href$="/chat"]'));
@@ -249,9 +252,9 @@ try {
         await click(timur, list.getByRole("checkbox", { name: item }));
         await expect(list.getByRole("checkbox", { name: item })).toBeChecked();
       }
-      await glide(timur, timur.getByLabel("Статус"));
-      await timur.getByLabel("Статус").selectOption({ label: "На проверке" });
-      await expect(timur.getByLabel("Статус")).toBeEnabled();
+      await glide(timur, status(timur));
+      await status(timur).selectOption({ label: "На проверке" });
+      await expect(status(timur)).toBeEnabled();
       await pause(900);
     });
   });
@@ -267,21 +270,19 @@ try {
   for (const page of [left, right]) {
     await page.goto(taskUrl);
     await online(page);
-    await expect(page.getByLabel("Статус")).toHaveValue("review");
+    await expect(status(page)).toHaveValue("review");
   }
   await right.evaluate(() => (window.demoLoaded = true));
-  await right
-    .getByLabel("Статус")
-    .evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await status(right).evaluate((element) => element.scrollIntoView({ block: "center" }));
   await play([left, right], "pair", async (say) => {
     await say("finish", async () => {
       await pause(3000);
-      await glide(left, left.getByLabel("Статус"));
+      await glide(left, status(left));
       await pause(1300);
-      await left.getByLabel("Статус").selectOption({ label: "Готово" });
+      await status(left).selectOption({ label: "Готово" });
     });
     await say("live", async () => {
-      await expect(right.getByLabel("Статус")).toHaveValue("done", { timeout: 10_000 });
+      await expect(status(right)).toHaveValue("done", { timeout: 10_000 });
       expect(await right.evaluate(() => window.demoLoaded)).toBe(true);
     });
   });
@@ -302,7 +303,9 @@ try {
       await eva.getByRole("link", { name: /^Чаты/ }).last().click();
       await pause(900);
       await eva.locator(`main a[href="${channel}"]`).first().click();
-      await expect(message(eva).getByRole("link", { name: /WEB-24/ })).toContainText("Готово");
+      await expect(
+        message(eva).getByRole("button", { name: "Статус WEB-24: Готово" }),
+      ).toBeVisible();
       await message(eva).scrollIntoViewIfNeeded();
     });
     await say("end", () => pause(1500));

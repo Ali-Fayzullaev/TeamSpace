@@ -16,8 +16,8 @@
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-2F9E6E?logo=supabase&logoColor=white)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/web/src/assets/landing/board-dark.webp">
-  <img src="apps/web/src/assets/landing/board-light.webp" alt="Доска проекта: колонки «К работе», «В работе», «На проверке», «Готово»">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
+  <img src="docs/screenshots/board-light.webp" alt="Доска проекта: колонки «К работе», «В работе», «На проверке», «Готово»">
 </picture>
 
 </div>
@@ -48,7 +48,7 @@
   ссылке, а личную переписку не увидит и администратор.
 - **Изменения видны сразу.** Сообщения и статусы приходят через Supabase Realtime без перезагрузки
   страницы: [p95 меньше 0,6 с](docs/PERFORMANCE.md) в локальном замере.
-- **Каждый pull request проходит тесты.** 408 проверок базы, 91 модульный тест и 96 браузерных сценариев,
+- **Каждый pull request проходит тесты.** 422 проверки базы, 92 модульных теста и 101 браузерный сценарий,
   включая доступность и внешний вид, в Chromium, Firefox и WebKit.
 
 **Стек:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Radix UI, TanStack Query, Tiptap, Zod,

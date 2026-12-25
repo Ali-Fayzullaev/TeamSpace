@@ -4,7 +4,7 @@ import { DocumentTree } from "@/components/docs/document-tree";
 import { CreateDocumentDialog } from "@/components/docs/place-dialogs";
 import { ProjectFilter } from "@/components/docs/project-filter";
 import { LiveRefresh } from "@/components/live/live-refresh";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState, PageHeader, SECTION_TITLE, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listDocuments } from "@/lib/data/docs";
@@ -104,7 +104,15 @@ export default async function DocumentsPage({
         <EmptyState
           icon={<FileText />}
           title={archived ? "В архиве пусто" : "Пока нет документов"}
-          action={archived ? null : createButton}
+          action={
+            archived ? (
+              <Link href={`/w/${slug}/docs`} className={buttonClass("secondary")}>
+                К активным документам
+              </Link>
+            ) : (
+              createButton
+            )
+          }
         >
           {archived
             ? "Здесь появятся документы, отправленные в архив."
@@ -135,7 +143,7 @@ export default async function DocumentsPage({
                 <li key={node.id} className="min-w-0 text-sm">
                   <Link
                     href={`/w/${slug}/docs/${node.id}`}
-                    className="hover:text-primary block truncate font-medium pointer-coarse:py-2"
+                    className="hover:text-primary block truncate font-medium pointer-coarse:py-3"
                   >
                     {node.title}
                   </Link>

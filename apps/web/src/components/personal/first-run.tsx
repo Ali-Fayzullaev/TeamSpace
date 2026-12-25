@@ -1,6 +1,5 @@
 "use client";
 
-import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { FolderPlus, Sparkles, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,7 +7,7 @@ import { useState } from "react";
 import { useLive } from "@/components/live/live-provider";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 /** Первый запуск: три отдельных действия. Пример загружается только по нажатию. */
@@ -28,11 +27,7 @@ export function FirstRun() {
     });
     setPending(false);
     if (error) {
-      notify({
-        tone: "error",
-        title: "Пример не создан",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(failure("Пример не создан", error, () => void createSample()));
       return;
     }
     notify({ tone: "success", title: "Пример готов" });

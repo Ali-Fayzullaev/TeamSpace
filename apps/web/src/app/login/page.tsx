@@ -31,7 +31,7 @@ export default async function LoginPage({
                 href={`/register?next=${encodeURIComponent(next)}`}
                 // После входа прокси переадресует эту страницу, и предзагрузка давала бы 404.
                 prefetch={false}
-                className="text-primary font-medium underline-offset-4 hover:underline"
+                className="text-primary inline-flex items-center font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
               >
                 Зарегистрироваться
               </Link>
@@ -40,7 +40,7 @@ export default async function LoginPage({
           ) : null}
           <Link
             href="/reset-password"
-            className="text-primary font-medium underline-offset-4 hover:underline"
+            className="text-primary inline-flex items-center font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
           >
             Забыли пароль?
           </Link>
