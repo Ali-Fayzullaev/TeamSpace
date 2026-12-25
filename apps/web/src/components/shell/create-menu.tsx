@@ -7,11 +7,19 @@ import { useLive } from "@/components/live/live-provider";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { NavProject } from "@/lib/live/nav";
 
 /** «Создать»: доступно из любого раздела. */
-export function CreateMenu({ projects }: { projects: NavProject[] }) {
+export function CreateMenu({
+  projects,
+  light = false,
+}: {
+  projects: NavProject[];
+  /** В шапке телефона рядом другие значки: без заливки кнопка не спорит с содержимым. */
+  light?: boolean;
+}) {
   const { workspaceId, slug, role, archived, members } = useLive();
   const [dialog, setDialog] = useState<"task" | "project" | "document" | null>(null);
   if (archived || role === "viewer") return null;
@@ -24,11 +32,12 @@ export function CreateMenu({ projects }: { projects: NavProject[] }) {
         <MenuTrigger asChild>
           <Button
             size="icon"
+            variant={light ? "ghost" : "primary"}
             aria-label="Создать"
             title="Создать"
-            className="size-9! shrink-0 pointer-coarse:size-11!"
+            className={cn("size-9! shrink-0 pointer-coarse:size-11!", light && "text-primary!")}
           >
-            <Plus className="size-[18px]" aria-hidden="true" />
+            <Plus className={light ? "size-[22px]" : "size-[18px]"} aria-hidden="true" />
           </Button>
         </MenuTrigger>
         <MenuContent label="Создать" align="start">
