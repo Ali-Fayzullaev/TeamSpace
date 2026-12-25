@@ -72,6 +72,8 @@ test("гость без почты проходит путь от сообщен
   await failure.getByRole("button", { name: "Повторить" }).click();
   await expect(failure).toHaveCount(0);
   await expect(status).toContainText("Готово");
+  // Подпись меняется сразу, а кнопка оживает, когда база подтвердила статус.
+  await expect(status).toBeEnabled();
 
   const chat = page.url();
   await letter.getByRole("link", { name: /WEB-11/ }).click();
@@ -85,6 +87,57 @@ test("гость без почты проходит путь от сообщен
   await page.goto("/");
   await enter(page).click();
   await expect(page).toHaveURL(new RegExp(`/w/${slug}/chat/`));
+});
+
+test("вход гостя: чат грузится один раз, назад, выход и новый вход работают", async ({ page }) => {
+  const chats: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (/\/chat\/[0-9a-f-]{36}$/.test(url.pathname) && url.searchParams.has("_rsc")) {
+      chats.push(url.pathname);
+    }
+  });
+  // Вход длится заметное время: на кнопке видно, что происходит, и ширина её не прыгает.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/rpc/start_guest", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(enter(page)).toBeEnabled();
+  const before = await enter(page).boundingBox();
+  await enter(page).click();
+  const waiting = page.getByRole("button", { name: "Готовим пример…" });
+  await expect(waiting).toBeDisabled();
+  await expect(waiting).toHaveCSS("opacity", "1");
+  expect((await waiting.boundingBox())?.width).toBe(before?.width);
+  release();
+  const letter = page.getByRole("article").filter({ hasText: "не хватает адреса доставки" });
+  await expect(letter).toBeVisible();
+  await expect(page.locator("[data-connection=online]").first()).toBeAttached(REALTIME);
+  expect(chats).toHaveLength(1);
+  const first = new URL(page.url()).pathname;
+
+  // «Назад» возвращает рабочую кнопку, а она — в то же пространство.
+  await page.goBack();
+  await expect(enter(page)).toBeEnabled();
+  await enter(page).click();
+  await expect(page).toHaveURL(new RegExp(`${first}$`));
+  await expect(letter).toBeVisible();
+
+  // После выхода прежнее пространство закрыто, новый вход открывает другое.
+  await page.getByRole("button", { name: /^Меню профиля/ }).click();
+  await page.getByRole("menuitem", { name: "Выйти из демо" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(enter(page)).toBeEnabled();
+  await enter(page).click();
+  await expect(page).toHaveURL(/\/w\/demo-[0-9a-f]{12}\/chat\//);
+  await expect(letter).toBeVisible();
+  const second = new URL(page.url()).pathname;
+  expect(second.split("/")[2]).not.toBe(first.split("/")[2]);
+  await page.goto(first);
+  await expect(page.getByRole("heading", { name: "Материал недоступен" })).toBeVisible();
 });
 
 test("кнопка гостя видна сразу, ещё до загрузки скриптов", async ({ browser }) => {
