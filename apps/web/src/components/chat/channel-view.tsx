@@ -183,6 +183,11 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
                     ? "Напишите первое сообщение. Его увидят все участники пространства."
                     : "Сообщения появятся, когда участники начнут обсуждение."}
                 </p>
+                {writable ? (
+                  <Button className="mt-2" onClick={() => focusComposer(section.current)}>
+                    Написать сообщение
+                  </Button>
+                ) : null}
               </div>
             )
           }
@@ -307,7 +312,7 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
         {channel.project_key ? (
           <Link
             href={`/w/${slug}/projects/${channel.project_key}`}
-            className="text-muted hover:bg-surface-muted hover:text-text flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-medium pointer-coarse:h-11"
+            className="text-muted hover:bg-surface-muted hover:text-text flex h-9 items-center justify-center gap-1 rounded-lg px-2.5 text-sm font-medium pointer-coarse:h-11 pointer-coarse:min-w-11"
           >
             <span className="max-sm:sr-only">Проект</span>
             <ArrowUpRight className="size-3.5 max-sm:size-4" aria-hidden="true" />

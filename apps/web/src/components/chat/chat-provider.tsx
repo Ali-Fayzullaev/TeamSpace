@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLive, type Connection } from "@/components/live/live-provider";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { fetchChannels } from "@/lib/chat/api";
 import type { ChatChannel, ChatSignal, MessageView, OutboxItem } from "@/lib/chat/types";
@@ -214,11 +214,13 @@ export function ChatProvider({
       p_pinned: !channel.pinned_at,
     });
     if (error) {
-      notify({
-        tone: "error",
-        title: channel.pinned_at ? "Чат не откреплён" : "Чат не закреплён",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(
+        failure(
+          channel.pinned_at ? "Чат не откреплён" : "Чат не закреплён",
+          error,
+          () => void pinChannel(channel),
+        ),
+      );
     }
     await refreshChannels();
   };
@@ -231,11 +233,13 @@ export function ChatProvider({
     });
     // Об успехе скажет сама строка закреплённых.
     if (error) {
-      notify({
-        tone: "error",
-        title: pinned ? "Сообщение не закреплено" : "Сообщение не откреплено",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(
+        failure(
+          pinned ? "Сообщение не закреплено" : "Сообщение не откреплено",
+          error,
+          () => void pinMessage(message),
+        ),
+      );
     }
     emit({
       type: "message",

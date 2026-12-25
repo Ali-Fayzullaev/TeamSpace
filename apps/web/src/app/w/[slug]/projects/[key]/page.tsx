@@ -11,7 +11,7 @@ import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { FiltersBar } from "@/components/tasks/filters-bar";
 import { TaskList } from "@/components/tasks/task-list";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState, TabBar, tabClass } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
@@ -187,6 +187,23 @@ export default async function ProjectPage({
         <EmptyState
           icon={<ListTodo />}
           title={filtered ? "Нет задач по этим фильтрам" : "Пока нет задач"}
+          action={
+            filtered ? (
+              <Link
+                href={`/w/${slug}/projects/${project.key}${view ? `?view=${view}` : ""}`}
+                className={buttonClass("secondary")}
+              >
+                Сбросить фильтры
+              </Link>
+            ) : canWrite ? (
+              <CreateTaskDialog slug={slug} projects={[option]} members={members}>
+                <Button>
+                  <Plus className="size-4" aria-hidden="true" />
+                  Создать первую задачу
+                </Button>
+              </CreateTaskDialog>
+            ) : null
+          }
         >
           {filtered
             ? "Измените условия или сбросьте фильтры."

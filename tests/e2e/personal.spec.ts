@@ -431,3 +431,22 @@ test("аватар: загрузка, отказ по формату и удал
   await page.getByRole("button", { name: "Удалить" }).click();
   await expect(photo).toHaveCount(0);
 });
+
+test("пустые личные экраны предлагают следующий шаг", async ({ page }) => {
+  const { owner, base } = await setup();
+  await openAs(page, owner, `${base}/my-tasks?show=review`);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Показать все задачи" }).click();
+  await expect(page).toHaveURL(/\/my-tasks$/);
+  await main.getByRole("button", { name: "Создать задачу" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Исполнитель")).toHaveValue(owner.id);
+  await dialog.getByLabel("Название").fill("Моя первая");
+  await dialog.getByRole("button", { name: "Создать задачу" }).click();
+  await expect(main.getByRole("link", { name: "Моя первая" })).toBeVisible();
+  // Проект один, карточка сама не открылась: к ней ведёт кнопка уведомления.
+  await page.getByRole("status").getByRole("button", { name: "Открыть" }).click();
+  await expect(page).toHaveURL(/\/tasks\//);
+  await page.goto(`${base}/inbox`);
+  await expect(main.getByRole("link", { name: "Перейти в чаты" })).toBeVisible();
+});

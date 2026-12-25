@@ -17,7 +17,12 @@ export function AuthShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-16 items-center px-4 md:px-8">
-        <Link href="/" prefetch={false} aria-label="TeamSpace, на главную">
+        <Link
+          href="/"
+          prefetch={false}
+          aria-label="TeamSpace, на главную"
+          className="inline-flex items-center pointer-coarse:min-h-11"
+        >
           <Logo />
         </Link>
       </header>

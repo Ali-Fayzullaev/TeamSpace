@@ -9,6 +9,7 @@ import { UnreadChats } from "@/components/personal/unread-chats";
 import { UnreadMentions } from "@/components/personal/unread-mentions";
 import { ProjectProgress, ProjectTile } from "@/components/projects/color";
 import { DueBadge, PriorityBadge } from "@/components/tasks/bits";
+import { CreateOwnTask } from "@/components/tasks/create-own-task";
 import { cn } from "@/components/ui/cn";
 import { PageHeader, SECTION_TITLE } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
@@ -31,7 +32,7 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="text-muted hover:text-primary flex shrink-0 items-center text-[13px] font-medium transition-colors duration-150 pointer-coarse:min-h-11"
+      className="text-muted hover:text-primary flex shrink-0 items-center justify-end text-[13px] font-medium transition-colors duration-150 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
     >
       {children}
     </Link>
@@ -165,14 +166,15 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
                 <MoreLink href={`/w/${slug}/my-tasks`}>Все мои</MoreLink>
               </div>
               {tasks.length === 0 ? (
-                <div className="border-border flex items-center gap-4 rounded-[var(--radius-card)] border border-dashed px-5 py-6">
+                <div className="border-border flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-dashed px-5 py-6">
                   <CheckCircle2 className="text-success size-7 shrink-0" aria-hidden="true" />
-                  <div>
+                  <div className="min-w-0 flex-1 basis-[200px]">
                     <p className="text-sm font-medium">На сегодня задач нет</p>
                     <p className="text-muted text-sm">
                       Здесь появятся назначенные вам задачи со сроком на сегодня и просроченные.
                     </p>
                   </div>
+                  <CreateOwnTask projects={options} />
                 </div>
               ) : (
                 <ul className="divide-border border-border divide-y overflow-hidden rounded-[var(--radius-card)] border">

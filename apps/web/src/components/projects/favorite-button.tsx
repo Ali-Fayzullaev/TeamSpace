@@ -1,12 +1,11 @@
 "use client";
 
-import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { useLive } from "@/components/live/live-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { projectsKey } from "@/lib/live/members";
 import { fetchNavProjects } from "@/lib/live/nav";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -29,12 +28,7 @@ export function FavoriteButton({ projectId }: { projectId: string }) {
       });
       if (error) throw error;
     },
-    onError: (error) =>
-      notify({
-        tone: "error",
-        title: "Избранное не изменено",
-        description: describeAppError(normalizeDbError(error)),
-      }),
+    onError: (error) => notify(failure("Избранное не изменено", error, () => toggle.mutate())),
     onSettled: () => queryClient.invalidateQueries({ queryKey: projectsKey(workspaceId) }),
   });
   return (

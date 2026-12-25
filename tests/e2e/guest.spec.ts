@@ -195,3 +195,34 @@ test("запреты гостя держит сервер, а не интерф�
     ),
   ).toBe("t|t|t|t");
 });
+
+test("на телефоне всё, что нажимают, не меньше 44 px", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Размер под палец нужен только на сенсорном экране");
+  await page.goto("/login");
+  await enter(page).click();
+  await expect(page.getByText("Превратите это сообщение в задачу")).toBeVisible();
+  const chat = new URL(page.url()).pathname;
+  const base = chat.split("/").slice(0, 3).join("/");
+  for (const path of [chat, "today", "my-tasks", "inbox", "projects/WEB", "docs", "settings"]) {
+    await page.goto(path.startsWith("/") ? path : `${base}/${path}`);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.locator("main [aria-busy=true]")).toHaveCount(0);
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("a[href], button, select, summary")]
+        .filter((node) => {
+          const box = node.getBoundingClientRect();
+          // Ссылка, растянутая на всю карточку, и переход к содержимому с клавиатуры не в счёт.
+          const stretched = getComputedStyle(node, "::after").position === "absolute";
+          return (
+            node.checkVisibility({ visibilityProperty: true }) &&
+            box.width > 2 &&
+            !stretched &&
+            node.getAttribute("href") !== "#content" &&
+            Math.min(box.width, box.height) < 43.5
+          );
+        })
+        .map((node) => node.getAttribute("aria-label") ?? node.textContent),
+    );
+    expect(small, path).toEqual([]);
+  }
+});

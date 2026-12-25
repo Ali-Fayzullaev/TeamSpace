@@ -1,12 +1,11 @@
 "use client";
 
-import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { Archive, ArchiveRestore } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 export function ArchiveProjectButton({
@@ -31,11 +30,7 @@ export function ArchiveProjectButton({
     });
     setPending(false);
     if (error) {
-      notify({
-        tone: "error",
-        title: "Не выполнено",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(failure("Не выполнено", error, () => void apply()));
       return;
     }
     setOpen(false);

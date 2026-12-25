@@ -1,6 +1,6 @@
 "use client";
 
-import { TASK_STATUS_LABELS, describeAppError, normalizeDbError } from "@teamspace/contracts";
+import { TASK_STATUS_LABELS, normalizeDbError } from "@teamspace/contracts";
 import { FileText, Link2, Unlink } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +9,7 @@ import { StatusIcon } from "@/components/tasks/bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SECTION_TITLE } from "@/components/ui/page";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { findDocuments, findTasks } from "@/lib/docs/api";
 import type { LinkedTaskView } from "@/lib/docs/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -18,6 +18,16 @@ import { LinkPicker } from "./link-picker";
 function useTaskLinks() {
   const router = useRouter();
   const { notify } = useToast();
+  async function unlink(task: string, document: string) {
+    const { error } = await createSupabaseBrowserClient().rpc("unlink_task_document", {
+      p_task: task,
+      p_document: document,
+    });
+    if (error) {
+      notify(failure("Связь не удалена", error, () => void unlink(task, document)));
+    }
+    router.refresh();
+  }
   return {
     async link(task: string, document: string) {
       const { error } = await createSupabaseBrowserClient().rpc("link_task_document", {
@@ -28,20 +38,7 @@ function useTaskLinks() {
       router.refresh();
       return null;
     },
-    async unlink(task: string, document: string) {
-      const { error } = await createSupabaseBrowserClient().rpc("unlink_task_document", {
-        p_task: task,
-        p_document: document,
-      });
-      if (error) {
-        notify({
-          tone: "error",
-          title: "Связь не удалена",
-          description: describeAppError(normalizeDbError(error)),
-        });
-      }
-      router.refresh();
-    },
+    unlink,
   };
 }
 

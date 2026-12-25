@@ -25,7 +25,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { decodeMentions, encodeMentions, formatTime, isRead, plural } from "@/lib/chat/format";
 import type { LinkedTask, MessageView } from "@/lib/chat/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -108,11 +108,7 @@ export const MessageItem = memo(function MessageItem({
       p_active: active,
     });
     if (error) {
-      notify({
-        tone: "error",
-        title: "Реакция не сохранена",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(failure("Реакция не сохранена", error, () => void react(emoji, active)));
     }
     emit({ type: "related", messageId: message.id });
   }
@@ -279,7 +275,7 @@ export const MessageItem = memo(function MessageItem({
                   title={people.map((item) => nameOf(item.user_id)).join(", ")}
                   onClick={() => void react(emoji, !mine(emoji))}
                   className={cn(
-                    "tabular flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium pointer-coarse:h-9 pointer-coarse:px-3",
+                    "tabular flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium pointer-coarse:h-11 pointer-coarse:px-3",
                     mine(emoji)
                       ? "border-primary/50 bg-primary-soft text-primary"
                       : "border-border bg-surface enabled:hover:border-muted",

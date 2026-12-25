@@ -126,6 +126,10 @@ export function TaskBoard({
           description: conflict
             ? "Карточку уже изменили в другой вкладке. Показано её текущее положение, повторите перемещение."
             : describeAppError(appError),
+          action:
+            appError.code === "TEMPORARY_FAILURE"
+              ? { label: "Повторить", onClick: () => move({ task, status, beforeId }, false) }
+              : undefined,
         });
         setAnnouncement(`${name} не перемещена`);
       } else {

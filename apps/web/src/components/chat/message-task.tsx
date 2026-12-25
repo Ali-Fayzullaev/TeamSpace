@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  TASK_STATUSES,
-  TASK_STATUS_LABELS,
-  describeAppError,
-  normalizeDbError,
-  type TaskStatus,
-} from "@teamspace/contracts";
+import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskStatus } from "@teamspace/contracts";
 import { ChevronDown, ListPlus, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -14,7 +8,7 @@ import { StatusIcon } from "@/components/tasks/bits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import type { LinkedTask } from "@/lib/chat/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
@@ -65,17 +59,8 @@ export function MessageTask({
       setSaved({ status: next, revision: data?.[0]?.new_revision ?? revision + 1 });
       return;
     }
-    const appError = normalizeDbError(error);
-    notify({
-      tone: "error",
-      title: "Статус не изменён",
-      description: describeAppError(appError),
-      // Повтор с прежней ревизией безопасен: если первый запрос дошёл, база ответит конфликтом.
-      action:
-        appError.code === "TEMPORARY_FAILURE"
-          ? { label: "Повторить", onClick: () => void move(next, revision) }
-          : undefined,
-    });
+    // Повтор с прежней ревизией безопасен: если первый запрос дошёл, база ответит конфликтом.
+    notify(failure("Статус не изменён", error, () => void move(next, revision)));
   }
 
   const key = `${task.projectKey}-${task.number}`;

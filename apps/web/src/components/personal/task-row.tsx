@@ -51,6 +51,10 @@ export function DueMenu({ task, today }: { task: MyTask; today: string }) {
           appError.code === "CONFLICT"
             ? "Задачу уже изменили в другой вкладке. Показаны свежие данные, повторите действие."
             : describeAppError(appError),
+        action:
+          appError.code === "TEMPORARY_FAILURE"
+            ? { label: "Повторить", onClick: () => void move(due) }
+            : undefined,
       });
     } else {
       notify({

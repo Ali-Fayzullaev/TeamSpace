@@ -38,6 +38,8 @@ type Props = {
   members: MemberOption[];
   /** Колонка, из которой открыли окно. */
   status?: TaskStatus;
+  /** Исполнитель, выбранный заранее. */
+  assignee?: string;
 };
 
 export function CreateTaskDialog({
@@ -81,6 +83,7 @@ function CreateTaskForm({
   projects,
   members,
   status = "todo",
+  assignee = "",
   formId,
   onPending,
   onDone,
@@ -121,10 +124,16 @@ function CreateTaskForm({
       return;
     }
     const task = created[0];
-    notify({ tone: "success", title: `Создана задача ${project.key}-${task?.task_number}` });
+    const opens = projects.length > 1;
+    const open = () => task && router.push(`/w/${slug}/tasks/${task.task_id}`);
+    notify({
+      tone: "success",
+      title: `Создана задача ${project.key}-${task?.task_number}`,
+      action: opens ? undefined : { label: "Открыть", onClick: open },
+    });
     onDone();
     // Из общего меню новой задачи на экране нет, поэтому открываем её карточку.
-    if (projects.length > 1 && task) router.push(`/w/${slug}/tasks/${task.task_id}`);
+    if (opens) open();
     else router.refresh();
   }
 
@@ -157,7 +166,7 @@ function CreateTaskForm({
             </option>
           ))}
         </Select>
-        <Select name="assignee" label="Исполнитель" defaultValue="">
+        <Select name="assignee" label="Исполнитель" defaultValue={assignee}>
           <option value="">Без исполнителя</option>
           {members
             .filter((member) => member.role !== "viewer")

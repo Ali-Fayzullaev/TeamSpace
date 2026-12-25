@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { SECTION_TITLE } from "@/components/ui/page";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import {
   createDocument,
   fetchDocument,
@@ -306,11 +306,7 @@ export function DocumentView(props: Props) {
       p_archived: archived,
     });
     if (error) {
-      notify({
-        tone: "error",
-        title: "Не выполнено",
-        description: describeAppError(normalizeDbError(error)),
-      });
+      notify(failure("Не выполнено", error, () => void setArchived(archived)));
       return;
     }
     notify({ tone: "success", title: archived ? "Документ в архиве" : "Документ восстановлен" });

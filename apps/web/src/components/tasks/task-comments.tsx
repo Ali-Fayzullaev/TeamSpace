@@ -8,7 +8,7 @@ import { RichText } from "@/components/chat/rich-text";
 import { Button } from "@/components/ui/button";
 import { SECTION_TITLE } from "@/components/ui/page";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { readDraft, writeDraft } from "@/lib/chat/drafts";
@@ -82,11 +82,7 @@ function Comments({
       p_comment: id,
     });
     if (rpcError) {
-      notify({
-        tone: "error",
-        title: "Комментарий не удалён",
-        description: describeAppError(normalizeDbError(rpcError)),
-      });
+      notify(failure("Комментарий не удалён", rpcError, () => void remove(id)));
     }
     router.refresh();
   }

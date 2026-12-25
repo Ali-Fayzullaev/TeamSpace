@@ -14,7 +14,7 @@ export default function ResetPasswordPage() {
         <Link
           href="/login"
           prefetch={false}
-          className="text-primary font-medium underline-offset-4 hover:underline"
+          className="text-primary inline-flex items-center font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
         >
           Вернуться ко входу
         </Link>

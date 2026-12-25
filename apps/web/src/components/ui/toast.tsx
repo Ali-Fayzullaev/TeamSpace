@@ -1,5 +1,6 @@
 "use client";
 
+import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import {
   createContext,
@@ -23,9 +24,32 @@ type Toast = {
   action?: { label: string; onClick: () => void };
 };
 
+export type ToastInput = Omit<Toast, "id">;
+
 type ToastContextValue = {
-  notify: (toast: Omit<Toast, "id">) => void;
+  notify: (toast: ToastInput) => void;
 };
+
+/**
+ * Ошибка команды. Кнопка «Повторить» появляется, только если сбой временный, то есть повтор может
+ * помочь, а вызывающий код передал безопасный повтор: второе выполнение ничего не удвоит.
+ */
+export function failure(
+  title: string,
+  error: Parameters<typeof normalizeDbError>[0],
+  retry?: () => void,
+): ToastInput {
+  const appError = normalizeDbError(error);
+  return {
+    tone: "error",
+    title,
+    description: describeAppError(appError),
+    action:
+      retry && appError.code === "TEMPORARY_FAILURE"
+        ? { label: "Повторить", onClick: retry }
+        : undefined,
+  };
+}
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
@@ -49,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const notify = useCallback(
-    (toast: Omit<Toast, "id">) => {
+    (toast: ToastInput) => {
       const id = nextId.current++;
       // Повторная ошибка заменяет прежнюю, а не копится рядом.
       setToasts((current) => [
@@ -92,7 +116,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="mt-2.5 pointer-coarse:h-11"
+                    className="mt-2.5"
                     onClick={() => {
                       dismiss(toast.id);
                       toast.action?.onClick();

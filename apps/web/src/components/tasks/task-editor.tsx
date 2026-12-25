@@ -8,7 +8,6 @@ import {
   TASK_PRIORITY_LABELS,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
-  describeAppError,
   normalizeDbError,
   taskTitleSchema,
   type Json,
@@ -38,7 +37,7 @@ import { cn } from "@/components/ui/cn";
 import { Input } from "@/components/ui/input";
 import { SECTION_TITLE } from "@/components/ui/page";
 import { PROPERTY_ROW, Select } from "@/components/ui/select";
-import { useToast } from "@/components/ui/toast";
+import { failure, useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { useUnsavedWarning } from "@/components/ui/use-unsaved-warning";
 import { readDraft, writeDraft } from "@/lib/chat/drafts";
@@ -105,11 +104,7 @@ export function TaskEditor({
         const { error, revision: next } = await result;
         if (next) revision.current = next;
         if (error) {
-          notify({
-            tone: "error",
-            title: "Изменение не сохранено",
-            description: describeAppError(normalizeDbError(error)),
-          });
+          notify(failure("Изменение не сохранено", error, () => void run(patch, command)));
         }
         startTransition(() => router.refresh());
         resolve(!error);
