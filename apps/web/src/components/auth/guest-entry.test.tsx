@@ -52,6 +52,8 @@ describe("GuestEntry", () => {
     render(<GuestEntry />);
     await press();
     expect(mocks.push).toHaveBeenCalledWith("/w/demo-1/chat/c1");
+    // Лишнее обновление загружало бы страницу чата второй раз.
+    expect(mocks.refresh).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -100,9 +102,11 @@ describe("GuestEntry", () => {
     mocks.signInAnonymously.mockReturnValue(new Promise(() => {}));
     render(<GuestEntry />);
     await press();
-    expect(button()).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Готовим пример…" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Готовим пример…");
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(screen.getByRole("alert")).toHaveTextContent(FAILED);
     expect(button()).toBeEnabled();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });

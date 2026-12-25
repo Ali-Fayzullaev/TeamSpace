@@ -1,13 +1,15 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { useHydrated } from "@/components/ui/use-hydrated";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FormMessage } from "./auth-shell";
 
+const WAITING = "Готовим пример…";
 const BUSY = "Сейчас демо открывают слишком часто. Попробуйте через час.";
 const FAILED = "Не удалось открыть демо. Попробуйте ещё раз через минуту.";
 /** Если Supabase не отвечает, браузер ждал бы минутами. Обычно вход занимает до 5 секунд. */
@@ -35,24 +37,27 @@ async function enter(): Promise<Entered> {
 export function GuestButton({ primary }: { primary: boolean }) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const [pending, setPending] = useState(false);
+  const [entering, setEntering] = useState(false);
+  // Переход держит ожидание, пока чат не откроется. По «Назад» кнопка снова обычная.
+  const [opening, startOpening] = useTransition();
+  const waiting = entering || opening;
   const [error, setError] = useState<string | null>(null);
 
   async function start() {
-    setPending(true);
+    setEntering(true);
     setError(null);
     // Опоздавший вход не мешает: повторное нажатие откроет то же пространство.
     const timeout = new Promise<Entered>((resolve) =>
       setTimeout(() => resolve({ error: FAILED }), TIMEOUT_MS),
     );
     const entered = await Promise.race([enter(), timeout]).catch(() => ({ error: FAILED }));
+    setEntering(false);
     if ("error" in entered) {
       setError(entered.error);
-      setPending(false);
       return;
     }
-    router.push(entered.path);
-    router.refresh();
+    // Без refresh(): чат ещё не открывали, переход и так берёт его с сервера под новым входом.
+    startOpening(() => router.push(entered.path));
   }
 
   return (
@@ -60,14 +65,29 @@ export function GuestButton({ primary }: { primary: boolean }) {
     <div className={cn("flex flex-col gap-3", primary && "w-full sm:w-min")}>
       <Button
         variant={primary ? "primary" : "secondary"}
-        loading={pending}
-        disabled={!hydrated}
+        disabled={!hydrated || waiting}
+        aria-busy={waiting || undefined}
         onClick={() => void start()}
         // До загрузки скриптов кнопка ещё не нажимается, но выглядит как обычно и не мигает.
-        className={cn("w-full", primary && "h-11! px-6!", !hydrated && "disabled:opacity-100!")}
+        className={cn("w-full disabled:opacity-100!", primary && "h-11! px-6!")}
       >
-        Попробовать без регистрации
+        {/* Обе подписи в одной ячейке: ширина кнопки в ожидании не меняется. */}
+        <span className="grid place-items-center *:col-start-1 *:row-start-1">
+          <span aria-hidden={waiting || undefined} className={cn(waiting && "invisible")}>
+            Попробовать без регистрации
+          </span>
+          {waiting ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {WAITING}
+            </span>
+          ) : null}
+        </span>
       </Button>
+      {/* Отключённая кнопка теряет фокус, поэтому ожидание объявляется отдельно. */}
+      <span role="status" className="sr-only">
+        {waiting ? WAITING : null}
+      </span>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
     </div>
   );
