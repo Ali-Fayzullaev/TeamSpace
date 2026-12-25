@@ -4,7 +4,7 @@
 
 **Обновлено:** 2026-12-25
 **Текущая ветка:** `main`
-**Pull Request:** #1–#20 слиты в `main`.
+**Pull Request:** #1–#21 слиты в `main`.
 **Репозиторий:** [Ali-Fayzullaev/TeamSpace](https://github.com/Ali-Fayzullaev/TeamSpace) (публичный)
 **Следующий конкретный шаг:** ручной проход с программой чтения с экрана и на настоящем телефоне ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)).
 
@@ -23,7 +23,7 @@
 | 7   | Устойчивость    | **Слит в main** | A25–A31      | Работа без сети, живые доски, отзыв доступа, доступность, замеры, копии. pgTAP 274/274, e2e 135.                     |
 | 8   | Выпуск          | **Слит в main** | A01–A32      | Демоданные, ролик, главная страница, Firefox и WebKit, эталоны, чистая установка, отчёт о приёмке.                   |
 
-## Ветка design-polish: живое демо и путь «сообщение → Готово»
+## Версия 1.4.0: живое демо и путь «сообщение → Готово»
 
 - [x] Пример гостя: `start_guest` в миграции `20261229090000_guest_demo`. Сколько строк в примере, записано в `private.guest_samples`, и пределы считаются сверх него. У прежних гостей без этой записи пределы прежние.
 - [x] Чат: `components/chat/message-task.tsx` — подсказка, кнопка и карточка со сменой статуса. Подсказка помнится в `localStorage` отдельно для каждого человека.
@@ -260,4 +260,4 @@
 - Pull Request этапа 8: [#8](https://github.com/Ali-Fayzullaev/TeamSpace/pull/8)
 - Исправление запуска после перезагрузки: [#9](https://github.com/Ali-Fayzullaev/TeamSpace/pull/9)
 - Личные сообщения и новый вид: [#11](https://github.com/Ali-Fayzullaev/TeamSpace/pull/11)
-- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0), [v1.2.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.2.0)
+- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0), [v1.2.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.2.0), [v1.3.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.3.0), [v1.4.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.4.0)
