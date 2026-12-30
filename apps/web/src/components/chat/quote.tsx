@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/cn";
 import { quoteLine } from "@/lib/chat/format";
 import type { QuoteView } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
-import { personText } from "./person-avatar";
+import { personText } from "./person-tone";
 
 /** Начало сообщения, на которое отвечают. С обработчиком это кнопка, ведущая к нему. */
 export function Quote({

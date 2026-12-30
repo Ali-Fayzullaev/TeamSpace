@@ -1,5 +1,5 @@
 import type { ProjectColor } from "@teamspace/contracts";
-import { Initials } from "@/components/chat/person-avatar";
+import { Initials } from "@/components/ui/initials";
 import { cn } from "@/components/ui/cn";
 
 const DOT: Record<ProjectColor, string> = {

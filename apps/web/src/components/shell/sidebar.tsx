@@ -5,7 +5,7 @@ import { ChevronsUpDown, Settings } from "@/components/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Initials } from "@/components/chat/person-avatar";
+import { Initials } from "@/components/ui/initials";
 import { useLive } from "@/components/live/live-provider";
 import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";

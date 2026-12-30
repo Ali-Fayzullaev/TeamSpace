@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "@/components/ui/icons";
-import { Initials } from "@/components/chat/person-avatar";
+import { Initials } from "@/components/ui/initials";
 import { redirect } from "next/navigation";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Logo } from "@/components/brand/logo";
