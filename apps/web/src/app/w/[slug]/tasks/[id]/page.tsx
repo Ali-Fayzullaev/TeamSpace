@@ -1,6 +1,7 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { ChevronRight, MessageSquare } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { PersonAvatar } from "@/components/chat/person-avatar";
 import { LinkedDocuments } from "@/components/docs/linked-items";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { ProjectTile } from "@/components/projects/color";
@@ -91,23 +92,29 @@ export default async function TaskPage({
               <Link
                 href={`/w/${slug}/chat/${source.channel_id}?message=${source.id}`}
                 aria-label="Открыть исходное сообщение"
-                className="bg-background hover:bg-surface-muted flex items-center gap-3 rounded-[var(--radius-control)] px-4 py-2.5 transition-colors duration-150"
+                className="group flex w-fit max-w-full items-start gap-2.5"
               >
-                <MessageSquare className="text-muted size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="text-muted block truncate text-xs leading-[18px]">
-                    {source.direct ? "Из личной переписки" : `Из канала «${source.channelName}»`} ·{" "}
-                    {nameOf(source.author_id)}
+                <PersonAvatar
+                  name={nameOf(source.author_id)}
+                  userId={source.author_id}
+                  className="size-9 text-xs"
+                />
+                {/* Задача началась с этого сообщения: оно выглядит так же, как в чате. */}
+                <span className="bg-field group-hover:bg-surface-muted min-w-0 rounded-[18px] rounded-tl-[5px] px-3.5 py-2 transition-colors duration-150">
+                  <span className="block truncate text-[13px] leading-5">
+                    <span className="font-semibold">{nameOf(source.author_id)}</span>{" "}
+                    <span className="text-muted">
+                      {source.direct ? "в личной переписке" : `в канале «${source.channelName}»`}
+                    </span>
                   </span>
                   {source.deleted_at ? (
                     <span className="text-muted block text-sm italic">Сообщение удалено</span>
                   ) : (
-                    <span className="block truncate text-sm">
+                    <span className="line-clamp-2 text-[15px] leading-[22px]">
                       {suggestTaskTitle(decodeMentions(source.body, nameOf)) || "Вложение"}
                     </span>
                   )}
                 </span>
-                <ChevronRight className="text-muted size-4 shrink-0" aria-hidden="true" />
               </Link>
             ) : null}
           </div>

@@ -150,7 +150,7 @@ export function AppShell({
         <Resizer key={place} panel={place} label="Ширина боковой панели" />
       </aside>
 
-      <div className="bg-surface flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2">
+      <div className="bg-surface has-data-desk:bg-field flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2">
         {/* Рамка листа неподвижна, содержимое прокручивается под ней вместе со страницей. */}
         <div
           aria-hidden="true"

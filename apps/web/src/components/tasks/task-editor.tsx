@@ -45,6 +45,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import type { LabelOption, MemberOption, TaskDetailView } from "@/lib/tasks/types";
 import { PriorityIcon, StatusIcon } from "./status-icon";
+import { STATUS_MARK } from "./status-mark";
 
 type Supabase = ReturnType<typeof createSupabaseBrowserClient>;
 type DbError = Parameters<typeof normalizeDbError>[0];
@@ -140,11 +141,15 @@ export function TaskEditor({
       <aside
         aria-label="Свойства задачи"
         data-hydrating={hydrated ? undefined : ""}
-        className="border-border flex h-fit flex-col gap-1 rounded-[var(--radius-card)] border p-3 pl-4 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        className="bg-field flex h-fit flex-col gap-1 rounded-[18px] p-3 pl-4 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
         <Select
           inline
-          leading={<StatusIcon status={shown.status} />}
+          leading={
+            // Галочка внутри круга того же цвета, что и сама отметка.
+            <StatusIcon status={shown.status} className="text-current! [--status-tick:#18804f]" />
+          }
+          mark={STATUS_MARK[shown.status]}
           label="Статус"
           value={shown.status}
           disabled={!canChange}
@@ -407,7 +412,7 @@ function TaskText({
         readOnly={!canWrite || !draftKey}
         error={error}
         singleLine
-        className="text-[26px] leading-[34px] font-semibold tracking-[-0.02em]"
+        className="text-[28px] leading-9 font-semibold tracking-[-0.02em]"
         onChange={(event) => setDraft({ ...draft, title: event.target.value })}
       />
       <PlainField
@@ -538,17 +543,19 @@ function Checklist({
       <div className="flex items-center gap-3">
         <h2 id="checklist-title" className={SECTION_TITLE}>
           Чек-лист
-          <span className="text-muted tabular font-medium">
-            {done}/{items.length}
-          </span>
+          {items.length > 0 ? (
+            <span className="text-muted tabular font-medium">
+              {done}/{items.length}
+            </span>
+          ) : null}
         </h2>
         {items.length > 0 ? (
           <span
             aria-hidden="true"
-            className="bg-surface-muted h-1 w-24 overflow-hidden rounded-full"
+            className="bg-surface-muted h-1.5 w-28 overflow-hidden rounded-full"
           >
             <span
-              className="bg-success block h-full rounded-full transition-[width] duration-200"
+              className="bg-done block h-full rounded-full transition-[width] duration-200"
               style={{ width: `${(done / items.length) * 100}%` }}
             />
           </span>
@@ -581,7 +588,6 @@ function Checklist({
                         }),
                     );
                   }}
-                  className="size-[18px] shrink-0 accent-[var(--ts-primary)]"
                 />
                 <span className={cn("min-w-0 break-words", item.done && "text-muted line-through")}>
                   {item.title}

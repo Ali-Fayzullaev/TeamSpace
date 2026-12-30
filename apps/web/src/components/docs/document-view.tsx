@@ -341,11 +341,15 @@ export function DocumentView(props: Props) {
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,760px)] justify-center gap-10 xl:grid-cols-[minmax(0,760px)_220px]">
-      <article className="flex min-w-0 flex-col gap-4">
+    // data-desk красит лист оболочки в цвет стола: документ лежит на нём бумагой.
+    <div
+      data-desk
+      className="grid grid-cols-[minmax(0,860px)] justify-center gap-8 xl:grid-cols-[minmax(0,860px)_200px]"
+    >
+      <article className="bg-surface flex min-w-0 flex-col gap-4 max-md:-mx-4 max-md:-mt-5 max-md:px-4 max-md:pt-4 max-md:pb-8 md:rounded-xl md:px-10 md:pt-6 md:pb-10 md:shadow-[0_0_0_1px_rgb(19_26_69/0.05),0_10px_30px_-18px_rgb(19_26_69/0.35)] xl:px-[50px]">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {props.path}
-          <div className="flex items-center gap-1 max-sm:-ml-2">
+          <div className="flex items-center gap-1">
             {doc.archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
             {!editable && !doc.archived ? <Badge>Только чтение</Badge> : null}
             <OutlineMenu saver={saver} onGo={goToHeading} />

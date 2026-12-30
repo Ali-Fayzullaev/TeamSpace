@@ -1,11 +1,11 @@
 "use client";
 
-import { TASK_STATUS_LABELS, normalizeDbError } from "@teamspace/contracts";
+import { normalizeDbError } from "@teamspace/contracts";
 import { FileText, Link2, Unlink } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
-import { StatusIcon } from "@/components/tasks/bits";
+import { StatusChip } from "@/components/tasks/status-chip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SECTION_TITLE } from "@/components/ui/page";
@@ -120,12 +120,11 @@ const addButton = (onClick: () => void, label: string) => (
 function TaskLabel({ task }: { task: LinkedTaskView }) {
   return (
     <>
-      <StatusIcon status={task.status} />
-      <span className="sr-only">{TASK_STATUS_LABELS[task.status]}:</span>
       <span className="text-muted tabular shrink-0 text-xs font-medium">
         {task.projectKey}-{task.number}
       </span>
-      <span className="min-w-0 truncate">{task.title}</span>
+      <span className="min-w-0 flex-1 truncate">{task.title}</span>
+      <StatusChip status={task.status} />
     </>
   );
 }

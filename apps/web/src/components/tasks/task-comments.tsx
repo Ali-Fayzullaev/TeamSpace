@@ -156,10 +156,16 @@ function Comments({
                   // Другой текст — другая команда: прежний ключ вернул бы старый комментарий.
                   setClientId(null);
                 }}
-                className="placeholder:text-muted block w-full resize-y bg-transparent px-3.5 pt-3 text-sm leading-[22px] outline-none"
+                className="placeholder:text-muted block field-sizing-content max-h-80 min-h-14 w-full resize-none bg-transparent px-3.5 pt-3 text-sm leading-[22px] outline-none"
               />
               <div className="flex justify-end px-2 pb-2">
-                <SubmitButton loading={pending} size="sm" className="pointer-coarse:h-11!">
+                <SubmitButton
+                  loading={pending}
+                  size="sm"
+                  // Пока писать нечего, красного на экране нет.
+                  variant={body.trim() ? "primary" : "secondary"}
+                  className="pointer-coarse:h-11!"
+                >
                   Отправить комментарий
                 </SubmitButton>
               </div>
