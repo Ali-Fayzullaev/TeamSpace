@@ -1,7 +1,7 @@
 import { TASK_STATUS_LABELS, todayInTimezone } from "@teamspace/contracts";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RoomPicture } from "@/components/brand/room-picture";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { FirstRun } from "@/components/personal/first-run";
 import { StatCard } from "@/components/personal/stat-card";
@@ -186,7 +186,7 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
       fit: fit(documentsAlways, index, others + documentsTop + (index + 1) * SIZE.document),
     }))
     .filter((item) => item.fit !== null);
-  // Дел мало: рядом со срочной задачей появляется уголок комнаты и занимает свободную высоту.
+  // Дел мало: рядом со срочной задачей появляется рисунок и занимает свободную высоту.
   const calm = !chart && first.length < 3 && week.length <= ALWAYS.week;
   const canWrite = !workspace.archived && role !== "viewer";
   const date = new Intl.DateTimeFormat("ru-RU", {
@@ -451,7 +451,7 @@ export default async function TodayPage({ params }: { params: Promise<{ slug: st
           >
             {calm ? (
               <div className="relative min-h-[200px] w-[min(620px,36vw)] shrink-0 self-stretch max-lg:hidden [@media(max-height:799px)]:hidden">
-                <RoomPicture name={first.length > 0 ? "table" : "cat"} size="fluid" />
+                <GlassPicture name={first.length > 0 ? "board" : "done"} size="fluid" />
               </div>
             ) : null}
             <div className="flex min-w-0 flex-1 flex-col gap-3">

@@ -92,7 +92,7 @@ export default async function MyTasksPage({
       {visible.length === 0 ? (
         <EmptyState
           panel
-          picture="cat"
+          picture="done"
           title={
             show === "overdue"
               ? "Просроченных задач нет"

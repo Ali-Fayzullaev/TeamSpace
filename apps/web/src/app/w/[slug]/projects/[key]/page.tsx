@@ -205,7 +205,7 @@ export default async function ProjectPage({
       {tasks.length === 0 ? (
         <EmptyState
           panel
-          picture="table"
+          picture="board"
           title={filtered ? "Нет задач по этим фильтрам" : "Пока нет задач"}
           action={
             filtered ? (

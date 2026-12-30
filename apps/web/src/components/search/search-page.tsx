@@ -186,7 +186,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
         ) : (
           <EmptyState
             panel
-            picture="lamp"
+            picture="lost"
             title="Ничего не найдено"
             action={
               filtered ? (

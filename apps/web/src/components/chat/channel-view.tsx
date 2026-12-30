@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RoomPicture } from "@/components/brand/room-picture";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { useLive, useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -187,7 +187,7 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
               <DirectIntro name={channel.name} writable={writable} />
             ) : (
               <div className="m-auto flex flex-col items-center gap-2 px-6 py-4 text-center">
-                <RoomPicture name="cat" className="mb-3" />
+                <GlassPicture name="chat" className="mb-3" />
                 <h2 className="text-xl font-semibold tracking-[-0.02em]">Здесь пока тихо</h2>
                 <p className="text-muted text-sm">
                   {writable

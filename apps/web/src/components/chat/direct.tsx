@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Lock, Search, SquarePen } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { RoomPicture } from "@/components/brand/room-picture";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { TypingContext, useLive, useOnline } from "@/components/live/live-provider";
 import { typingPlace, usePresence } from "@/components/live/use-presence";
 import { Button } from "@/components/ui/button";
@@ -217,7 +217,7 @@ export function DirectTyping({ channelId, children }: { channelId: string; child
 export function DirectIntro({ name, writable }: { name: string; writable: boolean }) {
   return (
     <div className="m-auto flex max-w-sm flex-col items-center gap-2 px-6 py-4 text-center">
-      <RoomPicture name="lamp" className="mb-3" />
+      <GlassPicture name="chat" className="mb-3" />
       <h2 className="text-xl font-semibold tracking-[-0.02em]">{name}</h2>
       <p className="text-muted text-sm">
         {writable

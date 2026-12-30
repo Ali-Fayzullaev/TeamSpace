@@ -110,7 +110,7 @@ export default async function DocumentsPage({
       {visible.length === 0 ? (
         <EmptyState
           panel
-          picture="lamp"
+          picture="document"
           title={archived ? "В архиве пусто" : "Пока нет документов"}
           action={
             archived ? (

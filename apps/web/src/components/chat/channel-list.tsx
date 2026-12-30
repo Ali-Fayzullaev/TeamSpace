@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { DesktopAlertsOffer } from "@/components/personal/desktop-alerts";
-import { RoomPicture } from "@/components/brand/room-picture";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -294,7 +294,7 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
 export function ChatIndex() {
   return (
     <div className="glass flex h-full flex-col items-center justify-center gap-6 rounded-[var(--radius-panel)] px-6">
-      <RoomPicture name="table" size="large" />
+      <GlassPicture name="chat" size="large" />
       <p className="max-w-[16em] text-center text-xl leading-7 font-semibold text-balance">
         Выберите чат, чтобы начать переписку
       </p>

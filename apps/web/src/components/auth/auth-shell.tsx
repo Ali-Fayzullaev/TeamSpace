@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
-import { RoomDoor } from "@/components/brand/room-picture";
+import { ChatWindow } from "@/components/landing/windows";
 import { preloadAppFont } from "@/lib/fonts";
 
 /** Общая рамка страниц входа: одна компактная форма по центру (раздел 3.2 ТЗ). */
@@ -30,12 +30,8 @@ export function AuthShell({
             <Logo />
           </Link>
         </header>
-        <main className="grid flex-1 place-items-center px-4 pb-16 max-lg:items-start">
+        <main className="grid flex-1 place-items-center px-4 pb-16 max-lg:items-start max-lg:pt-4">
           <div className="w-full max-w-[440px]">
-            <RoomDoor
-              className="mb-3.5 h-[176px] w-full rounded-[var(--radius-panel)] object-[50%_42%] lg:hidden!"
-              sizes="440px"
-            />
             <div className="glass rounded-[var(--radius-panel)] p-5 md:p-8">
               <h1 className="text-[30px] leading-9 font-semibold tracking-[-0.03em]">{title}</h1>
               {description ? <p className="text-muted mt-1.5 text-[15px]">{description}</p> : null}
@@ -47,12 +43,14 @@ export function AuthShell({
           </div>
         </main>
       </div>
-      {/* Та же комната, что на главной: за дверью работают. */}
-      <div className="sticky top-0 hidden h-dvh p-4 lg:block">
-        <RoomDoor
-          className="size-full rounded-[var(--radius-panel)] object-[78%_72%]"
-          sizes="55vw"
-        />
+      {/* Окно чата из рассказа на главной: ответ уже пришёл. */}
+      <div
+        aria-hidden="true"
+        className="sticky top-0 hidden h-dvh grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden perspective-[1700px] lg:grid"
+      >
+        <div className="scale-[0.7] rotate-x-6 rotate-y-[-17deg] rotate-z-2 xl:scale-[0.92] 2xl:scale-[1.15]">
+          <ChatWindow still />
+        </div>
       </div>
     </div>
   );

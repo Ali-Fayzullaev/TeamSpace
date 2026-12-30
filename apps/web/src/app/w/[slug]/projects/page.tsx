@@ -146,7 +146,7 @@ export default async function ProjectsPage({
       ) : (
         <EmptyState
           panel
-          picture="table"
+          picture="board"
           title={query ? "Ничего не найдено" : archived ? "В архиве пусто" : "Пока нет проектов"}
           action={
             query || archived ? (

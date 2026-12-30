@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RoomPicture, type RoomCorner } from "@/components/brand/room-picture";
+import { GlassPicture, type Picture } from "@/components/brand/glass-picture";
 import { ShellTools } from "@/components/shell/shell-tools";
 import { cn } from "./cn";
 
@@ -78,8 +78,7 @@ export function EmptyState({
 }: {
   /** На экране, который сам раскладывает панели, пустому состоянию нужна своя. */
   panel?: boolean;
-  /** Уголок той же комнаты, что на главной. */
-  picture: RoomCorner;
+  picture: Picture;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
@@ -91,7 +90,7 @@ export function EmptyState({
         panel && "glass flex-1 justify-center rounded-[var(--radius-panel)]",
       )}
     >
-      <RoomPicture name={picture} />
+      <GlassPicture name={picture} />
       <div className="flex flex-col gap-1.5">
         <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">{title}</h2>
         {children ? <p className="text-muted mx-auto max-w-[420px] text-sm">{children}</p> : null}

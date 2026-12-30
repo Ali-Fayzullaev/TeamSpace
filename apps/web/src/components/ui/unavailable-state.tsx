@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { RoomPicture } from "@/components/brand/room-picture";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { buttonClass } from "./button";
 import { cn } from "./cn";
 
@@ -11,7 +11,7 @@ import { cn } from "./cn";
 export function UnavailableState({ standalone = false }: { standalone?: boolean }) {
   const content = (
     <div className="flex max-w-sm flex-col items-center text-center">
-      <RoomPicture name="lamp" />
+      <GlassPicture name="lost" />
       <h1 className="mt-5 text-xl leading-7 font-semibold">Материал недоступен</h1>
       <p className="text-muted mt-2 text-sm">
         Ссылка устарела, материал удалён или у вас нет доступа к этому пространству.

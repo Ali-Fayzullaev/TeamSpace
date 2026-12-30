@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLive } from "@/components/live/live-provider";
-import { RoomDoor, RoomPicture } from "@/components/brand/room-picture";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { ProjectDialog } from "@/components/projects/project-dialog";
 import { Button, buttonClass } from "@/components/ui/button";
 import { failure, useToast } from "@/components/ui/toast";
@@ -73,12 +73,7 @@ export function FirstRun() {
       aria-labelledby="first-run"
       className="glass flex gap-8 rounded-[var(--radius-panel)] p-5 max-md:flex-col max-md:gap-5 md:items-center md:p-7 md:pr-9"
     >
-      <div className="max-md:hidden">
-        <RoomPicture name="table" />
-      </div>
-      <div className="md:hidden">
-        <RoomDoor sizes="100vw" className="h-36 w-full rounded-xl object-[50%_46%]" />
-      </div>
+      <GlassPicture name="board" className="shrink-0 max-md:mx-auto" />
       <div className="min-w-0 flex-1">
         <h2 id="first-run" className="text-xl leading-7 font-semibold">
           С чего начать

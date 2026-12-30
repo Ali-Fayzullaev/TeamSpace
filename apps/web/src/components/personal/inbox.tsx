@@ -124,7 +124,7 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
       ) : items.length === 0 ? (
         <EmptyState
           panel
-          picture="cat"
+          picture="done"
           title="Новых уведомлений нет"
           action={
             <Link
