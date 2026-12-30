@@ -20,7 +20,7 @@ import {
   PinOff,
   Reply,
   Trash2,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -39,10 +39,10 @@ import { Quote } from "./quote";
 import { Receipt } from "./receipt";
 import { RichText } from "./rich-text";
 
-/** Пузырь сообщения: своё справа на цветном фоне, чужое слева на белом. */
+/** Пузырь сообщения: своё справа чёрное, чужое слева почти белое. Ночью цвета меняются местами. */
 export const BUBBLE =
-  "shadow-raised relative min-w-0 max-w-[min(85%,620px)] rounded-[18px] px-3.5 py-2 pointer-coarse:max-w-[calc(100%-5.25rem)]";
-export const OWN_BUBBLE = "bg-bubble";
+  "relative min-w-0 max-w-[min(85%,620px)] rounded-[20px] px-3.5 py-2 pointer-coarse:max-w-[calc(100%-5.25rem)]";
+export const OWN_BUBBLE = "ink";
 /** Отметка задачи висит на нижнем краю сообщения: место для неё есть и внутри, и под ним. */
 const HANGING = "mb-4 pointer-coarse:mb-5.5";
 const HANGING_BELOW = "min-w-[236px] pb-6 pointer-coarse:pb-7";
@@ -152,7 +152,7 @@ export const MessageItem = memo(function MessageItem({
           aria-label={`${REACTION_LABELS[emoji]}${mine(emoji) ? ", снять" : ""}`}
           onSelect={() => void react(emoji, !mine(emoji))}
           className={cn(
-            "data-[highlighted]:bg-surface-muted grid size-9 cursor-default place-items-center rounded-lg text-lg outline-none pointer-coarse:size-11",
+            "data-[highlighted]:bg-surface-muted grid size-9 cursor-default place-items-center rounded-full text-lg outline-none pointer-coarse:size-11",
             mine(emoji) && "bg-primary-soft",
           )}
         >
@@ -209,8 +209,8 @@ export const MessageItem = memo(function MessageItem({
         }}
         className={cn(
           BUBBLE,
-          own ? OWN_BUBBLE : "bg-surface",
-          !compact && (own ? "rounded-tr-[5px]" : "rounded-tl-[5px]"),
+          own ? OWN_BUBBLE : "bg-card",
+          !compact && (own ? "rounded-tr-[6px]" : "rounded-tl-[6px]"),
           (task || suggested) && [HANGING, beside ? HANGING_BESIDE : HANGING_BELOW],
         )}
       >
@@ -266,7 +266,6 @@ export const MessageItem = memo(function MessageItem({
             key={task.id}
             task={task}
             writable={writable}
-            own={own}
             fresh={!hadTask}
             takeFocus={created !== null}
           />
@@ -291,7 +290,7 @@ export const MessageItem = memo(function MessageItem({
                     "tabular flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium pointer-coarse:h-11 pointer-coarse:px-3",
                     mine(emoji)
                       ? "border-primary/50 bg-primary-soft text-primary"
-                      : "border-border bg-surface enabled:hover:border-muted",
+                      : "border-border bg-surface-muted enabled:hover:border-border-strong",
                   )}
                 >
                   <span aria-hidden="true">{emoji}</span>
@@ -503,7 +502,7 @@ function EditForm({ message, onDone }: { message: MessageView; onDone: () => voi
       }}
       className="flex w-[min(460px,64vw)] flex-col gap-2 py-1"
     >
-      <div className="border-border bg-surface field-focus rounded-[var(--radius-control)] border">
+      <div className="border-border bg-card field-focus rounded-[var(--radius-control)] border">
         <MentionTextarea
           value={text}
           channelId={message.channel_id}

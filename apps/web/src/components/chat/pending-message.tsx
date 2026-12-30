@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, FileText, RotateCw } from "lucide-react";
+import { Check, Clock, FileText, RotateCw } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import type { OutboxItem } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";

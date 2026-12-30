@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pin, X } from "lucide-react";
+import { Pin, X } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import { fetchPins, quoteOf } from "@/lib/chat/api";
 import { quoteLine } from "@/lib/chat/format";
@@ -45,22 +45,22 @@ export function PinnedBar({
   const place = pins.length > 1 ? ` ${index + 1} из ${pins.length}` : "";
   const line = quoteLine(quoteOf(pin), nameOf);
   return (
-    <div className="bg-warning-soft flex h-12 shrink-0 items-center pr-2 md:pr-5">
+    <div className="border-border flex h-12 shrink-0 items-center border-t pr-2 md:pr-4">
       <button
         type="button"
         onClick={() => {
           onJump(pin.id);
           setAt(index + 1);
         }}
-        className="hover:bg-mustard/15 flex h-full min-w-0 flex-1 items-center gap-3 px-4 text-left transition-colors duration-150 md:px-5"
+        className="hover:bg-surface-muted flex h-full min-w-0 flex-1 items-center gap-3 px-4 text-left transition-colors duration-150 md:px-5"
       >
-        <Pin className="text-warning size-4 shrink-0" aria-hidden="true" />
+        <Pin className="text-muted size-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1 text-[13px] leading-[18px]">
-          <span className="text-warning block truncate font-semibold">
+          <span className="block truncate font-semibold">
             Закреплённое сообщение
-            <span className="tabular font-normal">{place}</span>
+            <span className="text-muted tabular font-normal">{place}</span>
           </span>
-          <span className="block truncate">{line}</span>
+          <span className="text-muted block truncate">{line}</span>
         </span>
       </button>
       {writable ? (
@@ -69,7 +69,7 @@ export function PinnedBar({
           aria-label="Открепить сообщение"
           title="Открепить"
           onClick={() => void pinMessage(pin)}
-          className="text-warning hover:bg-mustard/20 grid size-9 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
+          className="text-muted hover:bg-surface-muted hover:text-text grid size-9 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
         >
           <X className="size-4" aria-hidden="true" />
         </button>

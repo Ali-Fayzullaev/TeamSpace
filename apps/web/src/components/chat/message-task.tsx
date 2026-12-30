@@ -1,7 +1,7 @@
 "use client";
 
 import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskStatus } from "@teamspace/contracts";
-import { Check, ChevronDown, ListPlus, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, ListPlus, Loader2, X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { StatusIcon } from "@/components/tasks/bits";
@@ -23,13 +23,11 @@ const HANGS =
 export function MessageTask({
   task,
   writable,
-  own,
   fresh,
   takeFocus,
 }: {
   task: LinkedTask;
   writable: boolean;
-  own: boolean;
   /** Задача появилась при человеке: карточка раскрывается, а не возникает рывком. */
   fresh: boolean;
   /** Задачу создал этот человек: фокус переходит на следующий шаг. */
@@ -91,7 +89,7 @@ export function MessageTask({
             href={`/w/${slug}/tasks/${task.id}`}
             className={cn(
               "mt-1.5 mb-1 flex items-baseline gap-2 rounded-xl px-3 py-2 text-sm leading-5 transition-colors duration-150 pointer-coarse:min-h-11",
-              own ? "bg-surface/65 hover:bg-surface" : "bg-surface-muted hover:bg-primary-soft",
+              "bg-surface-muted hover:bg-primary-soft",
             )}
           >
             <span className="text-muted tabular shrink-0 text-xs font-medium">{key}</span>
@@ -179,18 +177,18 @@ export function TaskSuggestion({
             type="button"
             aria-label="Закрыть подсказку"
             onClick={onCloseHint}
-            className="hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
+            className="hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : null}
-      {/* Человек начал писать ответ: главным становится «Отправить», а эта кнопка уступает ему красный. */}
+      {/* Человек начал писать ответ: главным становится «Отправить», а эта кнопка светлеет. */}
       <Button
         onClick={onCreate}
         className={cn(
           HANGS,
-          "group-has-data-ready/chat:bg-board h-9 rounded-full! px-4 group-has-data-ready/chat:shadow-[0_2px_0_#1b3285]",
+          "group-has-data-ready/chat:bg-surface group-has-data-ready/chat:text-text group-has-data-ready/chat:shadow-raised h-9 px-4",
         )}
       >
         <ListPlus className="size-4" aria-hidden="true" />

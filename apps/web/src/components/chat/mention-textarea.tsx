@@ -116,7 +116,7 @@ export function MentionTextarea({
           id={listId}
           role="listbox"
           aria-label="Упомянуть участника"
-          className="border-border bg-surface shadow-menu absolute bottom-full left-0 z-20 mb-2 w-[260px] max-w-full rounded-[var(--radius-card)] border p-1.5"
+          className="bg-surface border-border shadow-menu absolute bottom-full left-0 z-20 mb-2 w-[260px] max-w-full rounded-[var(--radius-card)] border p-1.5"
         >
           {options.map((member, index) => (
             <li

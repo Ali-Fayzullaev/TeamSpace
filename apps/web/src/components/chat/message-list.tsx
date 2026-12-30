@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown } from "lucide-react";
+import { ArrowDown } from "@/components/ui/icons";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -154,7 +154,7 @@ export function MessageList(props: Props) {
   }
 
   return (
-    <div className="bg-field relative min-h-0 flex-1">
+    <div className="relative min-h-0 flex-1">
       <div
         ref={box}
         onScroll={onScroll}
@@ -162,9 +162,9 @@ export function MessageList(props: Props) {
         aria-label={label}
         aria-busy={status === "loading"}
         tabIndex={0}
-        className="h-full overflow-x-hidden overflow-y-auto overscroll-contain [overflow-anchor:none]"
+        className="h-full scroll-pt-(--chat-top) scroll-pb-(--chat-bottom) [scrollbar-width:thin] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit] [overflow-anchor:none]"
       >
-        <div className="mx-auto flex min-h-full w-full max-w-[860px] flex-col py-3">
+        <div className="mx-auto flex min-h-full w-full max-w-[860px] flex-col pt-[calc(var(--chat-top)+8px)] pb-[calc(var(--chat-bottom)+8px)]">
           {header}
           {status === "loading" ? <FeedSkeleton /> : null}
           {status === "error" ? (
@@ -198,7 +198,7 @@ export function MessageList(props: Props) {
                 {unread ? (
                   <p
                     data-unread=""
-                    className="bg-primary-soft text-primary mx-3 my-2 rounded-full py-1 text-center text-xs font-medium md:mx-4"
+                    className="before:bg-border after:bg-border mx-3 my-2 flex items-center gap-3 py-1 text-xs font-semibold before:h-px before:flex-1 after:h-px after:flex-1 md:mx-4"
                   >
                     Новые
                   </p>
@@ -219,7 +219,7 @@ export function MessageList(props: Props) {
           aria-label={fresh > 0 ? `К последним, новых: ${fresh}` : "К последним"}
           title="К последним"
           onClick={() => void toLatest()}
-          className="shadow-menu animate-fade-in absolute right-3 bottom-3 rounded-full! pointer-coarse:size-11!"
+          className="frost shadow-menu animate-fade-in absolute right-4 bottom-[calc(var(--chat-bottom)+12px)] pointer-coarse:size-11!"
         >
           <ArrowDown className="size-4" aria-hidden="true" />
           {fresh > 0 ? (
@@ -235,7 +235,7 @@ export function MessageList(props: Props) {
 
 function Divider({ children }: { children: ReactNode }) {
   return (
-    <p className="bg-surface text-muted shadow-raised mx-auto mt-4 mb-1 rounded-full px-3 py-1 text-xs font-medium">
+    <p className="bg-card text-muted mx-auto mt-4 mb-1 rounded-full px-3 py-1 text-xs font-medium">
       {children}
     </p>
   );

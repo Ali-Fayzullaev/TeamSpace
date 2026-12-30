@@ -2,7 +2,7 @@
 
 import { WORKSPACE_ROLE_LABELS, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Lock, Search, SquarePen } from "lucide-react";
+import { Lock, Search, SquarePen } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { RoomPicture } from "@/components/brand/room-picture";
@@ -80,7 +80,14 @@ export function PeerAvatar({
 }
 
 /** Выбор человека для новой переписки. */
-export function NewDirectDialog({ className }: { className?: string }) {
+export function NewDirectDialog({
+  className,
+  main = false,
+}: {
+  className?: string;
+  /** Главное действие раздела: чёрная кнопка с подписью. */
+  main?: boolean;
+}) {
   const { members, userId } = useLive();
   const online = useOnline();
   const { open: openDirect, opening } = useOpenDirect();
@@ -101,13 +108,14 @@ export function NewDirectDialog({ className }: { className?: string }) {
     >
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Написать человеку"
-          title="Написать человеку"
+          variant={main ? "primary" : "ghost"}
+          size={main ? "md" : "icon"}
+          aria-label={main ? undefined : "Написать человеку"}
+          title={main ? undefined : "Написать человеку"}
           className={className}
         >
-          <SquarePen className="size-4" aria-hidden="true" />
+          <SquarePen className={main ? "size-4" : "size-5"} aria-hidden="true" />
+          {main ? "Написать человеку" : null}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -115,7 +123,7 @@ export function NewDirectDialog({ className }: { className?: string }) {
         description="Переписку увидите только вы двое. Владелец пространства её не читает."
         size="sm"
       >
-        <label className="border-border bg-surface field-focus mb-2 flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
+        <label className="border-border bg-card field-focus mb-2 flex h-10 items-center gap-2 rounded-full border px-4 pointer-coarse:h-11">
           <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
           <span className="sr-only">Кому написать</span>
           <input
