@@ -242,6 +242,8 @@ export function WorkspaceSwitcher({
       className={cn(
         "hover:bg-surface-muted flex h-10 min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-150 pointer-coarse:h-11",
         variant === "sidebar" && "rail:justify-center side:flex-1",
+        // На телефоне рядом четыре кнопки: названию отдаётся всё, что осталось.
+        variant === "header" && "max-md:gap-2 max-md:px-1",
       )}
       aria-label={`Пространство: ${name}. Сменить пространство`}
       title={name}
@@ -253,7 +255,7 @@ export function WorkspaceSwitcher({
         className={cn(
           "min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em]",
           label,
-          variant === "header" && "max-[374px]:hidden",
+          variant === "header" && "max-[374px]:hidden max-md:text-sm",
         )}
       >
         {name}
