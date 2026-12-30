@@ -69,7 +69,10 @@ export function GuestButton({ primary }: { primary: boolean }) {
         aria-busy={waiting || undefined}
         onClick={() => void start()}
         // До загрузки скриптов кнопка ещё не нажимается, но выглядит как обычно и не мигает.
-        className={cn("w-full disabled:opacity-100!", primary && "h-11! px-6!")}
+        className={cn(
+          "w-full disabled:opacity-100!",
+          primary && "h-(--entry-height)! px-6! text-(length:--entry-text)!",
+        )}
       >
         {/* Обе подписи в одной ячейке: ширина кнопки в ожидании не меняется. */}
         <span className="grid place-items-center *:col-start-1 *:row-start-1">
