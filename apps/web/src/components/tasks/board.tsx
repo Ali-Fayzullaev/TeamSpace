@@ -34,14 +34,6 @@ import type { LabelOption, MemberOption, TaskRow } from "@/lib/tasks/types";
 import { Avatar, DueBadge, PriorityIcon, StatusIcon } from "./bits";
 import { CreateTaskDialog } from "./create-task-dialog";
 
-/** Цвет бумаги показывает, где задача: как на доске в комнате. */
-const PAPER: Record<TaskStatus, string> = {
-  todo: "bg-paper",
-  in_progress: "bg-paper-note",
-  review: "bg-paper",
-  done: "bg-paper-done",
-};
-
 /** Браузер снимает картинку для переноса с копии: карточка в руке приподнята и чуть наклонена. */
 function liftCard(event: DragEvent<HTMLElement>) {
   const card = event.currentTarget;
@@ -52,7 +44,9 @@ function liftCard(event: DragEvent<HTMLElement>) {
   const copy = card.cloneNode(true) as HTMLElement;
   // Второй ссылки с тем же id на странице быть не должно.
   copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
-  copy.style.cssText = "transform:rotate(-2deg);box-shadow:var(--ts-shadow-drag)";
+  // Карточка полупрозрачна, а в руке под ней ничего нет: заливаем её сплошным цветом.
+  copy.style.cssText =
+    "transform:rotate(-2deg);background:var(--ts-surface);box-shadow:var(--ts-shadow-drag)";
   holder.append(copy);
   document.body.append(holder);
   event.dataTransfer.setDragImage(
@@ -97,6 +91,8 @@ export function TaskBoard({
     moveLocally(current, move.task.id, move.status, move.beforeId),
   );
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  // Место для карточки того же роста, что она сама.
+  const [slotHeight, setSlotHeight] = useState(0);
   const [drop, setDrop] = useState<DropTarget | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // На телефоне доска показывает по одному статусу (раздел 4.2 ТЗ).
@@ -202,6 +198,13 @@ export function TaskBoard({
     return { status, beforeId };
   }
 
+  /** Карточка уже лежит здесь: сброс ничего не изменит. */
+  function samePlace(task: TaskRow, target: DropTarget) {
+    const ordered = column(task.status);
+    const next = ordered[ordered.findIndex((item) => item.id === task.id) + 1]?.id ?? null;
+    return task.status === target.status && next === target.beforeId;
+  }
+
   function onColumnDragOver(event: DragEvent<HTMLElement>, status: TaskStatus) {
     const target = dropTargetAt(event, status);
     if (target) event.preventDefault();
@@ -218,12 +221,7 @@ export function TaskBoard({
     const task = shown.find((item) => item.id === draggedId);
     // Место берём из самого события: при быстром броске состояние подсветки ещё не обновилось.
     const target = dropTargetAt(event, status);
-    if (task && target) {
-      const ordered = column(task.status);
-      const currentNext = ordered[ordered.findIndex((item) => item.id === task.id) + 1]?.id ?? null;
-      const samePlace = task.status === target.status && currentNext === target.beforeId;
-      if (!samePlace) move({ task, ...target }, false);
-    }
+    if (task && target && !samePlace(task, target)) move({ task, ...target }, false);
     endDrag();
   }
 
@@ -238,7 +236,7 @@ export function TaskBoard({
       // даже если её перенёс коллега и dragend не сработал.
       onPointerMove={draggedId ? endDrag : undefined}
     >
-      <div className="flex items-center justify-between gap-4 empty:hidden">
+      <div className="flex items-center justify-between gap-4 has-[>:first-child.sr-only]:absolute">
         {allowed && offline ? (
           <p id="board-help" className="text-warning text-xs leading-[18px]">
             Нет связи: карточки временно нельзя перемещать. Доска обновится сама.
@@ -257,11 +255,11 @@ export function TaskBoard({
         </p>
       </div>
 
-      <div className="border-frame bg-board flex min-h-0 flex-1 flex-col rounded-[18px] border-6 shadow-[inset_0_2px_6px_rgb(10_16_60/0.28)] [--status-tick:var(--ts-board)] max-md:-mx-1.5 md:min-h-[320px]">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 md:min-h-[320px]">
         <div
           role="group"
           aria-label="Статус на доске"
-          className="grid grid-cols-4 gap-1 p-1.5 pb-0 md:hidden"
+          className="glass grid grid-cols-4 gap-1 rounded-[22px] p-1 md:hidden"
         >
           {TASK_STATUSES.map((status) => (
             <button
@@ -270,14 +268,12 @@ export function TaskBoard({
               aria-pressed={phoneStatus === status}
               onClick={() => setPhoneStatus(status)}
               className={cn(
-                "flex h-13 min-w-0 flex-col items-center justify-center rounded-lg text-[12px] leading-4 font-medium focus-visible:outline-white",
-                phoneStatus === status
-                  ? "paper bg-paper [--status-tick:var(--ts-paper)]"
-                  : "text-white",
+                "flex h-13 min-w-0 flex-col items-center justify-center rounded-[18px] text-xs leading-4 font-medium",
+                phoneStatus === status ? "bg-raised shadow-raised" : "text-muted",
               )}
             >
               <span className="tabular flex items-center gap-1 text-[13px] font-semibold">
-                <StatusIcon status={status} className="size-3.5! text-current!" />
+                <StatusIcon status={status} className="size-3.5!" />
                 {column(status).length}
               </span>
               <span className="max-w-full truncate">{TASK_STATUS_LABELS[status]}</span>
@@ -285,11 +281,13 @@ export function TaskBoard({
           ))}
         </div>
 
-        <div className="min-h-0 md:flex-1 md:overflow-auto md:rounded-xl">
-          <div className="flex md:min-h-full md:w-fit md:min-w-full md:divide-x md:divide-white/20">
+        {/* Прокрутка у каждой колонки своя, поэтому заголовок всегда на месте. Поля вокруг нужны теням. */}
+        <div className="min-h-0 md:-mx-4 md:-mb-4 md:flex-1 md:overflow-x-auto md:overflow-y-hidden md:px-4 md:pb-4">
+          <div className="flex md:h-full md:w-fit md:min-w-full md:gap-3.5">
             {TASK_STATUSES.map((status) => {
               const items = column(status);
-              const isTarget = drop?.status === status;
+              const dragged = shown.find((task) => task.id === draggedId);
+              const isTarget = drop?.status === status && !(dragged && samePlace(dragged, drop));
               return (
                 <section
                   key={status}
@@ -298,16 +296,18 @@ export function TaskBoard({
                   onDragOver={(event) => onColumnDragOver(event, status)}
                   onDrop={(event) => onDrop(event, status)}
                   className={cn(
-                    "min-w-0 flex-1 transition-colors duration-150 md:min-w-[208px]",
+                    "glass flex min-h-0 min-w-0 flex-1 flex-col rounded-[var(--radius-panel)] transition-[border-color] duration-150 md:min-w-[224px]",
                     phoneStatus === status ? "" : "max-md:hidden",
-                    isTarget && "bg-white/12",
+                    isTarget && "border-border-strong!",
                   )}
                 >
-                  <div className="bg-board sticky top-0 z-[11] flex h-12 items-center justify-between pr-1.5 pl-4 text-white max-md:hidden">
+                  <div className="flex h-14 shrink-0 items-center justify-between pr-2.5 pl-4 max-md:hidden">
                     <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-                      <StatusIcon status={status} className="text-current!" />
+                      <StatusIcon status={status} />
                       {TASK_STATUS_LABELS[status]}
-                      <span className="tabular font-medium text-white/85">{items.length}</span>
+                      <span className="text-muted tabular text-[13px] font-normal">
+                        {items.length}
+                      </span>
                     </h2>
                     {allowed ? (
                       <CreateTaskDialog
@@ -320,17 +320,19 @@ export function TaskBoard({
                           type="button"
                           aria-label={`Новая задача: ${TASK_STATUS_LABELS[status]}`}
                           title="Новая задача"
-                          className="grid size-8 place-items-center rounded-lg text-white transition-colors duration-150 hover:bg-white/15 focus-visible:outline-white pointer-coarse:size-11"
+                          className="bg-surface-muted hover:bg-card-hover grid size-8 place-items-center rounded-full transition-colors duration-150 pointer-coarse:size-11"
                         >
                           <Plus className="size-4" aria-hidden="true" />
                         </button>
                       </CreateTaskDialog>
                     ) : null}
                   </div>
-                  <ul className="flex min-h-24 flex-col gap-2.5 p-2.5 md:pt-0.5">
+                  <ul className="flex min-h-24 flex-1 [scrollbar-width:thin] flex-col gap-2 p-2.5 md:overflow-y-auto md:pt-0.5">
                     {items.map((task) => (
                       <li key={task.id} data-task={task.id}>
-                        {isTarget && drop.beforeId === task.id ? <InsertionMark /> : null}
+                        {isTarget && drop.beforeId === task.id ? (
+                          <DropSlot height={slotHeight} />
+                        ) : null}
                         <article
                           draggable={canWrite && !saving}
                           onDragStart={(event) => {
@@ -340,12 +342,12 @@ export function TaskBoard({
                               `${projectKey}-${task.number}`,
                             );
                             liftCard(event);
+                            setSlotHeight(event.currentTarget.offsetHeight);
                             setDraggedId(task.id);
                           }}
                           onDragEnd={endDrag}
                           className={cn(
-                            "paper group relative flex flex-col gap-2 rounded-lg p-3 shadow-[0_2px_5px_rgb(10_16_60/0.28)] transition-[box-shadow,translate] duration-150 hover:shadow-[0_5px_12px_rgb(10_16_60/0.38)]",
-                            PAPER[task.status],
+                            "bg-card hover:bg-card-hover group relative flex flex-col gap-2 rounded-[16px] p-3.5 transition-[background-color,translate] duration-150",
                             canWrite && "md:cursor-grab md:active:-translate-y-0.5",
                             // На месте карточки остаётся её след, пока она в руке.
                             draggedId === task.id && "opacity-35",
@@ -367,7 +369,7 @@ export function TaskBoard({
                                   <button
                                     type="button"
                                     aria-label={`Переместить ${projectKey}-${task.number}`}
-                                    className="text-muted hover:bg-ink/10 hover:text-text relative z-10 -my-1 -mr-1 grid size-7 place-items-center rounded-md group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-3 pointer-coarse:-mr-3 pointer-coarse:size-11 pointer-fine:opacity-0"
+                                    className="text-muted hover:bg-surface-muted hover:text-text relative z-10 -my-1 -mr-1.5 grid size-7 place-items-center rounded-full group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-3 pointer-coarse:-mr-3 pointer-coarse:size-11 pointer-fine:opacity-0"
                                   >
                                     <MoreHorizontal className="size-4" aria-hidden="true" />
                                   </button>
@@ -415,7 +417,7 @@ export function TaskBoard({
                             draggable={false}
                             aria-describedby={allowed ? "board-help" : undefined}
                             onKeyDown={(event) => onCardKeyDown(event, task)}
-                            className="line-clamp-3 text-sm leading-5 font-medium break-words after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-white"
+                            className="line-clamp-3 text-sm leading-5 font-medium break-words after:absolute after:inset-0 after:rounded-[16px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-[var(--ts-focus)]"
                           >
                             {task.title}
                           </Link>
@@ -460,16 +462,16 @@ export function TaskBoard({
                       </li>
                     ))}
                     {isTarget && drop.beforeId === null ? (
-                      <li>
-                        <InsertionMark />
+                      <li className="pointer-events-none">
+                        <DropSlot height={slotHeight} last />
                       </li>
                     ) : null}
                     {/* Во время переноса строка остаётся в DOM: удаление элемента под курсором отменяет сброс. */}
                     {items.length === 0 ? (
                       <li
                         className={cn(
-                          "px-2 py-6 text-center text-[13px] leading-[18px] text-white/85",
-                          isTarget && "invisible",
+                          "text-muted px-2 py-6 text-center text-[13px] leading-[18px]",
+                          isTarget && "sr-only",
                         )}
                       >
                         {orderVisible ? "Нет задач" : "Нет задач по фильтру"}
@@ -486,7 +488,16 @@ export function TaskBoard({
   );
 }
 
-/** Сюда ляжет карточка. */
-function InsertionMark() {
-  return <div aria-hidden="true" className="bg-mustard mb-2.5 h-1 rounded-full" />;
+/** Сюда ляжет карточка. Указатель проходит насквозь: элемент под ним исчезать не должен. */
+function DropSlot({ height, last = false }: { height: number; last?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{ height }}
+      className={cn(
+        "border-border-strong bg-surface-muted pointer-events-none rounded-[16px] border-2 border-dashed",
+        !last && "mb-2",
+      )}
+    />
+  );
 }

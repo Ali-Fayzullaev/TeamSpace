@@ -54,7 +54,7 @@ export function ArchiveProjectButton({
           size="icon"
           aria-label="В архив"
           title="Отправить проект в архив"
-          className="text-muted size-9! pointer-coarse:size-11!"
+          className="lg:glass lg:hover:bg-card size-11!"
         >
           <Archive className="size-[18px]" aria-hidden="true" />
         </Button>

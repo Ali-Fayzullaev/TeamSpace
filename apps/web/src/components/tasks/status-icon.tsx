@@ -24,7 +24,7 @@ export function StatusIcon({ status, className }: { status: TaskStatus; classNam
           <path
             d="m5 8.3 2.1 2.1L11 6.3"
             fill="none"
-            // Галочка «вырезана»: на доске она синяя, на листе белая.
+            // Галочка «вырезана»: видно то, на чём лежит значок.
             className="stroke-[var(--status-tick,var(--ts-surface))]"
             strokeWidth="1.75"
             strokeLinecap="round"

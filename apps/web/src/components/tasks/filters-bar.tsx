@@ -35,7 +35,7 @@ const SORT_LABELS: Record<string, string> = {
   "updated-asc": "Сначала давние",
 };
 
-const TOOL = "h-8! rounded-lg! px-2.5! text-[13px]! max-sm:min-w-11 pointer-coarse:h-11!";
+const TOOL = "h-10! px-4! text-[13px]! max-sm:min-w-11 max-sm:px-3! pointer-coarse:h-11!";
 
 /**
  * Панель над доской и списком. Условия спрятаны в одно окно, а выбранные видны строкой ниже.
@@ -277,7 +277,7 @@ export function FiltersBar({
           <button
             type="button"
             onClick={() => apply(EMPTY_FILTERS)}
-            className="text-primary h-7 rounded-md px-1.5 text-[13px] font-medium hover:underline pointer-coarse:h-11"
+            className="text-primary h-8 rounded-full px-2.5 text-[13px] font-medium hover:underline pointer-coarse:h-11"
           >
             Сбросить
           </button>
@@ -297,14 +297,14 @@ function Chip({
   onRemove: () => void;
 }) {
   return (
-    <span className="border-border inline-flex h-7 max-w-full items-center gap-1 rounded-full border pl-3 text-[13px] pointer-coarse:h-11">
+    <span className="bg-card border-border inline-flex h-8 max-w-full items-center gap-1 rounded-full border pl-3 text-[13px] pointer-coarse:h-11">
       <span className="truncate">{text}</span>
       <button
         type="button"
         aria-label={remove}
         title={remove}
         onClick={onRemove}
-        className="text-muted hover:text-text grid size-7 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
+        className="text-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>

@@ -100,10 +100,11 @@ export default async function ProjectPage({
 
   return (
     <div
+      data-bare=""
       className={cn(
-        "flex min-w-0 flex-col gap-4 max-md:gap-3",
-        // Доска занимает всю высоту листа, прокручиваются только колонки.
-        board && "md:-mb-4 md:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-4rem)]",
+        "flex min-w-0 flex-col gap-3.5 max-md:gap-3",
+        // Доска занимает всю высоту окна, прокручиваются только колонки.
+        board && "md:h-[calc(100dvh-5.25rem)] lg:h-[calc(100dvh-2rem)]",
       )}
     >
       <LiveRefresh tables={["tasks"]} column="project_id" value={project.id} />
@@ -113,11 +114,11 @@ export default async function ProjectPage({
           <ProjectTile
             projectKey={project.key}
             color={project.color as ProjectColor}
-            className="size-10 rounded-[10px]! text-lg"
+            className="size-11 text-lg"
           />
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1">
-              <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] max-sm:line-clamp-2 max-sm:text-xl sm:truncate">
+              <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.03em] max-sm:line-clamp-2 max-sm:text-xl sm:truncate">
                 {project.name}
               </h1>
               {archived ? null : <FavoriteButton projectId={project.id} />}
@@ -132,8 +133,7 @@ export default async function ProjectPage({
             ) : null}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 max-sm:gap-0">
-          <ShellTools compact />
+        <div className="flex shrink-0 items-center gap-2.5 max-sm:gap-0">
           {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
           {canManage && !archived ? (
             <ProjectDialog
@@ -147,7 +147,7 @@ export default async function ProjectPage({
                 size="icon"
                 aria-label="Настроить"
                 title="Настроить проект"
-                className="text-muted size-9! pointer-coarse:size-11!"
+                className="lg:glass lg:hover:bg-card size-11!"
               >
                 <Settings2 className="size-[18px]" aria-hidden="true" />
               </Button>
@@ -156,9 +156,10 @@ export default async function ProjectPage({
           {canManage ? (
             <ArchiveProjectButton projectId={project.id} name={project.name} archived={archived} />
           ) : null}
+          <ShellTools />
           {canWrite ? (
             <CreateTaskDialog slug={slug} projects={[option]} members={members}>
-              <Button className="ml-1.5 h-9! pl-3! max-sm:hidden pointer-coarse:h-11!">
+              <Button className="h-11! pl-4! max-sm:hidden">
                 <Plus className="size-4" aria-hidden="true" />
                 Добавить задачу
               </Button>
@@ -203,6 +204,7 @@ export default async function ProjectPage({
 
       {tasks.length === 0 ? (
         <EmptyState
+          panel
           picture="table"
           title={filtered ? "Нет задач по этим фильтрам" : "Пока нет задач"}
           action={
