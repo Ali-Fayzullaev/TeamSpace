@@ -71,7 +71,7 @@ export function FirstRun() {
   return (
     <section
       aria-labelledby="first-run"
-      className="bg-field flex gap-8 rounded-[18px] p-5 max-md:flex-col max-md:gap-5 md:items-center md:p-7 md:pr-9"
+      className="glass flex gap-8 rounded-[var(--radius-panel)] p-5 max-md:flex-col max-md:gap-5 md:items-center md:p-7 md:pr-9"
     >
       <div className="max-md:hidden">
         <RoomPicture name="table" />

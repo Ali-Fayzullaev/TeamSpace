@@ -7,10 +7,11 @@ import {
   describeAppError,
   normalizeDbError,
 } from "@teamspace/contracts";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { ProjectTile } from "@/components/projects/color";
 import { DueBadge, PriorityIcon, StatusIcon } from "@/components/tasks/bits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -24,12 +25,11 @@ import { formatDueDate } from "@/lib/tasks/format";
 export function DueMenu({
   task,
   today,
-  light = false,
+  className,
 }: {
   task: MyTask;
   today: string;
-  /** Кнопка стоит на синем поле. */
-  light?: boolean;
+  className?: string;
 }) {
   const router = useRouter();
   const { notify } = useToast();
@@ -83,10 +83,7 @@ export function DueMenu({
           disabled={sending || refreshing}
           aria-label={`Перенести срок ${label}`}
           title="Перенести срок"
-          className={cn(
-            "relative z-10 size-8! shrink-0 pointer-coarse:size-11!",
-            light && "text-white! hover:bg-white/15!",
-          )}
+          className={cn("relative z-10 size-8! shrink-0 pointer-coarse:size-11!", className)}
         >
           <CalendarClock className="size-4" aria-hidden="true" />
         </Button>
@@ -124,7 +121,7 @@ export function MyTaskRow({
 }) {
   const done = task.status === "done";
   return (
-    <li className="hover:bg-surface-muted/60 group relative flex min-h-12 items-center gap-3 py-1.5 pr-2 pl-4 transition-colors duration-150">
+    <li className="hover:bg-surface-muted/60 group relative flex min-h-10 items-center gap-3 rounded-xl pr-2 pl-3 transition-colors duration-150">
       <span className="flex items-center gap-2.5 max-sm:self-start max-sm:pt-[7px]">
         <StatusIcon status={task.status} />
         <span className="sr-only">{TASK_STATUS_LABELS[task.status]}</span>
@@ -160,6 +157,74 @@ export function MyTaskRow({
         </span>
       </div>
       {canWrite && !done ? <DueMenu task={task} today={today} /> : null}
+    </li>
+  );
+}
+
+/** Задача карточкой для ряда «Сначала это»: проект, название, срок, приоритет и статус. */
+export function TaskCard({
+  task,
+  slug,
+  today,
+  canWrite,
+  alone = false,
+}: {
+  task: MyTask;
+  slug: string;
+  today: string;
+  canWrite: boolean;
+  /** Такая задача одна: карточка во всю ширину, строкой. */
+  alone?: boolean;
+}) {
+  return (
+    <li
+      className={cn(
+        "bg-card hover:bg-card-hover relative flex min-w-0 flex-col gap-3 rounded-[18px] p-3.5 transition-colors duration-150",
+        alone && "sm:flex-row sm:items-center sm:gap-6",
+      )}
+    >
+      <div className={cn("flex items-start gap-3", alone && "min-w-0 flex-1 sm:items-center")}>
+        <ProjectTile
+          projectKey={task.project.key}
+          color={task.project.color}
+          className="size-9 rounded-full! text-sm"
+        />
+        <div className="min-w-0 flex-1">
+          <Link
+            href={`/w/${slug}/tasks/${task.id}`}
+            className="line-clamp-2 text-sm leading-5 font-medium break-words after:absolute after:inset-0 after:rounded-[18px]"
+          >
+            {task.title}
+          </Link>
+          <p className="text-muted tabular truncate text-xs leading-[18px]">
+            {task.project.name}, {task.project.key}-{task.number}
+          </p>
+        </div>
+        {canWrite ? (
+          <DueMenu
+            task={task}
+            today={today}
+            className={cn("-mt-1 -mr-1", alone && "sm:order-last sm:mt-0")}
+          />
+        ) : null}
+      </div>
+      <p
+        className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs", !alone && "mt-auto")}
+      >
+        <span className="flex items-center gap-1.5 font-medium">
+          <StatusIcon status={task.status} />
+          {TASK_STATUS_LABELS[task.status]}
+        </span>
+        <span title={`Приоритет: ${TASK_PRIORITY_LABELS[task.priority]}`}>
+          <PriorityIcon priority={task.priority} />
+          <span className="sr-only">Приоритет: {TASK_PRIORITY_LABELS[task.priority]}</span>
+        </span>
+        {task.due_date ? (
+          <span className="ml-auto">
+            <DueBadge due={task.due_date} status={task.status} today={today} />
+          </span>
+        ) : null}
+      </p>
     </li>
   );
 }

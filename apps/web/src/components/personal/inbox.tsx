@@ -2,7 +2,7 @@
 
 import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCheck, Mail, MailOpen } from "lucide-react";
+import { CheckCheck, Mail, MailOpen } from "@/components/ui/icons";
 import Link from "next/link";
 import { useLive } from "@/components/live/live-provider";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -135,7 +135,7 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
           {days.map(({ day, items: rows }) => (
             <section key={day} aria-label={day} className="flex flex-col gap-2">
               <h2 className="text-muted text-[13px] font-medium">{day}</h2>
-              <ul className="border-border bg-surface divide-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
+              <ul className="bg-card divide-border divide-y overflow-hidden rounded-[var(--radius-card)]">
                 {rows.map((item) => (
                   <NotificationItem
                     key={item.id}

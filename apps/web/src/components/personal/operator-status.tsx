@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "@/components/ui/icons";
 import { useLive } from "@/components/live/live-provider";
 import { plural } from "@/lib/chat/format";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";

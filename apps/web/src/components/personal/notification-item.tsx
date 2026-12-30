@@ -7,7 +7,7 @@ import {
   MessagesSquare,
   UserMinus,
   UserPlus,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Link from "next/link";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
@@ -59,11 +59,11 @@ export function NotificationItem({
           <PersonAvatar name={nameOf(item.actorId)} userId={item.actorId} />
           <span
             className={cn(
-              "ring-surface absolute -right-1 -bottom-1 grid size-[18px] place-items-center rounded-full ring-2",
-              tone,
+              "bg-surface absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full",
+              tone.split(" ")[1],
             )}
           >
-            <Icon className="size-2.5" aria-hidden="true" strokeWidth={2.5} />
+            <Icon className="size-3" aria-hidden="true" strokeWidth={2} />
           </span>
         </span>
       ) : (

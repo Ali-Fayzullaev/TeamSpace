@@ -1,4 +1,9 @@
-import type { ProjectColor, TaskPriority, TaskStatus } from "@teamspace/contracts";
+import {
+  addDays,
+  type ProjectColor,
+  type TaskPriority,
+  type TaskStatus,
+} from "@teamspace/contracts";
 
 export type MyTask = {
   id: string;
@@ -46,15 +51,26 @@ const WEIGHT: Record<TaskPriority, number> = { urgent: 0, high: 1, normal: 2, lo
 
 /** Ближайшее действие: раньше срок, затем выше приоритет. Задача на проверке ждёт другого человека. */
 export function nextTask(tasks: readonly MyTask[]): MyTask | null {
-  const open = tasks.filter((task) => task.status === "todo" || task.status === "in_progress");
   return (
-    open.sort(
-      (a, b) =>
-        (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") ||
-        WEIGHT[a.priority] - WEIGHT[b.priority] ||
-        a.number - b.number,
-    )[0] ?? null
+    tasks
+      .filter((task) => task.status === "todo" || task.status === "in_progress")
+      .sort(byUrgency)[0] ?? null
   );
+}
+
+const byUrgency = (a: MyTask, b: MyTask) =>
+  (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") ||
+  WEIGHT[a.priority] - WEIGHT[b.priority] ||
+  a.number - b.number;
+
+/** «Сначала это»: просроченные и сегодняшние. Если таких нет, одна ближайшая из остальных. */
+export function firstTasks(tasks: readonly MyTask[], today: string): MyTask[] {
+  const now = tasks
+    .filter((task) => task.status !== "done" && task.due_date && task.due_date <= today)
+    .sort(byUrgency);
+  if (now.length > 0) return now;
+  const next = nextTask(tasks);
+  return next ? [next] : [];
 }
 
 /** Задачи со сроком по дням, от ближайшего. Порядок внутри дня сохраняется. */
@@ -64,6 +80,21 @@ export function groupByDay(tasks: readonly MyTask[]): [day: string, tasks: MyTas
     if (task.due_date) days.set(task.due_date, [...(days.get(task.due_date) ?? []), task]);
   }
   return [...days].sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** Сколько открытых задач приходится на каждый из ближайших дней, начиная с сегодняшнего. */
+export function weekLoad(
+  tasks: readonly MyTask[],
+  today: string,
+  length = 7,
+): { day: string; tasks: MyTask[] }[] {
+  return Array.from({ length }, (_, shift) => {
+    const day = addDays(today, shift);
+    return {
+      day,
+      tasks: tasks.filter((task) => task.status !== "done" && task.due_date === day),
+    };
+  });
 }
 
 /** Приветствие по часам человека, а не команды. */
