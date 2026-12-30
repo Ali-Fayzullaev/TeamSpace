@@ -105,8 +105,8 @@ test.describe("Адаптивность", () => {
     await expect(page).toHaveURL(/\/today$/);
     await expect(page.locator("#content")).toBeVisible();
     await page.keyboard.press("Tab");
-    // Первая в порядке обхода — ссылка «К содержимому», в Safari без настройки — поиск.
-    await expect(page.locator(":focus")).toHaveText(/^(К содержимому|Поиск)/);
+    // Первая в порядке обхода — ссылка «К содержимому», в Safari без настройки — кнопка «Создать».
+    await expect(page.locator(":focus")).toHaveAccessibleName(/^(К содержимому|Создать)$/);
     await context.close();
   });
 
