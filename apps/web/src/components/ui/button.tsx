@@ -7,7 +7,7 @@ export type ButtonSize = "sm" | "md" | "icon";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-on-primary hover:bg-primary-hover shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]",
+    "bg-action text-white hover:bg-action-hover shadow-[0_2px_0_var(--color-action-low)] active:shadow-[0_1px_0_var(--color-action-low)]",
   secondary: "bg-surface text-text border border-border hover:bg-surface-muted",
   ghost: "text-text hover:bg-surface-muted",
   // Вспомогательное действие рядом с содержимым: не спорит с ним, пока не наведут курсор.

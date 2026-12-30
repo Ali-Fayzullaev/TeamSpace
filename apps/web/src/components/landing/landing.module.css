@@ -17,13 +17,11 @@
   --leaf: #b9ddcf;
   --night: #161d58;
   --edge: clamp(20px, 3.4vw, 64px);
-  --rubik: "Rubik Variable", "Rubik Fallback", sans-serif;
   --story: 620svh;
 
   /* Общие компоненты (кнопка входа, ошибка) берут цвета отсюда в обеих темах. */
-  --ts-primary: #d93a20;
-  --ts-primary-hover: #cf3219;
-  --ts-on-primary: #fff;
+  --ts-action: #d93a20;
+  --ts-action-hover: #cf3219;
   --ts-focus: var(--ink);
   --ts-text: var(--ink);
   --ts-surface: #fff;
@@ -35,17 +33,9 @@
 
   position: relative;
   color: var(--ink);
-  font: 400 18px/1.45 var(--rubik);
+  font: 400 18px/1.45 var(--font-sans);
   background: var(--sky);
   color-scheme: light;
-}
-/* Пока Rubik грузится, строки той же ширины держит системный шрифт. */
-@font-face {
-  font-family: "Rubik Fallback";
-  src: local("Arial"), local("Roboto");
-  size-adjust: 105%;
-  ascent-override: 89%;
-  descent-override: 24%;
 }
 html:has(.page),
 html:has(.page) body {

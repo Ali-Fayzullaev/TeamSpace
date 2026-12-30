@@ -55,62 +55,61 @@
 }
 
 /*
- * Системные шрифты, подогнанные под ширину и высоту Inter на русском тексте.
- * Пока Inter загружается, строки переносятся в тех же местах, и страница не прыгает.
- * Коэффициенты измерены на 14 px: у Inter есть оптический размер, и на крупном кегле он уже.
+ * Системные шрифты, подогнанные под ширину и высоту Rubik на русском тексте.
+ * Пока Rubik загружается, строки переносятся в тех же местах, и страница не прыгает.
  */
 @font-face {
-  font-family: "Inter Fallback Segoe";
+  font-family: "Rubik Fallback Segoe";
   src: local("Segoe UI");
-  font-weight: 100 500;
-  size-adjust: 107.26%;
-  ascent-override: 90.32%;
-  descent-override: 22.49%;
+  font-weight: 300 500;
+  size-adjust: 105.4%;
+  ascent-override: 88.71%;
+  descent-override: 23.72%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Inter Fallback Segoe";
+  font-family: "Rubik Fallback Segoe";
   src: local("Segoe UI Semibold");
   font-weight: 600 900;
-  size-adjust: 106.48%;
-  ascent-override: 90.98%;
-  descent-override: 22.65%;
+  size-adjust: 107.4%;
+  ascent-override: 87.06%;
+  descent-override: 23.28%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Inter Fallback Roboto";
+  font-family: "Rubik Fallback Roboto";
   src: local("Roboto");
-  font-weight: 100 500;
-  size-adjust: 105%;
-  ascent-override: 92.26%;
-  descent-override: 22.97%;
+  font-weight: 300 500;
+  size-adjust: 103.2%;
+  ascent-override: 90.6%;
+  descent-override: 24.22%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Inter Fallback Roboto";
+  font-family: "Rubik Fallback Roboto";
   src: local("Roboto Bold");
   font-weight: 600 900;
-  size-adjust: 106.12%;
-  ascent-override: 91.29%;
-  descent-override: 22.73%;
+  size-adjust: 107%;
+  ascent-override: 87.38%;
+  descent-override: 23.36%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Inter Fallback Arial";
+  font-family: "Rubik Fallback Arial";
   src: local("Arial");
-  font-weight: 100 500;
-  size-adjust: 106.91%;
-  ascent-override: 90.61%;
-  descent-override: 22.56%;
+  font-weight: 300 500;
+  size-adjust: 106%;
+  ascent-override: 88.21%;
+  descent-override: 23.58%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Inter Fallback Arial";
+  font-family: "Rubik Fallback Arial";
   src: local("Arial Bold");
   font-weight: 600 900;
-  size-adjust: 101.27%;
-  ascent-override: 95.66%;
-  descent-override: 23.82%;
+  size-adjust: 102.4%;
+  ascent-override: 91.31%;
+  descent-override: 24.41%;
   line-gap-override: 0%;
 }
 
@@ -123,59 +122,74 @@
 
 :root,
 [data-theme="light"] {
-  --ts-background: #f6f8fb;
+  /* Утро в комнате: бледное небо, белая бумага, синяя доска, персиковая стена. */
+  --ts-background: #dfeefa;
   --ts-surface: #ffffff;
-  --ts-surface-muted: #edf1f7;
-  --ts-text: #162033;
-  --ts-muted: #55647b;
-  --ts-border: #dce3ed;
-  --ts-border-strong: #c2ccda;
+  --ts-surface-muted: #e9f1f8;
+  /* Поле, на котором лежат бумажные листы: лента чата. */
+  --ts-field: #eef6fc;
+  --ts-text: #131a45;
+  --ts-muted: #535b80;
+  --ts-border: #cfdeec;
+  --ts-border-strong: #a9bfd6;
   /* Приподнятый элемент: активный пункт меню, выбранная вкладка, карточка на доске. */
   --ts-raised: #ffffff;
-  --ts-primary: #3451d1;
-  --ts-primary-hover: #2b44b8;
-  --ts-primary-soft: #e8edfc;
-  --ts-bubble: #dfe8ff;
+  --ts-primary: #2a4bc4;
+  --ts-primary-hover: #223da3;
+  --ts-primary-soft: #e1e9fd;
+  --ts-bubble: #ffdfcd;
   --ts-on-primary: #ffffff;
-  --ts-success: #087451;
-  --ts-success-soft: #e3f5ee;
-  --ts-warning: #925100;
-  --ts-warning-soft: #fbf0de;
-  --ts-danger: #ba293d;
-  --ts-danger-soft: #fbe9ec;
-  --ts-focus: #3451d1;
-  --ts-overlay: rgb(22 32 51 / 0.4);
-  --ts-shadow-raised: 0 0 0 1px rgb(22 32 51 / 0.07), 0 1px 2px rgb(22 32 51 / 0.07);
-  --ts-shadow-menu: 0 12px 32px -8px rgb(22 32 51 / 0.18), 0 2px 6px rgb(22 32 51 / 0.06);
-  --ts-shadow-drag: 0 18px 40px -12px rgb(22 32 51 / 0.28);
+  /* Красный только у главного действия на экране. */
+  --ts-action: #d93a20;
+  --ts-action-hover: #cf3219;
+  --ts-action-low: #a92c17;
+  /* Синяя доска: выбранный чат и отметка «На проверке». */
+  --ts-board: #2a4bc4;
+  --ts-success: #13703f;
+  --ts-success-soft: #d8f3e2;
+  --ts-warning: #7a4d00;
+  --ts-warning-soft: #ffedbf;
+  --ts-danger: #b3202f;
+  --ts-danger-soft: #fde6e3;
+  --ts-focus: #2a4bc4;
+  --ts-overlay: rgb(19 26 69 / 0.42);
+  --ts-shadow-raised: 0 0 0 1px rgb(19 26 69 / 0.06), 0 1px 2px rgb(19 26 69 / 0.08);
+  --ts-shadow-menu: 0 12px 32px -8px rgb(19 26 69 / 0.22), 0 2px 6px rgb(19 26 69 / 0.07);
+  --ts-shadow-drag: 0 18px 40px -12px rgb(19 26 69 / 0.32);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --ts-background: #0e121b;
-  --ts-surface: #171d29;
-  --ts-surface-muted: #202838;
-  --ts-text: #f1f5fc;
-  --ts-muted: #a8b5c9;
-  --ts-border: #303b4e;
-  --ts-border-strong: #47556d;
-  --ts-raised: #283246;
-  --ts-primary: #a6b6ff;
-  --ts-primary-hover: #c1ceff;
-  --ts-primary-soft: #222c4d;
-  --ts-bubble: #27345f;
-  --ts-on-primary: #111a39;
-  --ts-success: #6edcb0;
-  --ts-success-soft: #173a30;
-  --ts-warning: #f8c66b;
-  --ts-warning-soft: #3d3119;
-  --ts-danger: #ff8997;
-  --ts-danger-soft: #3f1d24;
-  --ts-focus: #a6b6ff;
-  --ts-overlay: rgb(3 6 12 / 0.6);
-  --ts-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3);
-  --ts-shadow-menu: 0 16px 36px -8px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
-  --ts-shadow-drag: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  /* Вечер в той же комнате: синее небо за окном, тёплый свет и жёлтые лампы. */
+  --ts-background: #12173f;
+  --ts-surface: #1d2359;
+  --ts-surface-muted: #2a3170;
+  --ts-field: #161c4a;
+  --ts-text: #fff3e4;
+  --ts-muted: #b9bce0;
+  --ts-border: #333b80;
+  --ts-border-strong: #535ca6;
+  --ts-raised: #2f3780;
+  --ts-primary: #ffcf6b;
+  --ts-primary-hover: #ffdc91;
+  --ts-primary-soft: #3b3a6b;
+  --ts-bubble: #63463c;
+  --ts-on-primary: #131a45;
+  --ts-action: #d93a20;
+  --ts-action-hover: #e04a31;
+  --ts-action-low: #8e2411;
+  --ts-board: #3a5ad4;
+  --ts-success: #7fe0ae;
+  --ts-success-soft: #1d4a4a;
+  --ts-warning: #ffd071;
+  --ts-warning-soft: #4a3d3a;
+  --ts-danger: #ffa79c;
+  --ts-danger-soft: #52243f;
+  --ts-focus: #ffcf6b;
+  --ts-overlay: rgb(6 8 28 / 0.62);
+  --ts-shadow-raised: 0 0 0 1px rgb(255 243 228 / 0.07), 0 1px 2px rgb(6 8 28 / 0.35);
+  --ts-shadow-menu: 0 16px 36px -8px rgb(6 8 28 / 0.6), 0 2px 6px rgb(6 8 28 / 0.35);
+  --ts-shadow-drag: 0 18px 40px -12px rgb(6 8 28 / 0.75);
   color-scheme: dark;
 }
 
@@ -200,12 +214,20 @@
   --color-danger-soft: var(--ts-danger-soft);
   --color-danger: var(--ts-danger);
   --color-focus: var(--ts-focus);
+  --color-field: var(--ts-field);
+  --color-action: var(--ts-action);
+  --color-action-hover: var(--ts-action-hover);
+  --color-action-low: var(--ts-action-low);
+  --color-board: var(--ts-board);
+  /* Одинаковы днём и вечером: бумага и отметки. */
+  --color-done: #18804f;
+  --color-mustard: #f4b62e;
+  --color-ink: #131a45;
   --color-overlay: var(--ts-overlay);
 
   --font-sans:
-    "Inter Variable", "Inter", "Inter Fallback Segoe", "Inter Fallback Roboto",
-    "Inter Fallback Arial", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+    "Rubik Variable", "Rubik Fallback Segoe", "Rubik Fallback Roboto", "Rubik Fallback Arial",
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --radius-control: 10px;
   --radius-card: 14px;
@@ -220,6 +242,7 @@
   --animate-slide-up: slide-up 200ms var(--ease-standard);
   --animate-slide-in-left: slide-in-left 220ms var(--ease-standard);
   --animate-unfold: unfold 220ms var(--ease-standard);
+  --animate-stamp: stamp 260ms var(--ease-standard);
   --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
 
   @keyframes fade-in {
@@ -256,6 +279,14 @@
     }
   }
 
+  /* Отметка прикладывается к сообщению, как штамп. */
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 1.25;
+    }
+  }
+
   @keyframes slide-in-left {
     from {
       transform: translateX(-100%);
@@ -282,7 +313,6 @@
     color: var(--ts-text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv11", "ss01";
   }
 
   body {
