@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { DocumentTree } from "@/components/docs/document-tree";
 import { CreateDocumentDialog } from "@/components/docs/place-dialogs";

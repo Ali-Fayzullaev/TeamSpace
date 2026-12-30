@@ -25,8 +25,8 @@ import {
   Underline,
   Undo2,
   Unlink,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -36,12 +36,12 @@ export type BlockCommand = {
   id: string;
   label: string;
   words: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   active: (editor: Editor) => boolean;
   run: (editor: Editor) => void;
 };
 
-const heading = (level: 1 | 2 | 3, icon: LucideIcon): BlockCommand => ({
+const heading = (level: 1 | 2 | 3, icon: AppIcon): BlockCommand => ({
   id: `h${level}`,
   label: `Заголовок ${level}`,
   words: `h${level} heading`,
@@ -120,7 +120,7 @@ function Tool({
   onClick,
 }: {
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   active?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -225,7 +225,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
         !current.isActive("codeBlock") &&
         !current.isActive("image")
       }
-      className="border-border bg-surface shadow-menu z-20 rounded-[var(--radius-control)] border p-1"
+      className="frost border-glass-line shadow-menu z-20 rounded-[var(--radius-control)] border p-1"
     >
       {linking ? (
         <form onSubmit={applyLink} className="flex items-center gap-1">

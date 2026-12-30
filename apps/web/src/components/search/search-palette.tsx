@@ -3,7 +3,7 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { SEARCH_LIMITS, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Loader2, Search } from "lucide-react";
+import { ArrowRight, Loader2, Search } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PeerAvatar, useOpenDirect } from "@/components/chat/direct";

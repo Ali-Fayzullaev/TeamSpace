@@ -1,7 +1,7 @@
 "use client";
 
 import { normalizeDbError } from "@teamspace/contracts";
-import { FileText, Link2, Unlink } from "lucide-react";
+import { FileText, Link2, Unlink } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";

@@ -14,7 +14,7 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "@teamspace/contracts";
-import { CalendarDays, Plus, Trash2, UserRound, X } from "lucide-react";
+import { CalendarDays, Plus, Trash2, UserRound, X } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
   startTransition,

@@ -11,11 +11,12 @@ import {
   FolderInput,
   History,
   Link2,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLive } from "@/components/live/live-provider";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
@@ -352,6 +353,7 @@ export function DocumentView(props: Props) {
           <div className="flex items-center gap-1">
             {doc.archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
             {!editable && !doc.archived ? <Badge>Только чтение</Badge> : null}
+            <ShellTools compact />
             <OutlineMenu saver={saver} onGo={goToHeading} />
             <Button
               variant="quiet"

@@ -1,5 +1,5 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ui/icons";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { MyTaskRow } from "@/components/personal/task-row";

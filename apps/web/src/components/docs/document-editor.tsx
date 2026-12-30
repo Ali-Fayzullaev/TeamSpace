@@ -3,7 +3,7 @@
 import { describeAppError } from "@teamspace/contracts";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
 import { useLive } from "@/components/live/live-provider";
@@ -224,7 +224,7 @@ export function DocumentEditor({
             role="listbox"
             aria-label="Вставить блок"
             style={{ left: slash.left, top: slash.top }}
-            className="border-border bg-surface shadow-menu absolute z-20 max-h-72 w-60 overflow-y-auto rounded-[var(--radius-card)] border p-1.5"
+            className="frost border-glass-line shadow-menu absolute z-20 max-h-72 w-60 overflow-y-auto rounded-[var(--radius-card)] border p-1.5"
           >
             {options.map((block, index) => (
               <li

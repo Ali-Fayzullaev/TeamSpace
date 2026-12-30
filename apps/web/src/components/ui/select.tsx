@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ui/icons";
 import { forwardRef, useId, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cn } from "./cn";
 
@@ -56,7 +56,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
               ? "[&>option]:bg-surface [&>option]:text-text h-9 rounded-full bg-transparent pr-8 font-semibold text-inherit"
               : inline
                 ? "text-text enabled:hover:bg-surface-muted h-9 rounded-lg bg-transparent pr-7"
-                : "text-text bg-surface h-10 rounded-[var(--radius-control)] pr-9",
+                : "text-text bg-card [&>option]:bg-surface h-10 rounded-[var(--radius-control)] pr-9",
             leading ? "pl-9" : inline ? "pl-2" : "pl-3",
             "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 in-data-hydrating:opacity-100! pointer-coarse:h-11",
             error

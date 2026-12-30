@@ -1,24 +1,36 @@
 import type { ReactNode } from "react";
 import { RoomPicture, type RoomCorner } from "@/components/brand/room-picture";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { cn } from "./cn";
 
-/** Заголовок раздела: название, пояснение и главное действие справа. */
+/** Верх экрана: крупное название, короткая строка рядом, справа поиск, уведомления и действие. */
 export function PageHeader({
   title,
   description,
   actions,
+  wideActions = false,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Действие нужно только на широком экране: в шапке телефона уже есть «Создать». */
+  wideActions?: boolean;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:gap-x-6">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.025em]">{title}</h1>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:min-h-11">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.03em]">{title}</h1>
         {description ? <p className="text-muted text-sm">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2.5",
+          (wideActions || !actions) && "max-lg:hidden",
+        )}
+      >
+        <ShellTools />
+        {actions}
+      </div>
     </header>
   );
 }
@@ -40,7 +52,7 @@ export function TabBar({
       aria-label={label}
       role={Tag === "div" ? "group" : undefined}
       className={cn(
-        "bg-surface-muted flex w-fit max-w-full shrink-0 [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-[var(--radius-control)] p-1 max-sm:[&_svg]:hidden",
+        "bg-surface-muted flex w-fit max-w-full shrink-0 [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-full p-1 max-sm:[&_svg]:hidden",
         className,
       )}
     >
@@ -51,7 +63,7 @@ export function TabBar({
 
 export const tabClass = (active: boolean) =>
   cn(
-    "flex h-8 shrink-0 items-center gap-2 rounded-[7px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 pointer-coarse:h-11 pointer-coarse:text-sm",
+    "flex h-8 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 pointer-coarse:h-11 pointer-coarse:text-sm",
     "focus-visible:outline-offset-[-2px]",
     active ? "bg-raised text-text shadow-raised" : "text-muted hover:text-text",
   );
@@ -82,4 +94,5 @@ export function EmptyState({
 }
 
 /** Заголовок блока внутри страницы. */
-export const SECTION_TITLE = "flex items-center gap-2 text-[15px] leading-6 font-semibold";
+export const SECTION_TITLE =
+  "flex items-center gap-2 text-[15px] leading-6 font-semibold tracking-[-0.01em]";

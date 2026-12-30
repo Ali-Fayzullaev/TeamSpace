@@ -1,7 +1,7 @@
 "use client";
 
 import { describeAppError, type AppError } from "@teamspace/contracts";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "@/components/ui/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Dialog, DialogContent } from "@/components/ui/dialog";

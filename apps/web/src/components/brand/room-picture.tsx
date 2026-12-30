@@ -24,7 +24,7 @@ const SIZES = {
 } as const;
 
 /**
- * Уголок комнаты с главной страницы для пустых экранов. Рамка повторяет арку её окон, в тёмной теме
+ * Уголок комнаты с главной страницы для пустых экранов. Скруглён как панели, в тёмной теме
  * в комнате вечер. Скрытая картинка не загружается.
  */
 export function RoomPicture({
@@ -39,7 +39,7 @@ export function RoomPicture({
 }) {
   const { day, evening } = PICTURES[name];
   const frame = cn(
-    "shrink-0 rounded-t-full rounded-b-2xl border-[7px] border-[#fdf4e6] object-cover shadow-raised dark:border-[#ead9c4]",
+    "border-glass-line shrink-0 rounded-[22px] border object-cover",
     SIZES[size].box,
     className,
   );

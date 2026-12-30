@@ -1,7 +1,7 @@
 "use client";
 
 import { DOCUMENT_LIMITS, type ProjectColor } from "@teamspace/contracts";
-import { ChevronRight, FileText, Plus } from "lucide-react";
+import { ChevronRight, FileText, Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ProjectTile } from "@/components/projects/color";
@@ -25,7 +25,7 @@ type Props = {
 
 export function DocumentTree({ items, ...shared }: Props) {
   return (
-    <ul className="border-border bg-surface overflow-hidden rounded-[var(--radius-card)] border py-1.5">
+    <ul className="bg-card overflow-hidden rounded-[var(--radius-card)] py-1.5">
       {items.map((item) => (
         <Branch key={item.id} item={item} {...shared} />
       ))}

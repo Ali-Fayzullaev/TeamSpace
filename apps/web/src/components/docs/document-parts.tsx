@@ -1,7 +1,13 @@
 "use client";
 
 import { DOCUMENT_LIMITS, describeAppError } from "@teamspace/contracts";
-import { CheckCircle2, CircleDot, Loader2, TableOfContents, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleDot,
+  Loader2,
+  TableOfContents,
+  TriangleAlert,
+} from "@/components/ui/icons";
 import { useDeferredValue, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";

@@ -1,7 +1,7 @@
 "use client";
 
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { useState, type ReactNode } from "react";
 import { cn } from "./cn";
 
@@ -57,11 +57,11 @@ export function DialogContent({
       <RadixDialog.Content
         onOpenAutoFocus={focusFirstField}
         className={cn(
-          "bg-surface text-text shadow-menu fixed z-50 flex flex-col focus:outline-none",
+          "frost border-glass-line text-text shadow-menu fixed z-50 flex flex-col focus:outline-none",
           side === "left"
-            ? "border-border animate-slide-in-left inset-y-0 left-0 w-[288px] max-w-[85vw] border-r"
+            ? "animate-slide-in-left inset-y-0 left-0 w-[288px] max-w-[85vw] border-r"
             : [
-                "animate-slide-up inset-x-3 bottom-3 max-h-[88dvh] rounded-[var(--radius-modal)]",
+                "animate-slide-up inset-x-3 bottom-3 max-h-[88dvh] rounded-[var(--radius-modal)] border",
                 "sm:inset-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2",
                 size === "sm" ? "sm:max-w-[400px]" : "sm:max-w-[520px]",
               ],
@@ -81,7 +81,7 @@ export function DialogContent({
           </div>
           <RadixDialog.Close
             aria-label="Закрыть"
-            className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-2 grid size-10 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
+            className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-2 grid size-10 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
           >
             <X className="size-5" aria-hidden="true" />
           </RadixDialog.Close>

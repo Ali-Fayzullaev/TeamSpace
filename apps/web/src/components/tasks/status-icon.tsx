@@ -5,7 +5,7 @@ import { cn } from "@/components/ui/cn";
 const STATUS_TONE: Record<TaskStatus, string> = {
   todo: "text-muted",
   in_progress: "text-warning",
-  review: "text-board dark:text-[#a3b6ff]",
+  review: "text-review",
   done: "text-success",
 };
 

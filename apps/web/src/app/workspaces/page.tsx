@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/ui/icons";
 import { Initials } from "@/components/chat/person-avatar";
 import { redirect } from "next/navigation";
 import { FormMessage } from "@/components/auth/auth-shell";
 import { Logo } from "@/components/brand/logo";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
 import { WORKSPACE_ROLE_LABELS, type WorkspaceRole } from "@teamspace/contracts";
+import { preloadAppFont } from "@/lib/fonts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Пространства" };
@@ -17,6 +18,7 @@ export default async function WorkspacesPage({
 }: {
   searchParams: Promise<{ closed?: string | string[] }>;
 }) {
+  preloadAppFont();
   const { closed } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const {
@@ -75,10 +77,10 @@ export default async function WorkspacesPage({
                 <li key={item.slug}>
                   <Link
                     href={`/w/${item.slug}/today`}
-                    className="border-border bg-surface hover:border-border-strong flex items-center justify-between gap-4 rounded-[var(--radius-card)] border px-5 py-4 transition-colors duration-150"
+                    className="border-glass-line bg-card hover:bg-card-hover flex items-center justify-between gap-4 rounded-[var(--radius-card)] border px-5 py-4 transition-colors duration-150"
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="bg-board grid size-10 shrink-0 place-items-center rounded-[30%] rounded-bl-[5px] text-sm font-semibold text-white">
+                      <span className="bg-action text-on-action grid size-10 shrink-0 place-items-center rounded-[13px] text-sm font-semibold">
                         <Initials text={item.name.slice(0, 1).toUpperCase()} />
                       </span>
                       <span className="min-w-0">
@@ -98,7 +100,7 @@ export default async function WorkspacesPage({
         </section>
         <section
           aria-labelledby="create-workspace"
-          className="border-border bg-surface flex flex-col gap-4 rounded-[var(--radius-card)] border p-6"
+          className="glass flex flex-col gap-4 rounded-[var(--radius-panel)] p-6"
         >
           <h2 id="create-workspace" className="text-xl leading-7 font-semibold">
             {guest ? "Это демо" : "Новое пространство"}

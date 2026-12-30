@@ -1,5 +1,5 @@
 import { TASK_STATUSES, TASK_STATUS_LABELS } from "@teamspace/contracts";
-import { ListChecks } from "lucide-react";
+import { ListChecks } from "@/components/ui/icons";
 import Link from "next/link";
 import { LabelChip } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";

@@ -8,7 +8,7 @@ import {
   normalizeDbError,
   type TaskStatus,
 } from "@teamspace/contracts";
-import { ListChecks, MoreHorizontal, Plus } from "lucide-react";
+import { ListChecks, MoreHorizontal, Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {

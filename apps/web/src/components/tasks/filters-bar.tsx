@@ -6,7 +6,7 @@ import {
   TASK_STATUSES,
   TASK_STATUS_LABELS,
 } from "@teamspace/contracts";
-import { ListFilter, UserRound, X } from "lucide-react";
+import { ListFilter, UserRound, X } from "@/components/ui/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -162,7 +162,7 @@ export function FiltersBar({
                 id="task-filters"
                 role="group"
                 aria-label="Условия"
-                className="border-border bg-surface shadow-menu animate-fade-in absolute inset-x-4 z-30 mt-2 flex flex-col gap-4 rounded-[var(--radius-card)] border p-4 md:inset-x-auto md:right-0 md:w-[440px]"
+                className="frost border-glass-line shadow-menu animate-fade-in absolute inset-x-4 z-30 mt-2 flex flex-col gap-4 rounded-[var(--radius-card)] border p-4 md:inset-x-auto md:right-0 md:w-[440px]"
               >
                 <div className="grid grid-cols-2 gap-3">
                   <Select

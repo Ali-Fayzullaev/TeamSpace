@@ -22,6 +22,7 @@
   /* Общие компоненты (кнопка входа, ошибка) берут цвета отсюда в обеих темах. */
   --ts-action: #d93a20;
   --ts-action-hover: #cf3219;
+  --ts-on-action: #fff;
   --ts-focus: var(--ink);
   --ts-text: var(--ink);
   --ts-surface: #fff;
@@ -33,13 +34,24 @@
 
   position: relative;
   color: var(--ink);
-  font: 400 18px/1.45 var(--font-sans);
+  font:
+    400 18px/1.45 "Rubik Variable",
+    "Rubik Fallback Segoe",
+    "Rubik Fallback Roboto",
+    "Rubik Fallback Arial",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
   background: var(--sky);
   color-scheme: light;
 }
 html:has(.page),
 html:has(.page) body {
   background: #96cbec;
+}
+/* Стеклянный фон приложения здесь не нужен: у главной своя комната. */
+html:has(.page) body::before {
+  content: none;
 }
 .page h1,
 .page h2 {

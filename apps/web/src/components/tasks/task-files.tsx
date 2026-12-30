@@ -7,7 +7,7 @@ import {
   normalizeDbError,
   type AppError,
 } from "@teamspace/contracts";
-import { Paperclip, Trash2 } from "lucide-react";
+import { Paperclip, Trash2 } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Attachment } from "@/components/chat/attachment";

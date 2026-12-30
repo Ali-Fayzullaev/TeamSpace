@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/ui/icons";
 import Link from "next/link";
 import { Fragment } from "react";
 import { DocumentView } from "@/components/docs/document-view";

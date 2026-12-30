@@ -3,15 +3,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Боковая панель: side — развёрнутая, rail — значки. Без выбора человека она широкая только на
- * экране от 1280 px, а в чатах узкая. Выбор ставит на <html> lib/panels.ts.
+ * Боковая панель: rail — значки, side — с подписями. Сначала она везде узкая, широкой её делает
+ * человек, когда тянет границу. Выбор ставит на <html> lib/panels.ts.
  */
 @custom-variant side {
-  @media (width >= 80rem) {
-    &:where(html:not([data-panel-page="small"]) [data-side="page"] *) {
-      @slot;
-    }
-  }
   &:where(
     html[data-panel-page="wide"] [data-side="page"] *,
     html[data-panel-chat="wide"] [data-side="chat"] *
@@ -20,13 +15,8 @@
   }
 }
 @custom-variant rail {
-  @media (width < 80rem) {
-    &:where(html:not([data-panel-page="wide"]) [data-side="page"] *) {
-      @slot;
-    }
-  }
   &:where(
-    html[data-panel-page="small"] [data-side="page"] *,
+    html:not([data-panel-page="wide"]) [data-side="page"] *,
     html:not([data-panel-chat="wide"]) [data-side="chat"] *
   ) {
     @slot;
@@ -55,61 +45,62 @@
 }
 
 /*
- * Системные шрифты, подогнанные под ширину и высоту Rubik на русском тексте.
- * Пока Rubik загружается, строки переносятся в тех же местах, и страница не прыгает.
+ * Системные шрифты, подогнанные под ширину и высоту Inter на русском тексте.
+ * Пока Inter загружается, строки переносятся в тех же местах, и страница не прыгает.
+ * Коэффициенты измерены на 14 px: у Inter есть оптический размер, и на крупном кегле он уже.
  */
 @font-face {
-  font-family: "Rubik Fallback Segoe";
+  font-family: "Inter Fallback Segoe";
   src: local("Segoe UI");
-  font-weight: 300 500;
-  size-adjust: 105.4%;
-  ascent-override: 88.71%;
-  descent-override: 23.72%;
+  font-weight: 100 500;
+  size-adjust: 107.26%;
+  ascent-override: 90.32%;
+  descent-override: 22.49%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Rubik Fallback Segoe";
+  font-family: "Inter Fallback Segoe";
   src: local("Segoe UI Semibold");
   font-weight: 600 900;
-  size-adjust: 107.4%;
-  ascent-override: 87.06%;
-  descent-override: 23.28%;
+  size-adjust: 106.48%;
+  ascent-override: 90.98%;
+  descent-override: 22.65%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Rubik Fallback Roboto";
+  font-family: "Inter Fallback Roboto";
   src: local("Roboto");
-  font-weight: 300 500;
-  size-adjust: 103.2%;
-  ascent-override: 90.6%;
-  descent-override: 24.22%;
+  font-weight: 100 500;
+  size-adjust: 105%;
+  ascent-override: 92.26%;
+  descent-override: 22.97%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Rubik Fallback Roboto";
+  font-family: "Inter Fallback Roboto";
   src: local("Roboto Bold");
   font-weight: 600 900;
-  size-adjust: 107%;
-  ascent-override: 87.38%;
-  descent-override: 23.36%;
+  size-adjust: 106.12%;
+  ascent-override: 91.29%;
+  descent-override: 22.73%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Rubik Fallback Arial";
+  font-family: "Inter Fallback Arial";
   src: local("Arial");
-  font-weight: 300 500;
-  size-adjust: 106%;
-  ascent-override: 88.21%;
-  descent-override: 23.58%;
+  font-weight: 100 500;
+  size-adjust: 106.91%;
+  ascent-override: 90.61%;
+  descent-override: 22.56%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Rubik Fallback Arial";
+  font-family: "Inter Fallback Arial";
   src: local("Arial Bold");
   font-weight: 600 900;
-  size-adjust: 102.4%;
-  ascent-override: 91.31%;
-  descent-override: 24.41%;
+  size-adjust: 101.27%;
+  ascent-override: 95.66%;
+  descent-override: 23.82%;
   line-gap-override: 0%;
 }
 
@@ -120,99 +111,163 @@
  * до первой отрисовки, чтобы не было вспышки.
  */
 
+/*
+ * Чернила: свои сообщения и другие места, где фон обратный теме. Внутри действуют цвета
+ * противоположной темы, поэтому подписи, ссылки и отметки читаются сами собой.
+ */
 :root,
 [data-theme="light"],
+[data-theme="dark"] .ink,
 .paper {
-  /* Утро в комнате: бледное небо, белая бумага, синяя доска, персиковая стена. */
-  --ts-background: #dfeefa;
+  /* Дневной свет за матовым стеклом: чёрная графика, цвет только у статусов. */
+  --ts-background: #e4e2ef;
+  /* Пятна фона: голубое слева, персиковые сверху и в середине, розовое, сиреневое, голубое справа. */
+  --ts-blob-sky: #d7e3fb;
+  --ts-blob-sand: #ebd0b0;
+  --ts-blob-peach: #f0bc9e;
+  --ts-blob-pink: #ecc8d3;
+  --ts-blob-lilac: #e3e1f8;
+  --ts-blob-ice: #d2ebfa;
+  /* Стекло: сверху плотнее, снизу прозрачнее. */
+  --ts-glass-top: rgb(255 255 255 / 0.62);
+  --ts-glass-bottom: rgb(255 255 255 / 0.34);
+  --ts-glass-line: rgb(255 255 255 / 0.75);
+  --ts-glass-light: rgb(255 255 255 / 0.8);
+  --ts-glass-shadow: 0 18px 40px -28px rgb(70 60 110 / 0.35);
+  /* Матовое стекло для того, под чем что-то проезжает: шапка чата, поле ввода, меню, окна. */
+  --ts-frost: rgb(250 250 253 / 0.72);
+  --ts-frost-blur: blur(40px) saturate(1.4);
+  /* Почти белая карточка на стекле. */
+  --ts-card: rgb(255 255 255 / 0.8);
+  --ts-card-hover: #ffffff;
+  /* Сплошной лист поверх чужого содержимого: ветка чата на телефоне. */
+  --ts-sheet: #f4f3f9;
   --ts-surface: #ffffff;
-  --ts-surface-muted: #e9f1f8;
-  /* Поле, на котором лежат бумажные листы: лента чата. */
-  --ts-field: #eef6fc;
-  --ts-text: #131a45;
-  --ts-muted: #535b80;
-  --ts-border: #cfdeec;
-  --ts-border-strong: #a9bfd6;
-  /* Приподнятый элемент: активный пункт меню, выбранная вкладка, карточка на доске. */
+  --ts-surface-muted: rgb(22 23 27 / 0.06);
+  --ts-field: rgb(255 255 255 / 0.5);
+  --ts-text: #16171b;
+  --ts-muted: #4d4f58;
+  --ts-border: rgb(22 23 27 / 0.1);
+  --ts-border-strong: rgb(22 23 27 / 0.28);
+  /* Приподнятый элемент: активный раздел, выбранная вкладка. */
   --ts-raised: #ffffff;
-  --ts-primary: #2a4bc4;
-  --ts-primary-hover: #223da3;
-  --ts-primary-soft: #e1e9fd;
-  --ts-bubble: #ffdfcd;
+  --ts-primary: #16171b;
+  --ts-primary-hover: #33353d;
+  --ts-primary-soft: rgb(22 23 27 / 0.08);
   --ts-on-primary: #ffffff;
-  /* Красный только у главного действия на экране. */
-  --ts-action: #d93a20;
-  --ts-action-hover: #cf3219;
-  --ts-action-low: #a92c17;
-  /* Синяя доска: выбранный чат и отметка «На проверке». */
+  --ts-action: #16171b;
+  --ts-action-hover: #33353d;
+  --ts-on-action: #ffffff;
+  --ts-brand: #d93a20;
+  /* Заливка .ink: сюда попадает из противоположной темы, поэтому здесь светлая. */
+  --ts-ink-fill: #eef0f8;
+  /* Синий только у «На проверке». */
+  --ts-review: #2a4bc4;
+  --ts-review-soft: #dce4fd;
   --ts-board: #2a4bc4;
-  /* Деревянная рама доски и бумага карточек: новая, в работе, готовая. */
-  --ts-frame: #f1d5a8;
+  --ts-frame: rgb(255 255 255 / 0.75);
   --ts-paper: #ffffff;
-  --ts-paper-note: #ffeebc;
-  --ts-paper-done: #d9f5e4;
-  --ts-success: #13703f;
-  --ts-success-soft: #d8f3e2;
+  --ts-paper-note: #ffffff;
+  --ts-paper-done: #ffffff;
+  --ts-success: #0f6437;
+  --ts-success-soft: #cfeeda;
   --ts-warning: #7a4d00;
-  --ts-warning-soft: #ffedbf;
-  --ts-danger: #b3202f;
-  --ts-danger-soft: #fde6e3;
-  --ts-focus: #2a4bc4;
-  --ts-overlay: rgb(19 26 69 / 0.42);
-  --ts-shadow-raised: 0 0 0 1px rgb(19 26 69 / 0.06), 0 1px 2px rgb(19 26 69 / 0.08);
-  --ts-shadow-menu: 0 12px 32px -8px rgb(19 26 69 / 0.22), 0 2px 6px rgb(19 26 69 / 0.07);
-  --ts-shadow-drag: 0 18px 40px -12px rgb(19 26 69 / 0.32);
+  --ts-warning-soft: #fde9b8;
+  --ts-danger: #b01c2c;
+  --ts-danger-soft: #fbd9d6;
+  --ts-focus: #16171b;
+  --ts-overlay: rgb(40 38 60 / 0.32);
+  --ts-shadow-raised: 0 0 0 1px rgb(22 23 27 / 0.04), 0 1px 3px rgb(50 45 80 / 0.1);
+  --ts-shadow-menu: 0 20px 44px -16px rgb(50 45 80 / 0.34), 0 2px 8px rgb(50 45 80 / 0.08);
+  --ts-shadow-drag: 0 22px 44px -14px rgb(50 45 80 / 0.42);
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  /* Вечер в той же комнате: синее небо за окном, тёплый свет и жёлтые лампы. */
-  --ts-background: #12173f;
-  --ts-surface: #1d2359;
-  --ts-surface-muted: #2a3170;
-  --ts-field: #161c4a;
-  --ts-text: #fff3e4;
-  --ts-muted: #b9bce0;
-  --ts-border: #333b80;
-  --ts-border-strong: #535ca6;
-  --ts-raised: #2f3780;
-  --ts-primary: #ffcf6b;
-  --ts-primary-hover: #ffdc91;
-  --ts-primary-soft: #3b3a6b;
-  --ts-bubble: #63463c;
-  --ts-on-primary: #131a45;
-  --ts-action: #d93a20;
-  --ts-action-hover: #e04a31;
-  --ts-action-low: #8e2411;
+[data-theme="dark"],
+:root:not([data-theme="dark"]) .ink {
+  /* Те же пятна ночью: глубокий синий фон, белая графика. */
+  --ts-background: #0c1024;
+  --ts-blob-sky: #1c2c5c;
+  --ts-blob-sand: #2b2949;
+  --ts-blob-peach: #37285a;
+  --ts-blob-pink: #35214f;
+  --ts-blob-lilac: #221f4e;
+  --ts-blob-ice: #123a55;
+  --ts-glass-top: rgb(255 255 255 / 0.08);
+  --ts-glass-bottom: rgb(255 255 255 / 0.04);
+  --ts-glass-line: rgb(255 255 255 / 0.12);
+  --ts-glass-light: rgb(255 255 255 / 0.1);
+  --ts-glass-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.7);
+  --ts-frost: rgb(26 30 54 / 0.72);
+  --ts-card: rgb(255 255 255 / 0.07);
+  --ts-card-hover: rgb(255 255 255 / 0.13);
+  --ts-sheet: #151a33;
+  --ts-surface: #1c2140;
+  --ts-surface-muted: rgb(255 255 255 / 0.07);
+  --ts-field: rgb(255 255 255 / 0.05);
+  --ts-text: #f3f4fa;
+  --ts-muted: #d2d5e7;
+  --ts-border: rgb(255 255 255 / 0.12);
+  --ts-border-strong: rgb(255 255 255 / 0.32);
+  --ts-raised: rgb(255 255 255 / 0.11);
+  --ts-primary: #ffffff;
+  --ts-primary-hover: #dfe2ee;
+  --ts-primary-soft: rgb(255 255 255 / 0.12);
+  --ts-on-primary: #16171b;
+  --ts-action: #ffffff;
+  --ts-action-hover: #dfe2ee;
+  --ts-on-action: #16171b;
+  --ts-brand: #ff6a4f;
+  --ts-ink-fill: #16171b;
+  --ts-review: #b0c0ff;
+  --ts-review-soft: rgb(130 155 255 / 0.22);
   --ts-board: #3a5ad4;
-  --ts-frame: #a97b52;
-  --ts-success: #7fe0ae;
-  --ts-success-soft: #1d4a4a;
+  --ts-frame: rgb(255 255 255 / 0.12);
+  --ts-success: #86e0b0;
+  --ts-success-soft: rgb(90 210 150 / 0.18);
   --ts-warning: #ffd071;
-  --ts-warning-soft: #4a3d3a;
+  --ts-warning-soft: rgb(255 200 90 / 0.17);
   --ts-danger: #ffa79c;
-  --ts-danger-soft: #52243f;
-  --ts-focus: #ffcf6b;
-  --ts-overlay: rgb(6 8 28 / 0.62);
-  --ts-shadow-raised: 0 0 0 1px rgb(255 243 228 / 0.07), 0 1px 2px rgb(6 8 28 / 0.35);
-  --ts-shadow-menu: 0 16px 36px -8px rgb(6 8 28 / 0.6), 0 2px 6px rgb(6 8 28 / 0.35);
-  --ts-shadow-drag: 0 18px 40px -12px rgb(6 8 28 / 0.75);
+  --ts-danger-soft: rgb(255 110 100 / 0.2);
+  --ts-focus: #ffffff;
+  --ts-overlay: rgb(4 6 18 / 0.6);
+  --ts-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 3px rgb(0 0 0 / 0.3);
+  --ts-shadow-menu: 0 20px 44px -12px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.3);
+  --ts-shadow-drag: 0 22px 44px -14px rgb(0 0 0 / 0.75);
   color-scheme: dark;
 }
 
-/* Карточка остаётся бумажной и вечером: на ней всегда дневные чернила, меняется только свет. */
+/* Просят меньше прозрачности или больше контраста: стекло становится сплошным. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --ts-glass-top: #f6f5fa;
+    --ts-glass-bottom: #f6f5fa;
+    --ts-glass-line: #b9b8c6;
+    --ts-frost: #ffffff;
+    --ts-frost-blur: none;
+    --ts-card: #ffffff;
+    --ts-field: #ffffff;
+    --ts-muted: #3b3d45;
+    --ts-border: rgb(22 23 27 / 0.35);
+  }
+  :root[data-theme="dark"] {
+    --ts-glass-top: #171b34;
+    --ts-glass-bottom: #171b34;
+    --ts-glass-line: #5a608a;
+    --ts-frost: #1c2140;
+    --ts-card: #232949;
+    --ts-field: #232949;
+    --ts-muted: #d3d6e6;
+    --ts-border: rgb(255 255 255 / 0.4);
+  }
+}
+
+.ink,
 .paper {
   color: var(--ts-text);
 }
-
-[data-theme="dark"] .paper {
-  --ts-paper: #f6e8d6;
-  --ts-paper-note: #ffdc92;
-  --ts-paper-done: #c3e6cd;
-  --ts-surface: #f6e8d6;
-  --ts-surface-muted: #e9d8c4;
-  --ts-border: #d8c5b0;
-  --ts-border-strong: #b7a28c;
+.ink {
+  background: var(--ts-ink-fill);
 }
 
 @theme inline {
@@ -226,7 +281,6 @@
   --color-raised: var(--ts-raised);
   --color-primary-hover: var(--ts-primary-hover);
   --color-primary-soft: var(--ts-primary-soft);
-  --color-bubble: var(--ts-bubble);
   --color-primary: var(--ts-primary);
   --color-on-primary: var(--ts-on-primary);
   --color-success-soft: var(--ts-success-soft);
@@ -239,25 +293,33 @@
   --color-field: var(--ts-field);
   --color-action: var(--ts-action);
   --color-action-hover: var(--ts-action-hover);
-  --color-action-low: var(--ts-action-low);
+  --color-on-action: var(--ts-on-action);
+  --color-brand: var(--ts-brand);
+  --color-review: var(--ts-review);
+  --color-review-soft: var(--ts-review-soft);
+  --color-card: var(--ts-card);
+  --color-glass-line: var(--ts-glass-line);
+  --color-card-hover: var(--ts-card-hover);
   --color-board: var(--ts-board);
   --color-frame: var(--ts-frame);
   --color-paper-note: var(--ts-paper-note);
   --color-paper-done: var(--ts-paper-done);
   --color-paper: var(--ts-paper);
-  /* Одинаковы днём и вечером: бумага и отметки. */
+  /* Одинаковы днём и ночью: отметки и их чернила. */
   --color-done: #18804f;
   --color-mustard: #f4b62e;
-  --color-ink: #131a45;
+  --color-ink: #16171b;
   --color-overlay: var(--ts-overlay);
 
   --font-sans:
-    "Rubik Variable", "Rubik Fallback Segoe", "Rubik Fallback Roboto", "Rubik Fallback Arial",
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    "Inter Variable", "Inter", "Inter Fallback Segoe", "Inter Fallback Roboto",
+    "Inter Fallback Arial", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-modal: 18px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-modal: 24px;
 
   --shadow-raised: var(--ts-shadow-raised);
   --shadow-menu: var(--ts-shadow-menu);
@@ -341,8 +403,27 @@
     text-rendering: optimizeLegibility;
   }
 
+  /*
+   * Один фон на всё приложение: крупные мягкие пятна и едва заметный шум. Слой неподвижен, поэтому
+   * рисуется один раз, а страница прокручивается над ним.
+   */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(40% 44% at 47% 38%, var(--ts-blob-peach), transparent),
+      radial-gradient(38% 40% at 38% 4%, var(--ts-blob-sand), transparent),
+      radial-gradient(44% 58% at 64% 74%, var(--ts-blob-pink), transparent),
+      radial-gradient(60% 74% at 100% 100%, var(--ts-blob-ice), transparent),
+      radial-gradient(60% 80% at 100% 18%, var(--ts-blob-lilac), transparent),
+      radial-gradient(70% 100% at 0% 20%, var(--ts-blob-sky), transparent), var(--ts-background);
+  }
+
   body {
-    background: var(--ts-background);
     color: var(--ts-text);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -355,15 +436,15 @@
     border-radius: 6px;
   }
 
-  /* Галочка того же зелёного, что и «Готово». Без своих цветов система рисует обычную. */
+  /* Круглая чёрная отметка, ночью белая. Без своих цветов система рисует обычную. */
   input[type="checkbox"]:not(.sr-only) {
     flex-shrink: 0;
     width: 20px;
     height: 20px;
     appearance: none;
     border: 1.75px solid var(--ts-border-strong);
-    border-radius: 6px;
-    background: var(--ts-surface) center / 14px no-repeat;
+    border-radius: 50%;
+    background: var(--ts-surface) center / 12px no-repeat;
     transition:
       background-color 150ms var(--ease-standard),
       border-color 150ms var(--ease-standard);
@@ -375,9 +456,17 @@
     border-color: var(--ts-muted);
   }
   input[type="checkbox"]:not(.sr-only):checked {
-    border-color: #18804f;
-    background-color: #18804f;
+    border-color: #16171b;
+    background-color: #16171b;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.4 3 3 6-6.6'/%3E%3C/svg%3E");
+  }
+  [data-theme="dark"] input[type="checkbox"]:not(.sr-only) {
+    background-color: transparent;
+  }
+  [data-theme="dark"] input[type="checkbox"]:not(.sr-only):checked {
+    border-color: #fff;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%2316171b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.4 3 3 6-6.6'/%3E%3C/svg%3E");
   }
   @media (forced-colors: active) {
     input[type="checkbox"]:not(.sr-only) {
@@ -528,4 +617,22 @@
     border-color: var(--ts-focus);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ts-focus) 25%, transparent);
   }
+}
+
+/*
+ * Стеклянная панель. Только полупрозрачная заливка: под ней неподвижный фон, размывать нечего.
+ * Градиент начинается от края рамки, иначе под белой линией видна тёмная кромка.
+ */
+@utility glass {
+  border: 1px solid var(--ts-glass-line);
+  background: linear-gradient(var(--ts-glass-top), var(--ts-glass-bottom)) border-box;
+  box-shadow:
+    inset 0 1px 0 var(--ts-glass-light),
+    var(--ts-glass-shadow);
+}
+
+/* Матовое стекло: только там, где под ним проезжает содержимое. */
+@utility frost {
+  background-color: var(--ts-frost);
+  backdrop-filter: var(--ts-frost-blur);
 }

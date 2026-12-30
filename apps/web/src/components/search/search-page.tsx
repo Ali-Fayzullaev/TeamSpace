@@ -9,7 +9,7 @@ import {
   type Json,
 } from "@teamspace/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Loader2, Search, X } from "lucide-react";
+import { Loader2, Search, X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLive } from "@/components/live/live-provider";
@@ -83,7 +83,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
     <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-5">
       <PageHeader title="Поиск" />
       <div role="search" className="flex flex-col gap-4">
-        <label className="border-border bg-surface field-focus flex h-12 items-center gap-3 rounded-[var(--radius-card)] border px-4">
+        <label className="border-border bg-card field-focus flex h-12 items-center gap-3 rounded-[var(--radius-card)] border px-4">
           {waiting ? (
             <Loader2 className="text-muted size-5 shrink-0 animate-spin" aria-hidden="true" />
           ) : (
@@ -204,7 +204,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
             aria-label="Результаты"
             aria-busy={waiting}
             className={cn(
-              "border-border bg-surface divide-border divide-y overflow-hidden rounded-[var(--radius-card)] border transition-opacity duration-150",
+              "bg-card divide-border divide-y overflow-hidden rounded-[var(--radius-card)] transition-opacity duration-150",
               waiting && "opacity-60",
             )}
           >

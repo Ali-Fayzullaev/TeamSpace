@@ -29,6 +29,12 @@ export function formatWeekday(iso: string, today: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+/** «пн», «вт»: подпись под столбиком. */
+export const formatWeekdayShort = (iso: string) =>
+  new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
+
 export type DueState = "overdue" | "today" | "later";
 
 /** До конца указанного дня задача не просрочена; завершённая не просрочена никогда. */

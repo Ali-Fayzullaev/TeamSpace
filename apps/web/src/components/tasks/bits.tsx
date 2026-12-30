@@ -1,5 +1,5 @@
 import { TASK_PRIORITY_LABELS, type TaskPriority, type TaskStatus } from "@teamspace/contracts";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/components/ui/icons";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { cn } from "@/components/ui/cn";
 import { dueState, formatDueDate } from "@/lib/tasks/format";
@@ -27,7 +27,7 @@ export function PriorityBadge({
 
 const DUE = {
   overdue: { className: "bg-danger-soft text-danger font-medium", prefix: "Просрочено: " },
-  today: { className: "bg-mustard text-ink font-medium", prefix: "Сегодня: " },
+  today: { className: "bg-warning-soft text-warning font-medium", prefix: "Сегодня: " },
   later: { className: "text-muted", prefix: "Срок: " },
 } as const;
 
@@ -45,8 +45,8 @@ export function DueBadge({
   return (
     <span
       className={cn(
-        "tabular inline-flex h-[22px] items-center gap-1 rounded-md text-xs whitespace-nowrap",
-        state === "later" ? "" : "px-1.5",
+        "tabular inline-flex h-[22px] items-center gap-1 rounded-full text-xs whitespace-nowrap",
+        state === "later" ? "" : "px-2",
         className,
       )}
     >

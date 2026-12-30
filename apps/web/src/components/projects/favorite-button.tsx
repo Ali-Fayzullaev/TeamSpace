@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Star } from "lucide-react";
+import { Star } from "@/components/ui/icons";
 import { useLive } from "@/components/live/live-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -45,7 +45,6 @@ export function FavoriteButton({ projectId }: { projectId: string }) {
       <Star
         className={cn("size-[18px]", favorite ? "text-warning fill-current" : "text-muted")}
         aria-hidden="true"
-        strokeWidth={1.75}
       />
     </Button>
   );

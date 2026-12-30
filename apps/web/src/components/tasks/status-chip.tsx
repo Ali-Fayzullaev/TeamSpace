@@ -1,5 +1,5 @@
 import { TASK_STATUS_LABELS, type TaskStatus } from "@teamspace/contracts";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { StatusIcon } from "./status-icon";
 import { STATUS_MARK } from "./status-mark";

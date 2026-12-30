@@ -1,7 +1,7 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
@@ -28,7 +28,7 @@ export function MenuContent({
         sideOffset={6}
         collisionPadding={12}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="border-border bg-surface shadow-menu animate-fade-in z-50 min-w-[200px] rounded-[var(--radius-card)] border p-1.5"
+        className="frost border-glass-line shadow-menu animate-fade-in z-50 min-w-[200px] rounded-[20px] border p-1.5"
       >
         {children}
       </DropdownMenu.Content>
@@ -59,7 +59,7 @@ export function MenuItem({
       disabled={disabled}
       onSelect={onSelect}
       className={cn(
-        "flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none pointer-coarse:min-h-11",
+        "flex cursor-default items-center gap-2.5 rounded-[14px] px-3 py-2 text-sm outline-none select-none pointer-coarse:min-h-11",
         "data-[highlighted]:bg-surface-muted data-disabled:opacity-50",
         danger ? "text-danger" : "text-text",
       )}

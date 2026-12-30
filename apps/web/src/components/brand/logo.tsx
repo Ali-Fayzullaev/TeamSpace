@@ -30,7 +30,7 @@ export function Logo({
 }) {
   return (
     <span className={cn("text-text inline-flex items-center gap-2.5", className)}>
-      <LogoMark className="text-action" />
+      <LogoMark className="text-brand" />
       {showWordmark ? (
         <span className="text-[17px] leading-6 font-semibold tracking-[-0.02em]">TeamSpace</span>
       ) : null}

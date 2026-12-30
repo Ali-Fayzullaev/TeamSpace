@@ -1,10 +1,11 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/ui/icons";
 import Link from "next/link";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { LinkedDocuments } from "@/components/docs/linked-items";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { ProjectTile } from "@/components/projects/color";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { TaskComments } from "@/components/tasks/task-comments";
 import { TaskEditor } from "@/components/tasks/task-editor";
 import { TaskFiles } from "@/components/tasks/task-files";
@@ -87,6 +88,9 @@ export default async function TaskPage({
                   {formatTimestamp(completed.at, context.userTimezone)}
                 </Badge>
               ) : null}
+              <div className="ml-auto">
+                <ShellTools compact />
+              </div>
             </div>
             {source ? (
               <Link

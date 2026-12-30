@@ -1,11 +1,12 @@
 import { todayInTimezone, type ProjectColor } from "@teamspace/contracts";
-import { Columns3, FileText, List, MessageSquare, Plus, Settings2 } from "lucide-react";
+import { Columns3, FileText, List, MessageSquare, Plus, Settings2 } from "@/components/ui/icons";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
 import { ProjectTile } from "@/components/projects/color";
 import { FavoriteButton } from "@/components/projects/favorite-button";
 import { ProjectDialog } from "@/components/projects/project-dialog";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { TaskBoard } from "@/components/tasks/board";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { FiltersBar } from "@/components/tasks/filters-bar";
@@ -132,6 +133,7 @@ export default async function ProjectPage({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 max-sm:gap-0">
+          <ShellTools compact />
           {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
           {canManage && !archived ? (
             <ProjectDialog
@@ -147,7 +149,7 @@ export default async function ProjectPage({
                 title="Настроить проект"
                 className="text-muted size-9! pointer-coarse:size-11!"
               >
-                <Settings2 className="size-[18px]" aria-hidden="true" strokeWidth={1.75} />
+                <Settings2 className="size-[18px]" aria-hidden="true" />
               </Button>
             </ProjectDialog>
           ) : null}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { RoomDoor } from "@/components/brand/room-picture";
+import { preloadAppFont } from "@/lib/fonts";
 
 /** Общая рамка страниц входа: одна компактная форма по центру (раздел 3.2 ТЗ). */
 export function AuthShell({
@@ -15,8 +16,9 @@ export function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  preloadAppFont();
   return (
-    <div className="bg-surface grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(480px,1fr)_minmax(0,1.15fr)]">
+    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(480px,1fr)_minmax(0,1.15fr)]">
       <div className="flex min-w-0 flex-col">
         <header className="flex h-16 items-center px-4 md:px-8">
           <Link

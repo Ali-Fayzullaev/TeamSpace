@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsUpDown, Search, Settings } from "lucide-react";
+import { ChevronsUpDown, Settings } from "@/components/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Initials } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
 import { ProjectTile } from "@/components/projects/color";
@@ -46,23 +46,16 @@ export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Counter({ value, label }: { value: number; label: string }) {
-  if (value === 0) return null;
-  return (
-    <span className="bg-primary text-on-primary tabular min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold">
-      <span aria-hidden="true">{value > 99 ? "99+" : value}</span>
-      <span className="sr-only">
-        , {value} {label}
-      </span>
-    </span>
-  );
-}
-
-const rowClass = (active: boolean) =>
+/** Ряд панели: в узкой панели круглый значок, в широкой и в меню телефона строка с подписью. */
+const rowClass = (active: boolean, expanded: boolean) =>
   cn(
-    "group relative flex h-8 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors duration-150 pointer-coarse:h-11",
-    active ? "bg-raised text-text shadow-raised font-medium" : "text-text hover:bg-surface/60",
+    "group relative flex h-11 items-center gap-3 rounded-full px-3 text-sm transition-colors duration-150",
+    !expanded && "rail:size-11 rail:justify-center rail:px-0",
+    active ? "bg-raised text-text shadow-raised font-medium" : "text-text hover:bg-surface-muted",
   );
+
+const labelClass = (expanded: boolean) =>
+  cn("min-w-0 flex-1 truncate", !expanded && "rail:sr-only");
 
 function NavLink({
   item,
@@ -71,7 +64,6 @@ function NavLink({
   count = 0,
   countLabel = "",
   strong = false,
-  dot = false,
   onNavigate,
 }: {
   item: NavItem;
@@ -79,10 +71,8 @@ function NavLink({
   expanded: boolean;
   count?: number;
   countLabel?: string;
-  /** Счётчик требует внимания: выделяется цветом. */
+  /** Счётчик требует внимания: в узкой панели он остаётся видимым. */
   strong?: boolean;
-  /** Точка в узкой панели, где счётчику нет места. */
-  dot?: boolean;
   onNavigate?: () => void;
 }) {
   const { slug } = useLive();
@@ -91,63 +81,34 @@ function NavLink({
     <Link
       href={`/w/${slug}/${item.segment}`}
       aria-current={active ? "page" : undefined}
-      title={item.label}
+      data-tip={item.label}
       onClick={onNavigate}
-      className={cn(
-        rowClass(active),
-        !expanded && "rail:h-12 rail:flex-col rail:justify-center rail:gap-1 rail:px-0",
-      )}
+      className={rowClass(active, expanded)}
     >
-      <Icon
-        className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted")}
-        aria-hidden="true"
-        strokeWidth={1.75}
-      />
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate",
-          !expanded && "rail:flex-none rail:text-[11px] rail:leading-3 rail:tracking-[-0.01em]",
-        )}
-      >
-        {item.label}
-      </span>
-      {dot && !expanded ? (
+      <Icon className="size-5 shrink-0" aria-hidden="true" />
+      <span className={labelClass(expanded)}>{item.label}</span>
+      {count > 0 ? (
         <span
-          aria-hidden="true"
-          className="bg-primary ring-background side:hidden absolute top-1.5 right-5 size-2 rounded-full ring-2"
-        />
+          className={cn(
+            "tabular text-xs",
+            strong
+              ? "bg-primary text-on-primary min-w-5 shrink-0 rounded-full px-1 text-center text-[11px] leading-5 font-semibold"
+              : "text-muted",
+            !expanded && (strong ? "rail:absolute rail:-top-0.5 rail:-right-0.5" : "rail:sr-only"),
+          )}
+        >
+          <span className="sr-only">, </span>
+          {count > 99 ? "99+" : count}
+          <span className="sr-only"> {countLabel}</span>
+        </span>
       ) : null}
-      <span className={expanded ? "contents" : "side:contents hidden"}>
-        {strong ? (
-          <Counter value={count} label={countLabel} />
-        ) : count > 0 ? (
-          <span className="text-muted tabular text-xs">
-            <span className="sr-only">, </span>
-            {count}
-            <span className="sr-only"> {countLabel}</span>
-          </span>
-        ) : null}
-      </span>
     </Link>
   );
 }
 
-/** Группа ссылок в развёрнутой панели. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="mt-5">
-      <div className="flex min-h-7 items-center justify-between pr-1 pl-2">
-        <h2 id={id} className="text-muted text-xs font-medium">
-          {title}
-        </h2>
-      </div>
-      <ul className="flex flex-col gap-px">{children}</ul>
-    </section>
-  );
-}
-
-const GROUP_LIMIT = 8;
+const PROJECT_LIMIT = 8;
+/** Стеклянная капсула, в которой стоит группа значков. */
+const PILL = "glass flex shrink-0 flex-col gap-0.5 rounded-[27px] p-1";
 
 export function SidebarBody({
   data,
@@ -161,49 +122,48 @@ export function SidebarBody({
 }) {
   const { slug } = useLive();
   const pathname = usePathname();
-  const { projects, unread, openTasks, unreadChats } = data;
+  const title = useId();
+  const { projects, openTasks, unreadChats } = data;
   const counters: Record<string, Partial<Parameters<typeof NavLink>[0]>> = {
     "my-tasks": { count: openTasks, countLabel: "незавершённых" },
-    inbox: { count: unread, countLabel: "непрочитанных", strong: true, dot: unread > 0 },
-    chat: {
-      count: unreadChats,
-      countLabel: "непрочитанных",
-      strong: true,
-      dot: unreadChats > 0,
-    },
+    chat: { count: unreadChats, countLabel: "непрочитанных", strong: true },
   };
-  const links = (place: NavItem["place"]) => (
-    <ul className="flex flex-col gap-px">
-      {WORKSPACE_NAV.filter((item) => item.place === place).map((item) => (
-        <li key={item.key}>
-          <NavLink
-            item={item}
-            expanded={expanded}
-            active={
-              item.key === "projects"
-                ? // Открытый проект отмечен в своём списке ниже.
-                  pathname === `/w/${slug}/${item.segment}`
-                : isActive(pathname, `/w/${slug}/${item.segment}`)
-            }
-            onNavigate={onNavigate}
-            {...counters[item.key]}
-          />
-        </li>
-      ))}
-    </ul>
-  );
   const favorites = projects.filter((project) => project.favorite);
-  const shownProjects = favorites.length > 0 ? favorites : projects.slice(0, GROUP_LIMIT);
+  const shownProjects = (favorites.length > 0 ? favorites : projects).slice(0, PROJECT_LIMIT);
   return (
-    <>
-      <nav aria-label="Разделы" className="flex flex-col gap-3">
-        {links("personal")}
-        <div className={cn("bg-border mx-2 h-px", !expanded ? "side:hidden" : "hidden")} />
-        {links("team")}
+    <div className="flex flex-col gap-3">
+      <nav aria-label="Разделы">
+        <ul className={expanded ? "flex flex-col gap-0.5" : PILL}>
+          {WORKSPACE_NAV.filter((item) => item.rail).map((item) => (
+            <li key={item.key}>
+              <NavLink
+                item={item}
+                expanded={expanded}
+                active={
+                  item.key === "projects"
+                    ? // Открытый проект отмечен ниже, среди проектов.
+                      pathname === `/w/${slug}/${item.segment}`
+                    : isActive(pathname, `/w/${slug}/${item.segment}`)
+                }
+                onNavigate={onNavigate}
+                {...counters[item.key]}
+              />
+            </li>
+          ))}
+        </ul>
       </nav>
-      <div className={expanded ? "" : "side:block hidden"}>
-        {shownProjects.length > 0 ? (
-          <Group title={favorites.length > 0 ? "Избранные проекты" : "Проекты"}>
+      {shownProjects.length > 0 ? (
+        <section aria-labelledby={title}>
+          <h2
+            id={title}
+            className={cn(
+              "text-muted px-3 pb-1 text-xs font-medium",
+              expanded ? "pt-2" : "rail:sr-only",
+            )}
+          >
+            {favorites.length > 0 ? "Избранные проекты" : "Проекты"}
+          </h2>
+          <ul className={expanded ? "flex flex-col gap-0.5" : PILL}>
             {shownProjects.map((project) => {
               const href = `/w/${slug}/projects/${project.key}`;
               const active = pathname === href;
@@ -213,18 +173,23 @@ export function SidebarBody({
                     href={href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={rowClass(active)}
+                    data-tip={project.name}
+                    className={rowClass(active, expanded)}
                   >
-                    <ProjectTile projectKey={project.key} color={project.color} />
-                    <span className="truncate">{project.name}</span>
+                    <ProjectTile
+                      projectKey={project.key}
+                      color={project.color}
+                      className="size-6 rounded-full! text-[11px]"
+                    />
+                    <span className={labelClass(expanded)}>{project.name}</span>
                   </HoverLink>
                 </li>
               );
             })}
-          </Group>
-        ) : null}
-      </div>
-    </>
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
 
@@ -240,15 +205,22 @@ export function WorkspaceSwitcher({
     <Link
       href="/workspaces"
       className={cn(
-        "hover:bg-surface-muted flex h-10 min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-150 pointer-coarse:h-11",
-        variant === "sidebar" && "rail:justify-center side:flex-1",
+        "hover:bg-surface-muted flex h-11 min-w-0 items-center gap-2.5 rounded-2xl px-1.5 text-left transition-colors duration-150",
+        variant === "sidebar" && "rail:px-0 rail:rounded-[15px] side:w-full",
         // На телефоне рядом четыре кнопки: названию отдаётся всё, что осталось.
         variant === "header" && "max-md:gap-2 max-md:px-1",
       )}
       aria-label={`Пространство: ${name}. Сменить пространство`}
-      title={name}
+      data-tip={`${name}. Сменить пространство`}
     >
-      <span className="bg-board grid size-8 shrink-0 place-items-center rounded-[10px_10px_10px_3px] text-sm font-semibold text-white">
+      <span
+        className={cn(
+          "bg-action text-on-action grid shrink-0 place-items-center font-semibold",
+          variant === "sidebar"
+            ? "size-11 rounded-[15px] text-lg"
+            : "size-8 rounded-[11px] text-sm",
+        )}
+      >
         <Initials text={name.slice(0, 1).toUpperCase()} />
       </span>
       <span
@@ -266,10 +238,10 @@ export function WorkspaceSwitcher({
 }
 
 export function SettingsLink({
-  className,
+  expanded = false,
   onNavigate,
 }: {
-  className?: string;
+  expanded?: boolean;
   onNavigate?: () => void;
 }) {
   const { slug } = useLive();
@@ -279,56 +251,61 @@ export function SettingsLink({
     <Link
       href={href}
       onClick={onNavigate}
-      aria-label="Настройки"
       aria-current={active ? "page" : undefined}
-      title="Настройки"
-      className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-150 pointer-coarse:size-11",
-        active
-          ? "bg-raised text-primary shadow-raised"
-          : "text-muted hover:bg-surface-muted hover:text-text",
-        className,
-      )}
+      data-tip="Настройки"
+      className={rowClass(active, expanded)}
     >
-      <Settings className="size-[18px]" aria-hidden="true" strokeWidth={1.75} />
+      <Settings className="size-5 shrink-0" aria-hidden="true" />
+      <span className={labelClass(expanded)}>Настройки</span>
     </Link>
   );
 }
 
-/** Кнопка быстрого поиска: поле в широкой панели, значок в узких местах. */
-export function SearchButton({
-  onClick,
-  variant,
-}: {
-  onClick: () => void;
-  variant: "sidebar" | "icon";
-}) {
-  const wide = variant === "sidebar";
+/**
+ * Подпись к значку узкой панели. Одна на всю панель и лежит поверх неё: внутри прокручиваемого
+ * списка собственная подсказка каждого значка обрезалась бы.
+ */
+export function RailTip() {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
+  useEffect(() => {
+    const rail = anchor.current?.parentElement;
+    if (!rail) return;
+    const show = (event: Event) => {
+      const target = (event.target as Element).closest<HTMLElement>("[data-tip]");
+      if (!target || (event.type === "focusin" && !target.matches(":focus-visible"))) {
+        setTip(null);
+        return;
+      }
+      const box = target.getBoundingClientRect();
+      setTip({
+        text: target.dataset.tip ?? "",
+        top: box.top + box.height / 2,
+        left: box.right + 14,
+      });
+    };
+    const hide = () => setTip(null);
+    const shows = ["pointerover", "focusin"];
+    const hides = ["pointerleave", "focusout", "pointerdown"];
+    for (const name of shows) rail.addEventListener(name, show);
+    for (const name of hides) rail.addEventListener(name, hide);
+    rail.addEventListener("scroll", hide, true);
+    return () => {
+      for (const name of shows) rail.removeEventListener(name, show);
+      for (const name of hides) rail.removeEventListener(name, hide);
+      rail.removeEventListener("scroll", hide, true);
+    };
+  }, []);
   return (
-    <button
-      type="button"
-      aria-keyshortcuts="Control+K Meta+K"
-      aria-haspopup="dialog"
-      title="Поиск, Ctrl K"
-      onClick={onClick}
-      className={cn(
-        "text-muted hover:text-text flex size-9 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm transition-colors duration-150 pointer-coarse:size-11",
-        wide
-          ? "bg-surface border-border hover:border-border-strong side:w-auto side:min-w-0 side:flex-1 side:justify-start side:px-2.5 border"
-          : "hover:bg-surface-muted",
-      )}
-    >
-      <Search className="size-[18px] shrink-0" aria-hidden="true" strokeWidth={1.75} />
-      <span
-        className={cn("flex-1 truncate text-left", wide ? "side:not-sr-only sr-only" : "sr-only")}
-      >
-        Поиск
-      </span>
-      {wide ? (
-        <kbd className="tabular side:inline hidden text-xs" aria-hidden="true">
-          Ctrl K
-        </kbd>
+    <span ref={anchor} aria-hidden="true" className="side:hidden">
+      {tip ? (
+        <span
+          style={{ top: tip.top, left: tip.left }}
+          className="bg-action text-on-action animate-fade-in pointer-events-none fixed z-50 max-w-60 -translate-y-1/2 truncate rounded-full px-3 py-1.5 text-[13px] leading-[18px] font-medium"
+        >
+          {tip.text}
+        </span>
       ) : null}
-    </button>
+    </span>
   );
 }

@@ -76,10 +76,7 @@ export function ProjectProgress({ done, total }: { done: number; total: number }
         aria-valuemax={100}
         className="bg-surface-muted h-1.5 min-w-16 flex-1 overflow-hidden rounded-full"
       >
-        <div
-          className="bg-done dark:bg-success h-full rounded-full"
-          style={{ width: `${percent}%` }}
-        />
+        <div className="bg-primary h-full rounded-full" style={{ width: `${percent}%` }} />
       </div>
       <span className="text-muted tabular shrink-0 text-xs leading-[18px]">
         {done} из {total}
