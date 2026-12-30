@@ -16,7 +16,7 @@ export function RichText({
   children?: ReactNode;
 }) {
   return (
-    <div className="text-sm leading-[22px] [overflow-wrap:anywhere] whitespace-pre-wrap">
+    <div className="text-[15px] leading-[22px] [overflow-wrap:anywhere] whitespace-pre-wrap">
       {parseMessage(body).map((part, index) => {
         switch (part.type) {
           case "pre":

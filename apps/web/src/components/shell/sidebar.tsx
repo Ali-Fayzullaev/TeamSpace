@@ -61,7 +61,7 @@ function Counter({ value, label }: { value: number; label: string }) {
 const rowClass = (active: boolean) =>
   cn(
     "group relative flex h-8 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors duration-150 pointer-coarse:h-11",
-    active ? "bg-raised text-text shadow-raised font-medium" : "text-text hover:bg-surface-muted",
+    active ? "bg-raised text-text shadow-raised font-medium" : "text-text hover:bg-surface/60",
   );
 
 function NavLink({
@@ -106,7 +106,7 @@ function NavLink({
       <span
         className={cn(
           "min-w-0 flex-1 truncate",
-          !expanded && "rail:flex-none rail:text-[10px] rail:leading-3 rail:tracking-[-0.01em]",
+          !expanded && "rail:flex-none rail:text-[11px] rail:leading-3 rail:tracking-[-0.01em]",
         )}
       >
         {item.label}
@@ -114,7 +114,7 @@ function NavLink({
       {dot && !expanded ? (
         <span
           aria-hidden="true"
-          className="bg-primary ring-background side:hidden absolute top-1.5 right-4 size-2 rounded-full ring-2"
+          className="bg-primary ring-background side:hidden absolute top-1.5 right-5 size-2 rounded-full ring-2"
         />
       ) : null}
       <span className={expanded ? "contents" : "side:contents hidden"}>
@@ -246,7 +246,7 @@ export function WorkspaceSwitcher({
       aria-label={`Пространство: ${name}. Сменить пространство`}
       title={name}
     >
-      <span className="bg-primary text-on-primary grid size-7 shrink-0 place-items-center rounded-lg text-[13px] font-semibold">
+      <span className="bg-board grid size-8 shrink-0 place-items-center rounded-[10px_10px_10px_3px] text-sm font-semibold text-white">
         <Initials text={name.slice(0, 1).toUpperCase()} />
       </span>
       <span

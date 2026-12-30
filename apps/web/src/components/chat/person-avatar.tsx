@@ -3,28 +3,28 @@
 import { useAvatarUrl } from "@/components/live/live-provider";
 import { cn } from "@/components/ui/cn";
 
-// Фон непрозрачный: аватары в стопке перекрывают друг друга.
+// Цвета свитеров и предметов из комнаты. Фон непрозрачный: аватары в стопке перекрывают друг друга.
 const TONES = [
-  "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100",
-  "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100",
-  "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100",
-  "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100",
-  "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-100",
-  "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-100",
-  "bg-orange-100 text-orange-900 dark:bg-orange-900 dark:text-orange-100",
-  "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900 dark:text-fuchsia-100",
+  "bg-[#b5dcf5]",
+  "bg-[#b4e4d0]",
+  "bg-[#f8cd63]",
+  "bg-[#f9b39f]",
+  "bg-[#bccbfb]",
+  "bg-[#a9d6af]",
+  "bg-[#ffcba6]",
+  "bg-[#dac6ee]",
 ] as const;
 
 /** Цвет имени в общем чате: тот же оттенок, что у аватара. */
 const NAMES = [
-  "text-blue-700 dark:text-blue-300",
-  "text-emerald-700 dark:text-emerald-300",
-  "text-amber-700 dark:text-amber-300",
-  "text-rose-700 dark:text-rose-300",
-  "text-violet-700 dark:text-violet-300",
-  "text-teal-700 dark:text-teal-300",
-  "text-orange-700 dark:text-orange-300",
-  "text-fuchsia-700 dark:text-fuchsia-300",
+  "text-[#1d5f93] dark:text-[#b5dcf5]",
+  "text-[#1a6d50] dark:text-[#b4e4d0]",
+  "text-[#855300] dark:text-[#f8cd63]",
+  "text-[#b0341d] dark:text-[#f9b39f]",
+  "text-[#2a4bc4] dark:text-[#bccbfb]",
+  "text-[#2c6b3c] dark:text-[#a9d6af]",
+  "text-[#9a4a1d] dark:text-[#ffcba6]",
+  "text-[#6c3f92] dark:text-[#dac6ee]",
 ] as const;
 
 const toneOf = (name: string) =>
@@ -58,7 +58,7 @@ export function PersonAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold select-none",
+        "text-ink grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold select-none",
         // Размер по умолчанию не должен спорить с заданным: порядок классов в CSS не гарантирован.
         className?.includes("size-") ? "" : "size-9 text-xs",
         TONES[toneOf(name)],

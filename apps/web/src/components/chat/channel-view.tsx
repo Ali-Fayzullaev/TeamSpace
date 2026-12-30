@@ -6,7 +6,6 @@ import {
   ArchiveRestore,
   ArrowUpRight,
   ChevronLeft,
-  MessagesSquare,
   MoreHorizontal,
   Pin,
   PinOff,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RoomPicture } from "@/components/brand/room-picture";
 import { useLive, useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -147,7 +147,7 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
       <section
         ref={section}
         aria-label={direct ? `Личная переписка: ${channel.name}` : `Канал ${channel.name}`}
-        className="flex min-w-0 flex-1 flex-col"
+        className="group/chat flex min-w-0 flex-1 flex-col"
       >
         <ChannelHeader channel={channel} />
         {connection === "offline" ? (
@@ -175,9 +175,9 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
             direct ? (
               <DirectIntro name={channel.name} writable={writable} />
             ) : (
-              <div className="m-auto flex flex-col items-center gap-2 px-6 text-center">
-                <MessagesSquare className="text-muted size-8" aria-hidden="true" />
-                <h2 className="text-base font-semibold">Здесь пока тихо</h2>
+              <div className="m-auto flex flex-col items-center gap-2 px-6 py-4 text-center">
+                <RoomPicture name="cat" className="mb-3" />
+                <h2 className="text-xl font-semibold tracking-[-0.02em]">Здесь пока тихо</h2>
                 <p className="text-muted text-sm">
                   {writable
                     ? "Напишите первое сообщение. Его увидят все участники пространства."
@@ -284,7 +284,7 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
   }
 
   return (
-    <header className="border-border flex h-14 shrink-0 items-center gap-2.5 border-b px-2 md:px-5">
+    <header className="border-border flex h-14 shrink-0 items-center gap-3 border-b px-2 md:h-16 md:px-5">
       <Link
         href={`/w/${slug}/chat`}
         aria-label="К списку чатов"
@@ -292,9 +292,11 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
       </Link>
-      <ChannelAvatar channel={channel} className="size-9 text-xs" />
+      <ChannelAvatar channel={channel} className="size-9 text-sm md:size-10" />
       <div className="min-w-0">
-        <h1 className="truncate text-[15px] leading-5 font-semibold">{channel.name}</h1>
+        <h1 className="truncate text-base leading-5 font-semibold tracking-[-0.01em] md:text-[17px] md:leading-[22px]">
+          {channel.name}
+        </h1>
         <Subtitle channelId={channel.id} rootId={null}>
           {channel.kind === "direct" ? <DirectCaption peerId={channel.peer_id} /> : <Audience />}
         </Subtitle>
@@ -442,9 +444,9 @@ function ThreadPanel({
       }}
       className="border-border bg-surface animate-fade-in md:@max-[52rem]:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:w-[380px] md:max-w-full md:shrink-0 md:border-l md:@max-[52rem]:absolute md:@max-[52rem]:inset-y-0 md:@max-[52rem]:right-0 md:@max-[52rem]:z-10"
     >
-      <header className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4">
+      <header className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4 md:h-16">
         <div className="min-w-0">
-          <h2 className="text-[15px] leading-5 font-semibold">Ветка</h2>
+          <h2 className="text-[17px] leading-[22px] font-semibold tracking-[-0.01em]">Ветка</h2>
           <Subtitle channelId={channelId} rootId={rootId} />
         </div>
         <Button

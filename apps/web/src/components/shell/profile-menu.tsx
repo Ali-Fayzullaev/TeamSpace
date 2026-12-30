@@ -32,7 +32,7 @@ const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
 
 const CONNECTION = {
   online: { label: "На связи", dot: "bg-success" },
-  connecting: { label: "Подключаемся", dot: "bg-warning" },
+  connecting: { label: "Подключаемся", dot: "bg-mustard" },
   offline: { label: "Нет связи", dot: "bg-danger" },
 } as const;
 

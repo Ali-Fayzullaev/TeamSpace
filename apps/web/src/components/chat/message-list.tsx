@@ -154,7 +154,7 @@ export function MessageList(props: Props) {
   }
 
   return (
-    <div className="bg-background relative min-h-0 flex-1">
+    <div className="bg-field relative min-h-0 flex-1">
       <div
         ref={box}
         onScroll={onScroll}
@@ -235,7 +235,7 @@ export function MessageList(props: Props) {
 
 function Divider({ children }: { children: ReactNode }) {
   return (
-    <p className="bg-surface text-muted shadow-raised mx-auto mt-3 mb-1 rounded-full px-3 py-1 text-xs font-medium">
+    <p className="bg-surface text-muted shadow-raised mx-auto mt-4 mb-1 rounded-full px-3 py-1 text-xs font-medium">
       {children}
     </p>
   );

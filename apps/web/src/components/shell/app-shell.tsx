@@ -129,7 +129,7 @@ export function AppShell({
         К содержимому
       </a>
       <aside
-        className="bg-background rail:px-1.5 side:w-(--side-width) sticky top-0 z-[31] hidden h-dvh w-[76px] shrink-0 flex-col px-3 pt-3 pb-2 lg:flex"
+        className="bg-background rail:px-1.5 side:w-(--side-width) sticky top-0 z-[31] hidden h-dvh w-[88px] shrink-0 flex-col px-3 pt-3 pb-2 lg:flex"
         aria-label="Боковая панель"
       >
         <div className="flex items-center gap-1">
@@ -154,7 +154,7 @@ export function AppShell({
         {/* Рамка листа неподвижна, содержимое прокручивается под ней вместе со страницей. */}
         <div
           aria-hidden="true"
-          className="border-border side:left-(--side-width) pointer-events-none fixed inset-y-2 right-2 left-[76px] z-30 rounded-[var(--radius-card)] border shadow-[0_0_0_10px_var(--ts-background)] max-lg:hidden"
+          className="border-border side:left-(--side-width) pointer-events-none fixed inset-y-2 right-2 left-[88px] z-30 rounded-[var(--radius-card)] border shadow-[0_0_0_10px_var(--ts-background)] max-lg:hidden"
         />
         <header className="border-border bg-background sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 md:px-4 lg:hidden">
           <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>

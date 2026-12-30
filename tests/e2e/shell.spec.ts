@@ -85,9 +85,9 @@ test.describe("Адаптивность", () => {
     const edge = page.getByRole("separator", { name: "Ширина боковой панели" });
     await edge.focus();
     await page.keyboard.press("Home");
-    await expect(edge).toHaveAttribute("aria-valuenow", "76");
+    await expect(edge).toHaveAttribute("aria-valuenow", "88");
     await page.goto("/w/e2e-studio/projects");
-    await expect(edge).toHaveAttribute("aria-valuenow", "76");
+    await expect(edge).toHaveAttribute("aria-valuenow", "88");
     await edge.focus();
     await page.keyboard.press("End");
     await expect(edge).toHaveAttribute("aria-valuenow", "360");

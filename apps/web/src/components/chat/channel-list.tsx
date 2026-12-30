@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { DesktopAlertsOffer } from "@/components/personal/desktop-alerts";
+import { RoomPicture } from "@/components/brand/room-picture";
 import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -16,7 +17,7 @@ import { CreateChannelDialog } from "./create-channel-dialog";
 import { NewDirectDialog, PeerAvatar } from "./direct";
 import { Receipt } from "./receipt";
 
-/** Круглый знак чата: человек, проект в своём цвете или общий канал. */
+/** Знак чата: человек в круге, проект или общий канал в квадрате. */
 export function ChannelAvatar({
   channel,
   className = "size-11 text-sm",
@@ -32,7 +33,7 @@ export function ChannelAvatar({
       <ProjectTile
         projectKey={channel.project_key}
         color={channel.project_color}
-        className={cn("rounded-full!", className)}
+        className={cn("rounded-[30%]!", className)}
       />
     );
   }
@@ -41,7 +42,7 @@ export function ChannelAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full",
+        "grid shrink-0 place-items-center rounded-[30%]",
         channel.archived ? "bg-surface-muted text-muted" : "bg-primary-soft text-primary",
         className,
       )}
@@ -107,8 +108,8 @@ function ChannelList({
   const Title = atRoot ? "h1" : "h2";
   return (
     <>
-      <div className="faces:justify-center faces:px-0 flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
-        <Title className="faces:sr-only text-lg font-semibold tracking-[-0.02em]">Чаты</Title>
+      <div className="faces:justify-center faces:px-0 flex h-16 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
+        <Title className="faces:sr-only text-[22px] font-bold tracking-[-0.03em]">Чаты</Title>
         <div className="text-muted flex">
           {canManage ? (
             <CreateChannelDialog className="faces:hidden pointer-coarse:size-11" />
@@ -134,7 +135,7 @@ function ChannelList({
         {found.length === 0 ? (
           <p className="text-muted px-3 py-8 text-center text-sm">Такого чата нет</p>
         ) : null}
-        <ul className="flex flex-col gap-0.5">
+        <ul className="flex flex-col gap-1">
           {active.map((channel) => (
             <ChannelRow key={channel.id} channel={channel} />
           ))}
@@ -190,8 +191,8 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
         aria-current={current ? "page" : undefined}
         title={channel.name}
         className={cn(
-          "faces:justify-center faces:gap-0 faces:px-0 relative flex h-16 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150",
-          current ? "bg-primary-soft" : "hover:bg-surface-muted/70",
+          "faces:justify-center faces:gap-0 faces:px-0 relative flex h-16 items-center gap-3 rounded-2xl px-2.5 transition-colors duration-150",
+          current ? "bg-board text-white" : "hover:bg-surface-muted",
         )}
       >
         <ChannelAvatar channel={channel} />
@@ -203,6 +204,7 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
             {sent && channel.last_message_at && channel.last_message_id ? (
               <span className="-mr-1 self-center">
                 <Receipt
+                  light={current}
                   read={isRead(channel, {
                     created_at: channel.last_message_at,
                     id: channel.last_message_id,
@@ -213,14 +215,19 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
             {channel.last_message_at ? (
               <time
                 dateTime={channel.last_message_at}
-                className="text-muted tabular shrink-0 text-[11px]"
+                className={cn("tabular shrink-0 text-xs", current ? "text-white/85" : "text-muted")}
               >
                 {formatListTime(channel.last_message_at, timezone)}
               </time>
             ) : null}
           </span>
           <span className="faces:h-0 flex h-5 items-center gap-2">
-            <span className="text-muted faces:sr-only min-w-0 flex-1 truncate text-[13px] leading-5">
+            <span
+              className={cn(
+                "faces:sr-only min-w-0 flex-1 truncate text-[13px] leading-5",
+                current ? "text-white/85" : "text-muted",
+              )}
+            >
               {preview || "Сообщений пока нет"}
             </span>
             {channel.unread > 0 ? (
@@ -232,12 +239,19 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
                   "непрочитанных",
                 )}
                 role="img"
-                className="bg-primary text-on-primary tabular faces:absolute faces:top-1.5 faces:right-1 faces:ring-2 faces:ring-surface min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold"
+                className={cn(
+                  current ? "text-ink bg-white" : "bg-primary text-on-primary",
+                  "tabular faces:absolute faces:top-1.5 faces:right-1 faces:ring-2 faces:ring-surface min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold",
+                )}
               >
                 {channel.unread > 99 ? "99+" : channel.unread}
               </span>
             ) : channel.pinned_at && !channel.archived ? (
-              <Pin role="img" aria-label="Закреплён" className="text-muted faces:hidden size-3.5" />
+              <Pin
+                role="img"
+                aria-label="Закреплён"
+                className={cn("faces:hidden size-3.5", current ? "text-white/85" : "text-muted")}
+              />
             ) : null}
           </span>
         </span>
@@ -274,8 +288,9 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
 /** Чат ещё не выбран. Сам не открывается, иначе его сообщения сразу стали бы прочитанными. */
 export function ChatIndex() {
   return (
-    <div className="bg-background grid h-full place-items-center px-6">
-      <p className="bg-surface text-muted shadow-raised rounded-full px-4 py-1.5 text-[13px]">
+    <div className="bg-field flex h-full flex-col items-center justify-center gap-6 px-6">
+      <RoomPicture name="table" large />
+      <p className="max-w-[16em] text-center text-xl leading-7 font-semibold text-balance">
         Выберите чат, чтобы начать переписку
       </p>
     </div>

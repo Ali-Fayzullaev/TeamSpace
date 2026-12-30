@@ -43,11 +43,11 @@ type Props = {
 export function Composer(props: Props) {
   const hydrated = useHydrated();
   return (
-    <div data-composer="" className="bg-background px-3 pb-3 md:px-4">
+    <div data-composer="" className="bg-field px-3 pb-3 md:px-4 md:pb-4">
       {hydrated ? (
         <ComposerForm key={`${props.channelId}:${props.rootId ?? ""}`} {...props} />
       ) : (
-        <div className="border-border bg-surface mx-auto h-[46px] max-w-[828px] rounded-3xl border pointer-coarse:h-[50px]" />
+        <div className="border-border bg-surface mx-auto h-[50px] max-w-[828px] rounded-[25px] border pointer-coarse:h-[54px]" />
       )}
     </div>
   );
@@ -157,6 +157,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
 
   return (
     <form
+      data-ready={canSend || undefined}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -180,7 +181,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         attach([...event.dataTransfer.files]);
       }}
       className={cn(
-        "bg-surface field-focus mx-auto max-w-[828px] rounded-3xl border transition-colors duration-150",
+        "bg-surface field-focus mx-auto max-w-[828px] rounded-[25px] border transition-colors duration-150",
         dragging ? "border-primary bg-primary-soft" : "border-border",
       )}
     >
@@ -204,7 +205,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
           ))}
         </ul>
       ) : null}
-      <div className="flex items-end gap-0.5 p-1">
+      <div className="flex items-end gap-0.5 p-1.5">
         {guest ? null : (
           <>
             <input

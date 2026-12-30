@@ -32,10 +32,10 @@ export function CreateMenu({
         <MenuTrigger asChild>
           <Button
             size="icon"
-            variant={light ? "ghost" : "primary"}
+            variant={light ? "ghost" : "secondary"}
             aria-label="Создать"
             title="Создать"
-            className={cn("size-9! shrink-0 pointer-coarse:size-11!", light && "text-primary!")}
+            className={cn("size-9! shrink-0 pointer-coarse:size-11!", "text-primary!")}
           >
             <Plus className={light ? "size-[22px]" : "size-[18px]"} aria-hidden="true" />
           </Button>
