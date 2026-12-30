@@ -21,7 +21,8 @@ export function UnavailableState({ standalone = false }: { standalone?: boolean 
       </Link>
     </div>
   );
-  if (!standalone) return <div className="grid min-h-[60vh] place-items-center">{content}</div>;
+  if (!standalone)
+    return <div className="grid min-h-[60vh] flex-1 place-items-center">{content}</div>;
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-16 items-center px-4 md:px-8">
@@ -34,7 +35,9 @@ export function UnavailableState({ standalone = false }: { standalone?: boolean 
           <Logo />
         </Link>
       </header>
-      <main className="grid flex-1 place-items-center px-4 pb-16">{content}</main>
+      <main className="grid flex-1 place-items-center px-4 pb-16">
+        <div className="glass rounded-[var(--radius-panel)] p-8 md:p-10">{content}</div>
+      </main>
     </div>
   );
 }

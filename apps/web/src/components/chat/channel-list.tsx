@@ -34,7 +34,7 @@ export function ChannelAvatar({
       <ProjectTile
         projectKey={channel.project_key}
         color={channel.project_color}
-        className={cn("rounded-full!", className)}
+        className={cn("", className)}
       />
     );
   }

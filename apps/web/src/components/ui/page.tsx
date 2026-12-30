@@ -52,7 +52,7 @@ export function TabBar({
       aria-label={label}
       role={Tag === "div" ? "group" : undefined}
       className={cn(
-        "bg-surface-muted flex w-fit max-w-full shrink-0 [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-full p-1 max-sm:[&_svg]:hidden",
+        "glass flex w-fit max-w-full shrink-0 [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-full p-1 max-sm:[&_svg]:hidden",
         className,
       )}
     >
@@ -70,11 +70,14 @@ export const tabClass = (active: boolean) =>
 
 /** Пустое состояние: что здесь появится и с чего начать. */
 export function EmptyState({
+  panel = false,
   picture,
   title,
   children,
   action,
 }: {
+  /** На экране, который сам раскладывает панели, пустому состоянию нужна своя. */
+  panel?: boolean;
   /** Уголок той же комнаты, что на главной. */
   picture: RoomCorner;
   title: string;
@@ -82,7 +85,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-5 px-6 pt-6 pb-12 text-center md:pt-12">
+    <div
+      className={cn(
+        "flex flex-col items-center gap-5 px-6 pt-6 pb-12 text-center md:pt-12",
+        panel && "glass flex-1 justify-center rounded-[var(--radius-panel)]",
+      )}
+    >
       <RoomPicture name={picture} />
       <div className="flex flex-col gap-1.5">
         <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">{title}</h2>
@@ -92,6 +100,9 @@ export function EmptyState({
     </div>
   );
 }
+
+/** Стеклянная панель экрана. Внутри лежат почти белые карточки, другого стекла в ней нет. */
+export const PANEL = "glass flex min-w-0 flex-col rounded-[var(--radius-panel)] p-4 md:p-5";
 
 /** Заголовок блока внутри страницы. */
 export const SECTION_TITLE =

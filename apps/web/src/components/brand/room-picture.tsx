@@ -20,6 +20,8 @@ const PICTURES: Record<RoomCorner, { day: StaticImageData; evening: StaticImageD
 const SIZES = {
   small: { box: "h-[148px] w-[120px]", width: "120px" },
   medium: { box: "h-[260px] w-[212px]", width: "212px" },
+  /** Занимает всё место, которое ему дали: у родителя должны быть размер и relative. */
+  fluid: { box: "absolute inset-0 size-full", width: "620px" },
   large: { box: "h-[368px] w-[300px]", width: "300px" },
 } as const;
 

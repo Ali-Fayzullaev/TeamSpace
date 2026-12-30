@@ -34,7 +34,7 @@ export function ProjectTile({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-md font-semibold select-none",
+        "grid shrink-0 place-items-center rounded-full font-semibold select-none",
         TILE[color],
         className ?? "size-5 text-[11px]",
       )}

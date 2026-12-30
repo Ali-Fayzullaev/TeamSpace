@@ -117,8 +117,7 @@
  */
 :root,
 [data-theme="light"],
-[data-theme="dark"] .ink,
-.paper {
+[data-theme="dark"] .ink {
   /* Дневной свет за матовым стеклом: чёрная графика, цвет только у статусов. */
   --ts-background: #e4e2ef;
   /* Пятна фона: голубое слева, персиковые сверху и в середине, розовое, сиреневое, голубое справа. */
@@ -164,11 +163,6 @@
   /* Синий только у «На проверке». */
   --ts-review: #2a4bc4;
   --ts-review-soft: #dce4fd;
-  --ts-board: #2a4bc4;
-  --ts-frame: rgb(255 255 255 / 0.75);
-  --ts-paper: #ffffff;
-  --ts-paper-note: #ffffff;
-  --ts-paper-done: #ffffff;
   --ts-success: #0f6437;
   --ts-success-soft: #cfeeda;
   --ts-warning: #7a4d00;
@@ -221,8 +215,6 @@
   --ts-ink-fill: #16171b;
   --ts-review: #b0c0ff;
   --ts-review-soft: rgb(130 155 255 / 0.22);
-  --ts-board: #3a5ad4;
-  --ts-frame: rgb(255 255 255 / 0.12);
   --ts-success: #86e0b0;
   --ts-success-soft: rgb(90 210 150 / 0.18);
   --ts-warning: #ffd071;
@@ -262,11 +254,8 @@
   }
 }
 
-.ink,
-.paper {
-  color: var(--ts-text);
-}
 .ink {
+  color: var(--ts-text);
   background: var(--ts-ink-fill);
 }
 
@@ -300,11 +289,6 @@
   --color-card: var(--ts-card);
   --color-glass-line: var(--ts-glass-line);
   --color-card-hover: var(--ts-card-hover);
-  --color-board: var(--ts-board);
-  --color-frame: var(--ts-frame);
-  --color-paper-note: var(--ts-paper-note);
-  --color-paper-done: var(--ts-paper-done);
-  --color-paper: var(--ts-paper);
   /* Одинаковы днём и ночью: отметки и их чернила. */
   --color-done: #18804f;
   --color-mustard: #f4b62e;
@@ -401,6 +385,14 @@
     color: var(--ts-text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Тонкая прокрутка без белой полосы: фон страницы виден и под ней. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--ts-border-strong) transparent;
+  }
+
+  /* Крестик в поле поиска браузер рисует синим, у нас вся графика чёрно-белая. */
+  [type="search"]::-webkit-search-cancel-button {
+    filter: grayscale(1);
   }
 
   /*
@@ -608,6 +600,16 @@
   display: none;
   [data-theme="dark"] & {
     display: block;
+  }
+}
+
+/*
+ * Слева от панелей 17px, и справа должно быть столько же. Полоса прокрутки занимает место внутри этих
+ * 17px: 6px даёт отступ содержимого, до 11px добирается здесь, если полосы нет.
+ */
+@utility edge-even {
+  @media (width >= 64rem) {
+    padding-right: max(0px, 11px - (100vw - 100%));
   }
 }
 

@@ -119,7 +119,7 @@ export function AppShell({
 
   return (
     <ShellContext value={tools}>
-      <div className="flex min-h-dvh" data-connection={connection} data-side={place}>
+      <div className="edge-even flex min-h-dvh" data-connection={connection} data-side={place}>
         <DesktopAlerts />
         <a
           href="#content"
@@ -177,7 +177,7 @@ export function AppShell({
           <main
             id="content"
             tabIndex={-1}
-            className="flex flex-1 flex-col px-3 pt-3 pb-24 outline-none md:px-4 md:pb-4 lg:pt-4 lg:pl-0"
+            className="flex flex-1 flex-col px-3 pt-3 pb-24 outline-none md:px-4 md:pb-4 lg:pt-4 lg:pr-1.5 lg:pl-0"
           >
             <div className="not-has-data-bare:glass flex min-w-0 flex-1 flex-col not-has-data-bare:rounded-[var(--radius-panel)] not-has-data-bare:p-4 md:not-has-data-bare:p-6">
               {children}

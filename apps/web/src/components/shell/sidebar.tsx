@@ -179,7 +179,7 @@ export function SidebarBody({
                     <ProjectTile
                       projectKey={project.key}
                       color={project.color}
-                      className="size-6 rounded-full! text-[11px]"
+                      className="size-6 text-[11px]"
                     />
                     <span className={labelClass(expanded)}>{project.name}</span>
                   </HoverLink>

@@ -27,7 +27,7 @@ export function ThemeSwitcher() {
             aria-checked={checked}
             onClick={() => setPreference(option)}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-150 pointer-coarse:h-11",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150 pointer-coarse:h-11",
               checked ? "bg-raised text-text shadow-raised" : "text-muted hover:text-text",
             )}
           >
