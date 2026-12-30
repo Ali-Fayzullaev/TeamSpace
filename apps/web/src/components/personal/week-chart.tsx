@@ -9,13 +9,19 @@ const NAMES = 3;
 export function WeekChart({
   days,
   today,
+  others,
 }: {
   days: { day: string; tasks: MyTask[] }[];
   today: string;
+  /** Высота остальных частей экрана: на высоком окне столбики немного подрастают. */
+  others: number;
 }) {
   const top = Math.max(1, ...days.map((item) => item.tasks.length));
   return (
-    <ol className="grid min-h-[168px] flex-1 grid-cols-7 gap-1.5 sm:gap-3">
+    <ol
+      style={{ minHeight: `clamp(168px, 100dvh - ${others}px, 260px)` }}
+      className="grid flex-1 grid-cols-7 gap-1.5 sm:gap-3"
+    >
       {days.map(({ day, tasks }, index) => {
         const now = day === today;
         const name = now ? "Сегодня" : formatWeekday(day, today);

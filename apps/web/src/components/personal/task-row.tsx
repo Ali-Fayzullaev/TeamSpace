@@ -111,6 +111,8 @@ export function MyTaskRow({
   today,
   canWrite,
   showDue = true,
+  card = false,
+  className,
 }: {
   task: MyTask;
   slug: string;
@@ -118,10 +120,21 @@ export function MyTaskRow({
   canWrite: boolean;
   /** Не нужен, если срок уже назван в заголовке дня. */
   showDue?: boolean;
+  /** Строка-карточка на стекле, а не строка внутри блока. */
+  card?: boolean;
+  className?: string;
 }) {
   const done = task.status === "done";
   return (
-    <li className="hover:bg-surface-muted/60 group relative flex min-h-10 items-center gap-3 rounded-xl pr-2 pl-3 transition-colors duration-150">
+    <li
+      className={cn(
+        "group relative flex items-center gap-3 pr-2 transition-colors duration-150",
+        card
+          ? "bg-card hover:bg-card-hover min-h-12 rounded-[16px] pl-4"
+          : "hover:bg-surface-muted/60 min-h-10 rounded-xl pl-3",
+        className,
+      )}
+    >
       <span className="flex items-center gap-2.5 max-sm:self-start max-sm:pt-[7px]">
         <StatusIcon status={task.status} />
         <span className="sr-only">{TASK_STATUS_LABELS[task.status]}</span>
@@ -130,7 +143,7 @@ export function MyTaskRow({
         <Link
           href={`/w/${slug}/tasks/${task.id}`}
           className={cn(
-            "min-w-0 flex-1 text-sm leading-[22px] font-medium break-words after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-[var(--ts-focus)]",
+            "min-w-0 flex-1 text-sm leading-[22px] font-medium break-words after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-[var(--ts-focus)]",
             done && "text-muted",
           )}
         >
@@ -168,6 +181,7 @@ export function TaskCard({
   today,
   canWrite,
   alone = false,
+  className,
 }: {
   task: MyTask;
   slug: string;
@@ -175,19 +189,21 @@ export function TaskCard({
   canWrite: boolean;
   /** Такая задача одна: карточка во всю ширину, строкой. */
   alone?: boolean;
+  className?: string | null;
 }) {
   return (
     <li
       className={cn(
         "bg-card hover:bg-card-hover relative flex min-w-0 flex-col gap-3 rounded-[18px] p-3.5 transition-colors duration-150",
         alone && "sm:flex-row sm:items-center sm:gap-6",
+        className,
       )}
     >
       <div className={cn("flex items-start gap-3", alone && "min-w-0 flex-1 sm:items-center")}>
         <ProjectTile
           projectKey={task.project.key}
           color={task.project.color}
-          className="size-9 rounded-full! text-sm"
+          className="size-9 text-sm"
         />
         <div className="min-w-0 flex-1">
           <Link

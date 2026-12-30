@@ -1,11 +1,14 @@
 import { todayInTimezone } from "@teamspace/contracts";
 import { describe, expect, it } from "vitest";
 import { formatWeekday } from "@/lib/tasks/format";
+import { stretchUpTo, visibleFrom } from "./fit";
 import {
   firstTasks,
   greeting,
   groupByDay,
   groupOf,
+  hasWeekShape,
+  laterTasks,
   nextTask,
   weekLoad,
   type MyTask,
@@ -62,6 +65,33 @@ describe("личные задачи", () => {
     expect(ids([later, now, done, late])).toEqual(["late", "now"]);
     expect(ids([task({ id: "none" }), later, done])).toEqual(["later"]);
     expect(ids([done])).toEqual([]);
+  });
+
+  it("столбики нужны, когда сроки есть хотя бы в трёх днях", () => {
+    const load = (...days: string[]) =>
+      weekLoad(
+        days.map((due_date, index) => task({ id: String(index), due_date })),
+        "2031-03-10",
+      );
+    expect(hasWeekShape(load("2031-03-10", "2031-03-10", "2031-03-12"))).toBe(false);
+    expect(hasWeekShape(load("2031-03-10", "2031-03-11", "2031-03-12"))).toBe(true);
+  });
+
+  it("«позже и без срока» начинается после семи дней", () => {
+    const items = [
+      task({ id: "none" }),
+      task({ id: "week", due_date: "2031-03-16" }),
+      task({ id: "next", due_date: "2031-03-17" }),
+      task({ id: "done", status: "done" }),
+    ];
+    expect(laterTasks(items, "2031-03-10").map((item) => item.id)).toEqual(["next", "none"]);
+  });
+
+  it("строка появляется с высоты окна, на которой помещается", () => {
+    expect(visibleFrom(500)).toBe("");
+    expect(visibleFrom(801)).toContain("max-height:839px");
+    expect(visibleFrom(1500)).toBeNull();
+    expect(stretchUpTo(2000)).toContain("max-height:1400px");
   });
 
   it("задачи недели раскладываются по дням по порядку", () => {

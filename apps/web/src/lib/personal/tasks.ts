@@ -97,6 +97,18 @@ export function weekLoad(
   });
 }
 
+/** Столбики говорят что-то, только если сроки есть хотя бы в трёх днях. Иначе понятнее список. */
+export const hasWeekShape = (days: readonly { tasks: readonly MyTask[] }[]) =>
+  days.filter((item) => item.tasks.length > 0).length >= 3;
+
+/** Мои открытые задачи после этой недели и без срока. */
+export function laterTasks(tasks: readonly MyTask[], today: string, length = 7): MyTask[] {
+  const end = addDays(today, length);
+  return tasks
+    .filter((task) => task.status !== "done" && (!task.due_date || task.due_date >= end))
+    .sort(byUrgency);
+}
+
 /** Приветствие по часам человека, а не команды. */
 export function greeting(timezone: string, now = new Date()): string {
   const hour = Number(

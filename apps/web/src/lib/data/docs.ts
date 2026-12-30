@@ -77,20 +77,36 @@ export async function listTaskFiles(taskId: string) {
   return data;
 }
 
-/** Документы, которые человек открывал последними. */
-export async function listRecentDocuments(workspaceId: string) {
+/** Документы, которые человек открывал, а за ними недавно изменённые командой. */
+export async function listRecentDocuments(workspaceId: string, limit = 12) {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("document_visits")
-    .select("visited_at, documents!inner(id, title, archived_at)")
-    .eq("workspace_id", workspaceId)
-    .is("documents.archived_at", null)
-    .order("visited_at", { ascending: false })
-    .limit(5);
-  if (error) throw error;
-  return data.map(({ visited_at, documents }) => ({
+  const [visits, changes] = await Promise.all([
+    supabase
+      .from("document_visits")
+      .select("visited_at, documents!inner(id, title, archived_at)")
+      .eq("workspace_id", workspaceId)
+      .is("documents.archived_at", null)
+      .order("visited_at", { ascending: false })
+      .limit(limit),
+    supabase
+      .from("documents")
+      .select("id, title, updated_at")
+      .eq("workspace_id", workspaceId)
+      .is("archived_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(limit),
+  ]);
+  if (visits.error) throw visits.error;
+  if (changes.error) throw changes.error;
+  const opened = visits.data.map(({ visited_at, documents }) => ({
     id: documents.id,
     title: documents.title,
-    visitedAt: visited_at,
+    at: visited_at,
+    opened: true,
   }));
+  const seen = new Set(opened.map((document) => document.id));
+  const changed = changes.data
+    .filter((document) => !seen.has(document.id))
+    .map(({ id, title, updated_at }) => ({ id, title, at: updated_at, opened: false }));
+  return [...opened, ...changed].slice(0, limit);
 }

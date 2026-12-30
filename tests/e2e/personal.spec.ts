@@ -324,7 +324,7 @@ test("A24: сроки считаются по зоне команды, а не �
   await expect(list.nth(1)).toContainText("Срок сегодня у команды");
   await page
     .getByRole("main")
-    .getByRole("link", { name: /Просрочено/ })
+    .getByRole("link", { name: /Мои просроченные/ })
     .click();
   await expect(page).toHaveURL(/show=overdue$/);
   await expect(page.getByRole("main").getByRole("region")).toHaveCount(1);
