@@ -15,6 +15,9 @@ const FAILED = "Не удалось открыть демо. Попробуйт�
 /** Если Supabase не отвечает, браузер ждал бы минутами. Обычно вход занимает до 5 секунд. */
 const TIMEOUT_MS = 20_000;
 
+/** large — главное действие страницы, compact — в шапке. */
+export type GuestLook = "large" | "secondary" | "compact";
+
 type Entered = { path: string } | { error: string };
 
 async function enter(): Promise<Entered> {
@@ -34,7 +37,7 @@ async function enter(): Promise<Entered> {
 }
 
 /** Временный вход без почты и пароля. База создаёт гостю своё пространство с примером. */
-export function GuestButton({ primary }: { primary: boolean }) {
+export function GuestButton({ look }: { look: GuestLook }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [entering, setEntering] = useState(false);
@@ -62,22 +65,29 @@ export function GuestButton({ primary }: { primary: boolean }) {
 
   return (
     // Ширину задаёт кнопка: длинное сообщение об ошибке переносится, а не растягивает её.
-    <div className={cn("flex flex-col gap-3", primary && "w-full sm:w-min")}>
+    <div
+      className={cn(
+        "flex flex-col gap-3",
+        look === "large" && "w-min",
+        look === "compact" && "relative",
+      )}
+    >
       <Button
-        variant={primary ? "primary" : "secondary"}
+        variant={look === "secondary" ? "secondary" : "primary"}
         disabled={!hydrated || waiting}
         aria-busy={waiting || undefined}
         onClick={() => void start()}
         // До загрузки скриптов кнопка ещё не нажимается, но выглядит как обычно и не мигает.
         className={cn(
           "w-full disabled:opacity-100!",
-          primary && "h-(--entry-height)! px-6! text-(length:--entry-text)!",
+          look === "large" && "h-[58px]! px-7.5! text-[17px]!",
+          look === "compact" && "h-11! text-[15px]!",
         )}
       >
         {/* Обе подписи в одной ячейке: ширина кнопки в ожидании не меняется. */}
         <span className="grid place-items-center *:col-start-1 *:row-start-1">
           <span aria-hidden={waiting || undefined} className={cn(waiting && "invisible")}>
-            Попробовать без регистрации
+            {look === "compact" ? "Попробовать" : "Попробовать без регистрации"}
           </span>
           {waiting ? (
             <span className="flex items-center gap-2">
@@ -91,7 +101,11 @@ export function GuestButton({ primary }: { primary: boolean }) {
       <span role="status" className="sr-only">
         {waiting ? WAITING : null}
       </span>
-      {error ? <FormMessage tone="error">{error}</FormMessage> : null}
+      {error ? (
+        <div className={cn(look === "compact" && "absolute top-14 right-0 w-64")}>
+          <FormMessage tone="error">{error}</FormMessage>
+        </div>
+      ) : null}
     </div>
   );
 }

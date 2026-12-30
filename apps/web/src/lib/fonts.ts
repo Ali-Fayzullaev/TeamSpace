@@ -6,7 +6,7 @@ const FONTS = [
   new URL("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", import.meta.url),
 ];
 
-/** Зовут каркас приложения и страницы входа. У главной свой шрифт, поэтому в общем layout её нет. */
+/** Зовут главная, каркас приложения и страницы входа. */
 export function preloadAppFont() {
   for (const font of FONTS) {
     preload(font.toString(), { as: "font", type: "font/woff2", crossOrigin: "anonymous" });

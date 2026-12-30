@@ -148,6 +148,8 @@
   --ts-muted: #4d4f58;
   --ts-border: rgb(22 23 27 / 0.1);
   --ts-border-strong: rgb(22 23 27 / 0.28);
+  /* Край пустой отметки: по нему видно, что её можно нажать. */
+  --ts-control: rgb(22 23 27 / 0.54);
   /* Приподнятый элемент: активный раздел, выбранная вкладка. */
   --ts-raised: #ffffff;
   --ts-primary: #16171b;
@@ -203,6 +205,7 @@
   --ts-muted: #d2d5e7;
   --ts-border: rgb(255 255 255 / 0.12);
   --ts-border-strong: rgb(255 255 255 / 0.32);
+  --ts-control: rgb(255 255 255 / 0.56);
   --ts-raised: rgb(255 255 255 / 0.11);
   --ts-primary: #ffffff;
   --ts-primary-hover: #dfe2ee;
@@ -415,6 +418,11 @@
       radial-gradient(70% 100% at 0% 20%, var(--ts-blob-sky), transparent), var(--ts-background);
   }
 
+  /* У главной своё небо: оно темнеет по ходу прокрутки. */
+  html[data-landing] body::before {
+    display: none;
+  }
+
   body {
     color: var(--ts-text);
     font-family: var(--font-sans);
@@ -434,7 +442,7 @@
     width: 20px;
     height: 20px;
     appearance: none;
-    border: 1.75px solid var(--ts-border-strong);
+    border: 1.75px solid var(--ts-control);
     border-radius: 50%;
     background: var(--ts-surface) center / 12px no-repeat;
     transition:
