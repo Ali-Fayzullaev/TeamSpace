@@ -34,6 +34,35 @@ import type { LabelOption, MemberOption, TaskRow } from "@/lib/tasks/types";
 import { Avatar, DueBadge, PriorityIcon, StatusIcon } from "./bits";
 import { CreateTaskDialog } from "./create-task-dialog";
 
+/** Цвет бумаги показывает, где задача: как на доске в комнате. */
+const PAPER: Record<TaskStatus, string> = {
+  todo: "bg-paper",
+  in_progress: "bg-paper-note",
+  review: "bg-paper",
+  done: "bg-paper-done",
+};
+
+/** Браузер снимает картинку для переноса с копии: карточка в руке приподнята и чуть наклонена. */
+function liftCard(event: DragEvent<HTMLElement>) {
+  const card = event.currentTarget;
+  const box = card.getBoundingClientRect();
+  const room = 28;
+  const holder = document.createElement("div");
+  holder.style.cssText = `position:fixed;top:-2000px;left:0;width:${box.width + room * 2}px;padding:${room}px;pointer-events:none`;
+  const copy = card.cloneNode(true) as HTMLElement;
+  // Второй ссылки с тем же id на странице быть не должно.
+  copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  copy.style.cssText = "transform:rotate(-2deg);box-shadow:var(--ts-shadow-drag)";
+  holder.append(copy);
+  document.body.append(holder);
+  event.dataTransfer.setDragImage(
+    holder,
+    event.clientX - box.left + room,
+    event.clientY - box.top + room,
+  );
+  setTimeout(() => holder.remove());
+}
+
 type Move = { task: TaskRow; status: TaskStatus; beforeId: string | null };
 type DropTarget = { status: TaskStatus; beforeId: string | null };
 
@@ -228,225 +257,236 @@ export function TaskBoard({
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-label="Статус на доске"
-        className="flex gap-2 overflow-x-auto md:hidden"
-      >
-        {TASK_STATUSES.map((status) => (
-          <button
-            key={status}
-            type="button"
-            aria-pressed={phoneStatus === status}
-            onClick={() => setPhoneStatus(status)}
-            className={cn(
-              "flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium",
-              phoneStatus === status
-                ? "border-primary bg-primary-soft text-primary"
-                : "border-border bg-surface text-muted",
-            )}
-          >
-            <StatusIcon status={status} />
-            {TASK_STATUS_LABELS[status]}
-            <span className="tabular text-xs">{column(status).length}</span>
-          </button>
-        ))}
-      </div>
+      <div className="border-frame bg-board flex min-h-0 flex-1 flex-col rounded-[18px] border-6 shadow-[inset_0_2px_6px_rgb(10_16_60/0.28)] [--status-tick:var(--ts-board)] max-md:-mx-1.5 md:min-h-[320px]">
+        <div
+          role="group"
+          aria-label="Статус на доске"
+          className="grid grid-cols-4 gap-1 p-1.5 pb-0 md:hidden"
+        >
+          {TASK_STATUSES.map((status) => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={phoneStatus === status}
+              onClick={() => setPhoneStatus(status)}
+              className={cn(
+                "flex h-13 min-w-0 flex-col items-center justify-center rounded-lg text-[12px] leading-4 font-medium focus-visible:outline-white",
+                phoneStatus === status
+                  ? "paper bg-paper [--status-tick:var(--ts-paper)]"
+                  : "text-white",
+              )}
+            >
+              <span className="tabular flex items-center gap-1 text-[13px] font-semibold">
+                <StatusIcon status={status} className="size-3.5! text-current!" />
+                {column(status).length}
+              </span>
+              <span className="max-w-full truncate">{TASK_STATUS_LABELS[status]}</span>
+            </button>
+          ))}
+        </div>
 
-      <div className="md:-mx-8 md:min-h-[320px] md:flex-1 md:overflow-auto">
-        <div className="flex gap-3 md:min-h-full md:w-fit md:min-w-full md:px-8 md:pb-5">
-          {TASK_STATUSES.map((status) => {
-            const items = column(status);
-            const isTarget = drop?.status === status;
-            return (
-              <section
-                key={status}
-                aria-label={TASK_STATUS_LABELS[status]}
-                data-status={status}
-                onDragOver={(event) => onColumnDragOver(event, status)}
-                onDrop={(event) => onDrop(event, status)}
-                className={cn(
-                  "bg-background min-w-0 flex-1 rounded-[var(--radius-card)] md:max-w-[380px] md:min-w-[260px]",
-                  phoneStatus === status ? "" : "max-md:hidden",
-                  isTarget && "ring-primary/50 ring-2 ring-inset",
-                )}
-              >
-                <div className="bg-background sticky top-0 z-[11] flex h-11 items-center justify-between rounded-t-[var(--radius-card)] pr-1.5 pl-3 max-md:hidden">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold">
-                    <StatusIcon status={status} />
-                    {TASK_STATUS_LABELS[status]}
-                    <span className="text-muted tabular font-medium">{items.length}</span>
-                  </h2>
-                  {allowed ? (
-                    <CreateTaskDialog
-                      slug={slug}
-                      projects={[project]}
-                      members={members}
-                      status={status}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Новая задача: ${TASK_STATUS_LABELS[status]}`}
-                        title="Новая задача"
-                        className="text-muted hover:bg-surface-muted hover:text-text grid size-8 place-items-center rounded-lg transition-colors duration-150 pointer-coarse:size-11"
+        <div className="min-h-0 md:flex-1 md:overflow-auto md:rounded-xl">
+          <div className="flex md:min-h-full md:w-fit md:min-w-full md:divide-x md:divide-white/20">
+            {TASK_STATUSES.map((status) => {
+              const items = column(status);
+              const isTarget = drop?.status === status;
+              return (
+                <section
+                  key={status}
+                  aria-label={TASK_STATUS_LABELS[status]}
+                  data-status={status}
+                  onDragOver={(event) => onColumnDragOver(event, status)}
+                  onDrop={(event) => onDrop(event, status)}
+                  className={cn(
+                    "min-w-0 flex-1 transition-colors duration-150 md:min-w-[208px]",
+                    phoneStatus === status ? "" : "max-md:hidden",
+                    isTarget && "bg-white/12",
+                  )}
+                >
+                  <div className="bg-board sticky top-0 z-[11] flex h-12 items-center justify-between pr-1.5 pl-4 text-white max-md:hidden">
+                    <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+                      <StatusIcon status={status} className="text-current!" />
+                      {TASK_STATUS_LABELS[status]}
+                      <span className="tabular font-medium text-white/85">{items.length}</span>
+                    </h2>
+                    {allowed ? (
+                      <CreateTaskDialog
+                        slug={slug}
+                        projects={[project]}
+                        members={members}
+                        status={status}
                       >
-                        <Plus className="size-4" aria-hidden="true" />
-                      </button>
-                    </CreateTaskDialog>
-                  ) : null}
-                </div>
-                <ul className="flex min-h-24 flex-col gap-2 p-2 md:pt-0">
-                  {items.map((task) => (
-                    <li key={task.id} data-task={task.id}>
-                      {isTarget && drop.beforeId === task.id ? <InsertionMark /> : null}
-                      <article
-                        draggable={canWrite && !saving}
-                        onDragStart={(event) => {
-                          event.dataTransfer.effectAllowed = "move";
-                          event.dataTransfer.setData("text/plain", `${projectKey}-${task.number}`);
-                          setDraggedId(task.id);
-                        }}
-                        onDragEnd={endDrag}
+                        <button
+                          type="button"
+                          aria-label={`Новая задача: ${TASK_STATUS_LABELS[status]}`}
+                          title="Новая задача"
+                          className="grid size-8 place-items-center rounded-lg text-white transition-colors duration-150 hover:bg-white/15 focus-visible:outline-white pointer-coarse:size-11"
+                        >
+                          <Plus className="size-4" aria-hidden="true" />
+                        </button>
+                      </CreateTaskDialog>
+                    ) : null}
+                  </div>
+                  <ul className="flex min-h-24 flex-col gap-2.5 p-2.5 md:pt-0.5">
+                    {items.map((task) => (
+                      <li key={task.id} data-task={task.id}>
+                        {isTarget && drop.beforeId === task.id ? <InsertionMark /> : null}
+                        <article
+                          draggable={canWrite && !saving}
+                          onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "move";
+                            event.dataTransfer.setData(
+                              "text/plain",
+                              `${projectKey}-${task.number}`,
+                            );
+                            liftCard(event);
+                            setDraggedId(task.id);
+                          }}
+                          onDragEnd={endDrag}
+                          className={cn(
+                            "paper group relative flex flex-col gap-2 rounded-lg p-3 shadow-[0_2px_5px_rgb(10_16_60/0.28)] transition-[box-shadow,translate] duration-150 hover:shadow-[0_5px_12px_rgb(10_16_60/0.38)]",
+                            PAPER[task.status],
+                            canWrite && "md:cursor-grab md:active:-translate-y-0.5",
+                            // На месте карточки остаётся её след, пока она в руке.
+                            draggedId === task.id && "opacity-35",
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-muted tabular flex items-center gap-1.5 text-xs leading-[18px]">
+                              <span title={`Приоритет: ${TASK_PRIORITY_LABELS[task.priority]}`}>
+                                <PriorityIcon priority={task.priority} />
+                                <span className="sr-only">
+                                  Приоритет: {TASK_PRIORITY_LABELS[task.priority]}
+                                </span>
+                              </span>
+                              {projectKey}-{task.number}
+                            </span>
+                            {canWrite ? (
+                              <Menu>
+                                <MenuTrigger asChild>
+                                  <button
+                                    type="button"
+                                    aria-label={`Переместить ${projectKey}-${task.number}`}
+                                    className="text-muted hover:bg-ink/10 hover:text-text relative z-10 -my-1 -mr-1 grid size-7 place-items-center rounded-md group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:-my-3 pointer-coarse:-mr-3 pointer-coarse:size-11 pointer-fine:opacity-0"
+                                  >
+                                    <MoreHorizontal className="size-4" aria-hidden="true" />
+                                  </button>
+                                </MenuTrigger>
+                                <MenuContent label="Переместить" align="end">
+                                  <MenuLabel>Переместить в</MenuLabel>
+                                  {TASK_STATUSES.filter((target) => target !== task.status).map(
+                                    (target) => (
+                                      <MenuItem
+                                        key={target}
+                                        icon={<StatusIcon status={target} />}
+                                        onSelect={() =>
+                                          move({ task, status: target, beforeId: null }, true)
+                                        }
+                                      >
+                                        {TASK_STATUS_LABELS[target]}
+                                      </MenuItem>
+                                    ),
+                                  )}
+                                  {orderVisible ? (
+                                    <>
+                                      <MenuItem
+                                        shortcut="Alt ↑"
+                                        disabled={items[0]?.id === task.id}
+                                        onSelect={() => step(task, "up")}
+                                      >
+                                        Выше
+                                      </MenuItem>
+                                      <MenuItem
+                                        shortcut="Alt ↓"
+                                        disabled={items.at(-1)?.id === task.id}
+                                        onSelect={() => step(task, "down")}
+                                      >
+                                        Ниже
+                                      </MenuItem>
+                                    </>
+                                  ) : null}
+                                </MenuContent>
+                              </Menu>
+                            ) : null}
+                          </div>
+                          <Link
+                            id={`task-${task.id}`}
+                            href={`/w/${slug}/tasks/${task.id}`}
+                            draggable={false}
+                            aria-describedby={allowed ? "board-help" : undefined}
+                            onKeyDown={(event) => onCardKeyDown(event, task)}
+                            className="line-clamp-3 text-sm leading-5 font-medium break-words after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-white"
+                          >
+                            {task.title}
+                          </Link>
+                          {task.labelIds.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {task.labelIds.slice(0, 2).map((id) => {
+                                const label = labelById.get(id);
+                                return label ? (
+                                  <LabelChip key={id} name={label.name} color={label.color} />
+                                ) : null;
+                              })}
+                              {task.labelIds.length > 2 ? (
+                                <span className="text-muted text-xs leading-6">
+                                  +{task.labelIds.length - 2}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          {task.due_date || task.checklist.total > 0 || task.assignee_id ? (
+                            <div className="flex min-h-6 items-center gap-3">
+                              {task.due_date ? (
+                                <DueBadge due={task.due_date} status={task.status} today={today} />
+                              ) : null}
+                              {task.checklist.total > 0 ? (
+                                <span className="text-muted tabular inline-flex items-center gap-1 text-xs">
+                                  <ListChecks className="size-3.5" aria-hidden="true" />
+                                  <span className="sr-only">Чек-лист: </span>
+                                  {task.checklist.done}/{task.checklist.total}
+                                </span>
+                              ) : null}
+                              {task.assignee_id ? (
+                                <span className="ml-auto">
+                                  <Avatar
+                                    name={memberNames.get(task.assignee_id) ?? "Участник"}
+                                    userId={task.assignee_id}
+                                  />
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </article>
+                      </li>
+                    ))}
+                    {isTarget && drop.beforeId === null ? (
+                      <li>
+                        <InsertionMark />
+                      </li>
+                    ) : null}
+                    {/* Во время переноса строка остаётся в DOM: удаление элемента под курсором отменяет сброс. */}
+                    {items.length === 0 ? (
+                      <li
                         className={cn(
-                          "group bg-surface shadow-raised relative flex flex-col gap-2 rounded-[10px] p-3 transition-shadow duration-150 hover:shadow-[0_0_0_1px_var(--ts-border-strong),0_2px_6px_-1px_rgb(22_32_51/0.12)]",
-                          canWrite && "md:cursor-grab",
-                          draggedId === task.id && "opacity-40",
+                          "px-2 py-6 text-center text-[13px] leading-[18px] text-white/85",
+                          isTarget && "invisible",
                         )}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-muted tabular flex items-center gap-1.5 text-xs leading-[18px]">
-                            <span title={`Приоритет: ${TASK_PRIORITY_LABELS[task.priority]}`}>
-                              <PriorityIcon priority={task.priority} />
-                              <span className="sr-only">
-                                Приоритет: {TASK_PRIORITY_LABELS[task.priority]}
-                              </span>
-                            </span>
-                            {projectKey}-{task.number}
-                          </span>
-                          {canWrite ? (
-                            <Menu>
-                              <MenuTrigger asChild>
-                                <button
-                                  type="button"
-                                  aria-label={`Переместить ${projectKey}-${task.number}`}
-                                  className="text-muted hover:bg-surface-muted hover:text-text relative z-10 -my-1 -mr-1 grid size-7 place-items-center rounded-md group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:size-11 pointer-fine:opacity-0"
-                                >
-                                  <MoreHorizontal className="size-4" aria-hidden="true" />
-                                </button>
-                              </MenuTrigger>
-                              <MenuContent label="Переместить" align="end">
-                                <MenuLabel>Переместить в</MenuLabel>
-                                {TASK_STATUSES.filter((target) => target !== task.status).map(
-                                  (target) => (
-                                    <MenuItem
-                                      key={target}
-                                      icon={<StatusIcon status={target} />}
-                                      onSelect={() =>
-                                        move({ task, status: target, beforeId: null }, true)
-                                      }
-                                    >
-                                      {TASK_STATUS_LABELS[target]}
-                                    </MenuItem>
-                                  ),
-                                )}
-                                {orderVisible ? (
-                                  <>
-                                    <MenuItem
-                                      shortcut="Alt ↑"
-                                      disabled={items[0]?.id === task.id}
-                                      onSelect={() => step(task, "up")}
-                                    >
-                                      Выше
-                                    </MenuItem>
-                                    <MenuItem
-                                      shortcut="Alt ↓"
-                                      disabled={items.at(-1)?.id === task.id}
-                                      onSelect={() => step(task, "down")}
-                                    >
-                                      Ниже
-                                    </MenuItem>
-                                  </>
-                                ) : null}
-                              </MenuContent>
-                            </Menu>
-                          ) : null}
-                        </div>
-                        <Link
-                          id={`task-${task.id}`}
-                          href={`/w/${slug}/tasks/${task.id}`}
-                          draggable={false}
-                          aria-describedby={allowed ? "board-help" : undefined}
-                          onKeyDown={(event) => onCardKeyDown(event, task)}
-                          className="line-clamp-3 text-sm leading-5 font-medium break-words after:absolute after:inset-0 after:rounded-[10px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ts-focus)]"
-                        >
-                          {task.title}
-                        </Link>
-                        {task.labelIds.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5 pt-0.5">
-                            {task.labelIds.slice(0, 2).map((id) => {
-                              const label = labelById.get(id);
-                              return label ? (
-                                <LabelChip key={id} name={label.name} color={label.color} />
-                              ) : null;
-                            })}
-                            {task.labelIds.length > 2 ? (
-                              <span className="text-muted text-xs leading-6">
-                                +{task.labelIds.length - 2}
-                              </span>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        {task.due_date || task.checklist.total > 0 || task.assignee_id ? (
-                          <div className="flex min-h-6 items-center gap-3">
-                            {task.due_date ? (
-                              <DueBadge due={task.due_date} status={task.status} today={today} />
-                            ) : null}
-                            {task.checklist.total > 0 ? (
-                              <span className="text-muted tabular inline-flex items-center gap-1 text-xs">
-                                <ListChecks className="size-3.5" aria-hidden="true" />
-                                <span className="sr-only">Чек-лист: </span>
-                                {task.checklist.done}/{task.checklist.total}
-                              </span>
-                            ) : null}
-                            {task.assignee_id ? (
-                              <span className="ml-auto">
-                                <Avatar
-                                  name={memberNames.get(task.assignee_id) ?? "Участник"}
-                                  userId={task.assignee_id}
-                                />
-                              </span>
-                            ) : null}
-                          </div>
-                        ) : null}
-                      </article>
-                    </li>
-                  ))}
-                  {isTarget && drop.beforeId === null ? (
-                    <li>
-                      <InsertionMark />
-                    </li>
-                  ) : null}
-                  {/* Во время переноса строка остаётся в DOM: удаление элемента под курсором отменяет сброс. */}
-                  {items.length === 0 ? (
-                    <li
-                      className={cn(
-                        "text-muted px-2 py-6 text-center text-xs leading-[18px]",
-                        isTarget && "invisible",
-                      )}
-                    >
-                      {orderVisible ? "Нет задач" : "Нет задач по фильтру"}
-                    </li>
-                  ) : null}
-                </ul>
-              </section>
-            );
-          })}
+                        {orderVisible ? "Нет задач" : "Нет задач по фильтру"}
+                      </li>
+                    ) : null}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+/** Сюда ляжет карточка. */
 function InsertionMark() {
-  return <div aria-hidden="true" className="bg-primary my-1 h-0.5 rounded-full" />;
+  return <div aria-hidden="true" className="bg-mustard mb-2.5 h-1 rounded-full" />;
 }

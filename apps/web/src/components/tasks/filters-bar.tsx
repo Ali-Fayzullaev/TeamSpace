@@ -35,7 +35,7 @@ const SORT_LABELS: Record<string, string> = {
   "updated-asc": "Сначала давние",
 };
 
-const TOOL = "h-8! rounded-lg! px-2.5! text-[13px]! pointer-coarse:h-11!";
+const TOOL = "h-8! rounded-lg! px-2.5! text-[13px]! max-sm:min-w-11 pointer-coarse:h-11!";
 
 /**
  * Панель над доской и списком. Условия спрятаны в одно окно, а выбранные видны строкой ниже.
@@ -46,12 +46,15 @@ export function FiltersBar({
   view,
   members,
   labels,
+  action,
   children,
 }: {
   filters: TaskFilters;
   view: string | null;
   members: MemberOption[];
   labels: LabelOption[];
+  /** Главное действие, на телефоне слева от кнопок фильтра. */
+  action?: ReactNode;
   /** Вкладки вида: стоят в той же строке слева. */
   children: ReactNode;
 }) {
@@ -116,15 +119,17 @@ export function FiltersBar({
     <section aria-label="Фильтры задач" aria-busy={pending} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {children}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full">
+          {action}
           <Button
             variant="secondary"
+            title="Только мои"
             aria-pressed={filters.mine}
             onClick={() => apply({ ...filters, mine: !filters.mine, assignee: null })}
             className={cn(TOOL, filters.mine && "border-primary! bg-primary-soft! text-primary!")}
           >
             <UserRound className="size-4" aria-hidden="true" />
-            Только мои
+            <span className="max-sm:sr-only">Только мои</span>
           </Button>
           <div
             ref={box}
@@ -138,13 +143,14 @@ export function FiltersBar({
             <Button
               ref={trigger}
               variant="secondary"
+              title="Фильтры"
               aria-expanded={open}
               aria-controls="task-filters"
               onClick={() => setOpen((value) => !value)}
               className={cn(TOOL, conditions.length > 0 && "border-primary! text-primary!")}
             >
               <ListFilter className="size-4" aria-hidden="true" />
-              Фильтры
+              <span className="max-sm:sr-only">Фильтры</span>
               {conditions.length > 0 ? (
                 <span className="bg-primary text-on-primary tabular -mr-0.5 min-w-[18px] rounded-full text-center text-[11px] leading-[18px] font-semibold">
                   {conditions.length}
