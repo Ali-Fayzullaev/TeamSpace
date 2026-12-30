@@ -78,7 +78,7 @@ export default async function WorkspacesPage({
                     className="border-border bg-surface hover:border-border-strong flex items-center justify-between gap-4 rounded-[var(--radius-card)] border px-5 py-4 transition-colors duration-150"
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="bg-primary text-on-primary grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold">
+                      <span className="bg-board grid size-10 shrink-0 place-items-center rounded-[30%] rounded-bl-[5px] text-sm font-semibold text-white">
                         <Initials text={item.name.slice(0, 1).toUpperCase()} />
                       </span>
                       <span className="min-w-0">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { WORKSPACE_ROLE_LABELS } from "@teamspace/contracts";
 import { AuthShell, FormMessage } from "@/components/auth/auth-shell";
+import { buttonClass } from "@/components/ui/button";
 import { InviteAccept } from "@/components/workspace/invite-accept";
 import { INVITE_COOKIE } from "@/lib/invite-cookie";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -34,10 +35,7 @@ export default async function InvitePage() {
   if (invite?.member_slug) {
     return (
       <AuthShell title="Вы уже в пространстве" description="Ваша роль не изменилась.">
-        <Link
-          href={`/w/${invite.member_slug}/today`}
-          className="bg-primary text-on-primary hover:bg-primary-hover flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium pointer-coarse:h-11"
-        >
+        <Link href={`/w/${invite.member_slug}/today`} className={buttonClass("primary")}>
           Перейти в «{invite.workspace_name}»
         </Link>
       </AuthShell>
