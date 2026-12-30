@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { clearDrafts } from "@/lib/chat/drafts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -42,10 +42,7 @@ export function SecuritySettings() {
           <p className="text-sm font-medium">Пароль</p>
           <p className="text-muted text-sm">Новый пароль начнёт действовать сразу.</p>
         </div>
-        <Link
-          href="/reset-password/new"
-          className="border-border bg-surface hover:bg-surface-muted inline-flex h-10 items-center rounded-[var(--radius-control)] border px-4 text-sm font-medium pointer-coarse:h-11"
-        >
+        <Link href="/reset-password/new" className={buttonClass("secondary")}>
           Сменить пароль
         </Link>
       </li>

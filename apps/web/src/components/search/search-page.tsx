@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { useLive } from "@/components/live/live-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
+import { EmptyState, PageHeader, PANEL, TabBar, tabClass } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import {
   NO_FILTERS,
@@ -80,10 +80,10 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
     setFilters((current) => ({ ...current, ...next }));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-5">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
       <PageHeader title="Поиск" />
-      <div role="search" className="flex flex-col gap-4">
-        <label className="border-border bg-card field-focus flex h-12 items-center gap-3 rounded-[var(--radius-card)] border px-4">
+      <div role="search" className="flex flex-col gap-3.5">
+        <label className="glass field-focus flex h-13 items-center gap-3 rounded-full px-5">
           {waiting ? (
             <Loader2 className="text-muted size-5 shrink-0 animate-spin" aria-hidden="true" />
           ) : (
@@ -114,7 +114,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
               </button>
             ))}
           </TabBar>
-          <div className="grid flex-1 grid-cols-2 gap-2 max-sm:basis-full sm:max-w-[360px]">
+          <div className="grid flex-1 grid-cols-2 gap-2 max-sm:basis-full sm:max-w-[360px] [&_select]:h-11 [&_select]:rounded-full [&_select]:pl-4">
             <Select
               label="Проект"
               hideLabel
@@ -148,7 +148,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
           <button
             type="button"
             onClick={() => patch({ channel: null })}
-            className="bg-primary-soft text-primary flex min-h-8 max-w-full items-center gap-2 self-start rounded-lg px-3 text-sm font-medium pointer-coarse:min-h-11"
+            className="bg-primary-soft text-primary flex min-h-8 max-w-full items-center gap-2 self-start rounded-full px-3.5 text-sm font-medium pointer-coarse:min-h-11"
           >
             <span className="truncate">
               {channel
@@ -170,7 +170,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
       </p>
 
       {!searchable ? (
-        <p className="text-muted py-10 text-center text-sm">
+        <p className="glass text-muted rounded-[var(--radius-panel)] px-5 py-10 text-center text-sm">
           Введите не меньше двух символов. Можно искать по номеру, например WEB-24.
         </p>
       ) : search.isError && results.length === 0 ? (
@@ -185,6 +185,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
           <div className="h-40" aria-busy="true" />
         ) : (
           <EmptyState
+            panel
             picture="lamp"
             title="Ничего не найдено"
             action={
@@ -199,7 +200,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
           </EmptyState>
         )
       ) : (
-        <>
+        <div className={`${PANEL} gap-4`}>
           <ul
             aria-label="Результаты"
             aria-busy={waiting}
@@ -245,7 +246,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
               Показать ещё
             </Button>
           ) : null}
-        </>
+        </div>
       )}
     </div>
   );

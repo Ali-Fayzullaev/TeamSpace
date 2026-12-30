@@ -31,23 +31,28 @@ export function AuthShell({
           </Link>
         </header>
         <main className="grid flex-1 place-items-center px-4 pb-16 max-lg:items-start">
-          <div className="w-full max-w-[380px]">
+          <div className="w-full max-w-[440px]">
             <RoomDoor
-              className="mb-7 h-[176px] w-full rounded-[20px] object-[50%_42%] lg:hidden!"
-              sizes="380px"
+              className="mb-3.5 h-[176px] w-full rounded-[var(--radius-panel)] object-[50%_42%] lg:hidden!"
+              sizes="440px"
             />
-            <h1 className="text-[32px] leading-10 font-bold tracking-[-0.025em]">{title}</h1>
-            {description ? <p className="text-muted mt-1.5 text-[15px]">{description}</p> : null}
-            <div className="mt-8 flex flex-col gap-5">{children}</div>
-            {footer ? (
-              <div className="text-muted border-border mt-7 border-t pt-5 text-sm">{footer}</div>
-            ) : null}
+            <div className="glass rounded-[var(--radius-panel)] p-5 md:p-8">
+              <h1 className="text-[30px] leading-9 font-semibold tracking-[-0.03em]">{title}</h1>
+              {description ? <p className="text-muted mt-1.5 text-[15px]">{description}</p> : null}
+              <div className="mt-7 flex flex-col gap-5">{children}</div>
+              {footer ? (
+                <div className="text-muted border-border mt-7 border-t pt-5 text-sm">{footer}</div>
+              ) : null}
+            </div>
           </div>
         </main>
       </div>
       {/* Та же комната, что на главной: за дверью работают. */}
-      <div className="sticky top-0 hidden h-dvh p-3 lg:block">
-        <RoomDoor className="size-full rounded-[22px] object-[78%_72%]" sizes="55vw" />
+      <div className="sticky top-0 hidden h-dvh p-4 lg:block">
+        <RoomDoor
+          className="size-full rounded-[var(--radius-panel)] object-[78%_72%]"
+          sizes="55vw"
+        />
       </div>
     </div>
   );

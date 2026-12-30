@@ -6,7 +6,14 @@ import { CheckCheck, Mail, MailOpen } from "@/components/ui/icons";
 import Link from "next/link";
 import { useLive } from "@/components/live/live-provider";
 import { Button, buttonClass } from "@/components/ui/button";
-import { EmptyState, PageHeader, TabBar, tabClass } from "@/components/ui/page";
+import {
+  EmptyState,
+  PageHeader,
+  PANEL,
+  SECTION_TITLE,
+  TabBar,
+  tabClass,
+} from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { failure, useToast } from "@/components/ui/toast";
 import { formatDay } from "@/lib/chat/format";
@@ -70,15 +77,14 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
-      <div className="flex flex-col gap-5">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
+      <div className="flex flex-col gap-3.5">
         <PageHeader
           title="Уведомления"
           actions={
             <Button
               variant="secondary"
-              size="sm"
-              className="pointer-coarse:h-11!"
+              className="h-11!"
               loading={mark.isPending && mark.variables.ids === null}
               disabled={!items.some((item) => !item.read)}
               onClick={() => mark.mutate({ ids: null, read: true })}
@@ -117,6 +123,7 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
+          panel
           picture="cat"
           title="Новых уведомлений нет"
           action={
@@ -133,8 +140,8 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
       ) : (
         <>
           {days.map(({ day, items: rows }) => (
-            <section key={day} aria-label={day} className="flex flex-col gap-2">
-              <h2 className="text-muted text-[13px] font-medium">{day}</h2>
+            <section key={day} aria-label={day} className={`${PANEL} gap-3`}>
+              <h2 className={SECTION_TITLE}>{day}</h2>
               <ul className="bg-card divide-border divide-y overflow-hidden rounded-[var(--radius-card)]">
                 {rows.map((item) => (
                   <NotificationItem

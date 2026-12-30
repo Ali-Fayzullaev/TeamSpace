@@ -222,7 +222,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                       onPointerMove={() => setSelected(position)}
                       onClick={() => open(item)}
                       className={cn(
-                        "flex min-h-10 cursor-default items-center gap-3 rounded-lg px-3 py-2 pointer-coarse:min-h-11",
+                        "flex min-h-10 cursor-default items-center gap-3 rounded-xl px-3 py-2 pointer-coarse:min-h-11",
                         position === current && "bg-primary-soft",
                       )}
                     >

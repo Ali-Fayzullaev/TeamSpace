@@ -5,7 +5,14 @@ import { CreateDocumentDialog } from "@/components/docs/place-dialogs";
 import { ProjectFilter } from "@/components/docs/project-filter";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { Button, buttonClass } from "@/components/ui/button";
-import { EmptyState, PageHeader, SECTION_TITLE, TabBar, tabClass } from "@/components/ui/page";
+import {
+  EmptyState,
+  PageHeader,
+  PANEL,
+  SECTION_TITLE,
+  TabBar,
+  tabClass,
+} from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listDocuments } from "@/lib/data/docs";
 import { listMembers, listProjects } from "@/lib/data/projects";
@@ -82,7 +89,7 @@ export default async function DocumentsPage({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
       <LiveRefresh tables={["projects"]} />
       <PageHeader title="Документы" actions={visible.length > 0 ? createButton : null} />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,6 +109,7 @@ export default async function DocumentsPage({
 
       {visible.length === 0 ? (
         <EmptyState
+          panel
           picture="lamp"
           title={archived ? "В архиве пусто" : "Пока нет документов"}
           action={
@@ -121,8 +129,11 @@ export default async function DocumentsPage({
               : "Здесь появятся документы команды."}
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 gap-x-12 xl:grid-cols-[minmax(0,1fr)_300px]">
-          <section aria-label="Страницы" className="min-w-0">
+        <div className="grid grid-cols-1 items-start gap-3.5 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <section
+            aria-label="Страницы"
+            className="glass min-w-0 rounded-[var(--radius-panel)] p-2.5 md:p-3.5"
+          >
             <DocumentTree
               items={buildTree(visible)}
               slug={slug}
@@ -136,7 +147,7 @@ export default async function DocumentsPage({
               canWrite={canWrite}
             />
           </section>
-          <section aria-labelledby="recent-title">
+          <section aria-labelledby="recent-title" className={PANEL}>
             <h2 id="recent-title" className={SECTION_TITLE}>
               Последние изменения
             </h2>

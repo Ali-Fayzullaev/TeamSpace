@@ -15,7 +15,7 @@ import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PageHeader, SECTION_TITLE } from "@/components/ui/page";
+import { PageHeader, PANEL, SECTION_TITLE } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -181,7 +181,7 @@ export function MembersPanel({
   const current = invites.data?.filter(isOpen) ?? [];
   const past = invites.data?.filter((invite) => !isOpen(invite)) ?? [];
   const inviteList = (items: Invite[]) => (
-    <ul className="divide-border border-border divide-y rounded-[var(--radius-card)] border">
+    <ul className="bg-card divide-border divide-y rounded-[var(--radius-card)]">
       {items.map((invite) => {
         const active = isOpen(invite);
         return (
@@ -224,19 +224,19 @@ export function MembersPanel({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-10">
+    <div className="flex w-full flex-col gap-3.5">
       <PageHeader
         title="Участники"
         description="Состав пространства и роли: они определяют, что человек может делать."
       />
 
-      <section aria-labelledby="members-list" className="flex flex-col gap-3">
+      <section aria-labelledby="members-list" className={`${PANEL} gap-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="members-list" className={SECTION_TITLE}>
             Состав
             <span className="text-muted tabular font-medium">{members.data?.length}</span>
           </h2>
-          <label className="border-border bg-card field-focus flex h-9 items-center gap-2 rounded-[var(--radius-control)] border px-3 max-sm:w-full sm:w-60 pointer-coarse:h-11">
+          <label className="border-border bg-card field-focus flex h-10 items-center gap-2 rounded-full border px-4 max-sm:w-full sm:w-60 pointer-coarse:h-11">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">Поиск участника</span>
             <input
@@ -265,7 +265,7 @@ export function MembersPanel({
         ) : visible.length === 0 ? (
           <p className="text-muted px-5 py-8 text-center text-sm">Никого не нашли</p>
         ) : (
-          <ul className="divide-border border-border divide-y rounded-[var(--radius-card)] border">
+          <ul className="bg-card divide-border divide-y rounded-[var(--radius-card)]">
             {visible.map((member) => {
               const isMe = member.user_id === myUserId;
               const editable =
@@ -362,7 +362,7 @@ export function MembersPanel({
       </section>
 
       {canManage && !guest ? (
-        <section aria-labelledby="invites" className="flex flex-col gap-4">
+        <section aria-labelledby="invites" className={`${PANEL} gap-4`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 id="invites" className={SECTION_TITLE}>
@@ -405,7 +405,7 @@ export function MembersPanel({
                 Ссылка показывается один раз. Скопируйте её сейчас.
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="bg-surface min-w-0 flex-1 overflow-x-auto rounded-md px-3 py-2 text-xs whitespace-nowrap">
+                <code className="bg-surface min-w-0 flex-1 overflow-x-auto rounded-xl px-3 py-2 text-xs whitespace-nowrap">
                   {freshLink.url}
                 </code>
                 <Button
