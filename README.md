@@ -84,4 +84,6 @@ pnpm dev           # http://localhost:3000
 
 ---
 
+Значки приложения: [Solar Icons](https://github.com/480-Design/Solar-Icon-Set), автор 480 Design, лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 © Ali Fayzullaev. Все права защищены: код открыт для просмотра, но не под открытой лицензией.
