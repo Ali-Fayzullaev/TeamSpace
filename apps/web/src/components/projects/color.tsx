@@ -56,7 +56,7 @@ export function ColorDot({ color, className }: { color: ProjectColor; className?
 /** Метка: цвет только дополняет название, поэтому контраст текста не зависит от палитры. */
 export function LabelChip({ name, color }: { name: string; color: ProjectColor }) {
   return (
-    <span className="border-border text-text inline-flex h-[22px] max-w-[140px] items-center gap-1.5 rounded-full border px-2 text-xs leading-[18px]">
+    <span className="border-text/20 text-text inline-flex h-[22px] max-w-[140px] items-center gap-1.5 rounded-full border px-2 text-xs leading-[18px]">
       <ColorDot color={color} className="size-2" />
       <span className="truncate">{name}</span>
     </span>
@@ -76,7 +76,10 @@ export function ProjectProgress({ done, total }: { done: number; total: number }
         aria-valuemax={100}
         className="bg-surface-muted h-1.5 min-w-16 flex-1 overflow-hidden rounded-full"
       >
-        <div className="bg-success h-full rounded-full" style={{ width: `${percent}%` }} />
+        <div
+          className="bg-done dark:bg-success h-full rounded-full"
+          style={{ width: `${percent}%` }}
+        />
       </div>
       <span className="text-muted tabular shrink-0 text-xs leading-[18px]">
         {done} из {total}

@@ -1,5 +1,5 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { CheckCircle2, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { MyTaskRow } from "@/components/personal/task-row";
@@ -84,7 +84,7 @@ export default async function MyTasksPage({
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={<CheckCircle2 />}
+          picture="cat"
           title={
             show === "overdue"
               ? "Просроченных задач нет"

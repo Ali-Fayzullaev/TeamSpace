@@ -1,10 +1,10 @@
 "use client";
 
-import { DOCUMENT_LIMITS } from "@teamspace/contracts";
+import { DOCUMENT_LIMITS, type ProjectColor } from "@teamspace/contracts";
 import { ChevronRight, FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { Badge } from "@/components/ui/badge";
+import { ProjectTile } from "@/components/projects/color";
 import { cn } from "@/components/ui/cn";
 import { formatTimestamp } from "@/lib/tasks/format";
 import type { DocumentNode, ProjectOption, TreeItem } from "@/lib/docs/types";
@@ -18,7 +18,8 @@ type Props = {
   /** Все страницы и проекты: нужны форме создания вложенной страницы. */
   nodes: DocumentNode[];
   projects: ProjectOption[];
-  projectKeys: Record<string, string>;
+  /** Ключ и цвет проекта по его id. */
+  projectMarks: Record<string, { key: string; color: ProjectColor }>;
   canWrite: boolean;
 };
 
@@ -34,8 +35,8 @@ export function DocumentTree({ items, ...shared }: Props) {
 
 function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) {
   const [open, setOpen] = useState(true);
-  const { slug, workspaceId, timezone, nodes, projects, projectKeys, canWrite } = shared;
-  const projectKey = item.level === 1 && item.project_id ? projectKeys[item.project_id] : undefined;
+  const { slug, workspaceId, timezone, nodes, projects, projectMarks, canWrite } = shared;
+  const mark = item.level === 1 && item.project_id ? projectMarks[item.project_id] : undefined;
   const canNest =
     canWrite &&
     !item.archived_at &&
@@ -74,7 +75,12 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
         >
           {item.title}
         </Link>
-        {projectKey ? <Badge>{projectKey}</Badge> : null}
+        {mark ? (
+          <span className="text-muted ml-2 flex shrink-0 items-center gap-1.5 text-xs font-medium">
+            <ProjectTile projectKey={mark.key} color={mark.color} />
+            {mark.key}
+          </span>
+        ) : null}
         <span className="text-muted ml-2 hidden shrink-0 text-xs sm:block">
           {formatTimestamp(item.updated_at, timezone)}
         </span>

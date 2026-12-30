@@ -6,6 +6,7 @@ import { cn } from "@/components/ui/cn";
 import { columnOf } from "@/lib/tasks/order";
 import type { LabelOption, MemberOption, TaskRow } from "@/lib/tasks/types";
 import { Avatar, DueBadge, PriorityBadge, StatusIcon } from "./bits";
+import { StatusChip } from "./status-chip";
 
 /** Список той же выборки, что и доска. В обычном порядке задачи собраны по статусам. */
 export function TaskList({
@@ -44,9 +45,8 @@ export function TaskList({
           return (
             <li key={task.id} className="border-border not-first:border-t">
               {status && index === 0 ? (
-                <div className="bg-background border-border flex h-9 items-center gap-2 border-b px-4 text-[13px] font-semibold">
-                  <StatusIcon status={status} />
-                  {TASK_STATUS_LABELS[status]}
+                <div className="bg-field border-border flex h-12 items-center gap-2.5 border-b px-4 text-[13px]">
+                  <StatusChip status={status} />
                   <span className="text-muted tabular font-medium">{items.length}</span>
                 </div>
               ) : null}

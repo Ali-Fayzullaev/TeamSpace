@@ -9,6 +9,8 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   /** Строка свойства: подпись слева, рамка появляется при наведении. */
   inline?: boolean;
   leading?: ReactNode;
+  /** Цвет самого поля, когда значение — отметка (статус задачи). */
+  mark?: string;
   error?: string;
 };
 
@@ -17,7 +19,7 @@ export const PROPERTY_ROW = "grid grid-cols-[88px_minmax(0,1fr)] items-center ga
 
 /** Нативный список: на телефоне открывает системный выбор, с клавиатуры работает без доработок. */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, hideLabel, inline, leading, error, id, className, children, ...rest },
+  { label, hideLabel, inline, leading, mark, error, id, className, children, ...rest },
   ref,
 ) {
   const generatedId = useId();
@@ -37,7 +39,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       >
         {label}
       </label>
-      <div className="relative min-w-0">
+      <div className={cn("relative min-w-0", mark && "rounded-full", mark)}>
         {leading ? (
           <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2">
             {leading}
@@ -49,15 +51,17 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? messageId : undefined}
           className={cn(
-            "text-text w-full appearance-none truncate border text-sm",
-            inline
-              ? "enabled:hover:bg-surface-muted h-9 rounded-lg bg-transparent pr-7"
-              : "bg-surface h-10 rounded-[var(--radius-control)] pr-9",
+            "w-full appearance-none truncate border text-sm",
+            mark
+              ? "[&>option]:bg-surface [&>option]:text-text h-9 rounded-full bg-transparent pr-8 font-semibold text-inherit"
+              : inline
+                ? "text-text enabled:hover:bg-surface-muted h-9 rounded-lg bg-transparent pr-7"
+                : "text-text bg-surface h-10 rounded-[var(--radius-control)] pr-9",
             leading ? "pl-9" : inline ? "pl-2" : "pl-3",
             "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 in-data-hydrating:opacity-100! pointer-coarse:h-11",
             error
               ? "border-danger"
-              : inline
+              : inline || mark
                 ? "border-transparent"
                 : "border-border hover:border-border-strong",
           )}
@@ -67,7 +71,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         </select>
         <ChevronDown
           className={cn(
-            "text-muted pointer-events-none absolute top-1/2 size-4 -translate-y-1/2",
+            "pointer-events-none absolute top-1/2 size-4 -translate-y-1/2",
+            mark ? "" : "text-muted",
             inline ? "right-2 opacity-60" : "right-3",
           )}
           aria-hidden="true"

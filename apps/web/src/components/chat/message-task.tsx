@@ -5,6 +5,7 @@ import { Check, ChevronDown, ListPlus, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { StatusIcon } from "@/components/tasks/bits";
+import { STATUS_MARK } from "@/components/tasks/status-mark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -17,13 +18,6 @@ import { useChat } from "./chat-provider";
 /** Место на нижнем краю сообщения. Здесь сначала кнопка «Создать задачу», потом отметка статуса. */
 const HANGS =
   "absolute right-3 bottom-0 flex h-8 translate-y-1/2 items-center gap-1.5 rounded-full text-[13px] font-semibold pointer-coarse:h-11";
-
-const MARK: Record<TaskStatus, string> = {
-  todo: "bg-raised text-text shadow-[0_0_0_1px_var(--color-border-strong),0_2px_0_var(--color-border-strong)]",
-  in_progress: "bg-mustard text-ink shadow-[0_2px_0_#b97f0a]",
-  review: "bg-board text-white shadow-[0_2px_0_#1b3285]",
-  done: "bg-done text-white shadow-[0_2px_0_#0e5836]",
-};
 
 /** Задача под сообщением. Статус меняется прямо здесь, название ведёт в карточку. */
 export function MessageTask({
@@ -88,7 +82,7 @@ export function MessageTask({
       {TASK_STATUS_LABELS[status]}
     </span>
   );
-  const mark = cn(HANGS, MARK[status], "transition-colors duration-200");
+  const mark = cn(HANGS, STATUS_MARK[status], "transition-colors duration-200");
   return (
     <>
       <div className={cn("grid grid-cols-1", fresh && "animate-unfold")}>

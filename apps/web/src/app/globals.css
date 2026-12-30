@@ -121,7 +121,8 @@
  */
 
 :root,
-[data-theme="light"] {
+[data-theme="light"],
+.paper {
   /* Утро в комнате: бледное небо, белая бумага, синяя доска, персиковая стена. */
   --ts-background: #dfeefa;
   --ts-surface: #ffffff;
@@ -145,6 +146,11 @@
   --ts-action-low: #a92c17;
   /* Синяя доска: выбранный чат и отметка «На проверке». */
   --ts-board: #2a4bc4;
+  /* Деревянная рама доски и бумага карточек: новая, в работе, готовая. */
+  --ts-frame: #f1d5a8;
+  --ts-paper: #ffffff;
+  --ts-paper-note: #ffeebc;
+  --ts-paper-done: #d9f5e4;
   --ts-success: #13703f;
   --ts-success-soft: #d8f3e2;
   --ts-warning: #7a4d00;
@@ -179,6 +185,7 @@
   --ts-action-hover: #e04a31;
   --ts-action-low: #8e2411;
   --ts-board: #3a5ad4;
+  --ts-frame: #a97b52;
   --ts-success: #7fe0ae;
   --ts-success-soft: #1d4a4a;
   --ts-warning: #ffd071;
@@ -191,6 +198,21 @@
   --ts-shadow-menu: 0 16px 36px -8px rgb(6 8 28 / 0.6), 0 2px 6px rgb(6 8 28 / 0.35);
   --ts-shadow-drag: 0 18px 40px -12px rgb(6 8 28 / 0.75);
   color-scheme: dark;
+}
+
+/* Карточка остаётся бумажной и вечером: на ней всегда дневные чернила, меняется только свет. */
+.paper {
+  color: var(--ts-text);
+}
+
+[data-theme="dark"] .paper {
+  --ts-paper: #f6e8d6;
+  --ts-paper-note: #ffdc92;
+  --ts-paper-done: #c3e6cd;
+  --ts-surface: #f6e8d6;
+  --ts-surface-muted: #e9d8c4;
+  --ts-border: #d8c5b0;
+  --ts-border-strong: #b7a28c;
 }
 
 @theme inline {
@@ -219,6 +241,10 @@
   --color-action-hover: var(--ts-action-hover);
   --color-action-low: var(--ts-action-low);
   --color-board: var(--ts-board);
+  --color-frame: var(--ts-frame);
+  --color-paper-note: var(--ts-paper-note);
+  --color-paper-done: var(--ts-paper-done);
+  --color-paper: var(--ts-paper);
   /* Одинаковы днём и вечером: бумага и отметки. */
   --color-done: #18804f;
   --color-mustard: #f4b62e;
@@ -329,6 +355,36 @@
     border-radius: 6px;
   }
 
+  /* Галочка того же зелёного, что и «Готово». Без своих цветов система рисует обычную. */
+  input[type="checkbox"]:not(.sr-only) {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    appearance: none;
+    border: 1.75px solid var(--ts-border-strong);
+    border-radius: 6px;
+    background: var(--ts-surface) center / 14px no-repeat;
+    transition:
+      background-color 150ms var(--ease-standard),
+      border-color 150ms var(--ease-standard);
+  }
+  input[type="checkbox"]:not(.sr-only):enabled {
+    cursor: pointer;
+  }
+  input[type="checkbox"]:not(.sr-only):enabled:hover {
+    border-color: var(--ts-muted);
+  }
+  input[type="checkbox"]:not(.sr-only):checked {
+    border-color: #18804f;
+    background-color: #18804f;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.4 3 3 6-6.6'/%3E%3C/svg%3E");
+  }
+  @media (forced-colors: active) {
+    input[type="checkbox"]:not(.sr-only) {
+      appearance: auto;
+    }
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -409,13 +465,10 @@
     margin-top: 0;
   }
   .document-text ul[data-type="taskList"] input {
-    width: 17px;
-    height: 17px;
-    margin-top: 6px;
-    accent-color: var(--ts-primary);
+    margin-top: 4px;
   }
   .document-text blockquote {
-    border-left: 3px solid var(--ts-border);
+    border-left: 4px solid #f4b62e;
     padding-left: 16px;
     color: var(--ts-muted);
   }

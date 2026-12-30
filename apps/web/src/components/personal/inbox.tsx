@@ -2,7 +2,7 @@
 
 import { describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCheck, Inbox as InboxIcon, Mail, MailOpen } from "lucide-react";
+import { CheckCheck, Mail, MailOpen } from "lucide-react";
 import Link from "next/link";
 import { useLive } from "@/components/live/live-provider";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -117,7 +117,7 @@ export function Inbox({ filter }: { filter: InboxFilter }) {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<InboxIcon />}
+          picture="cat"
           title="Новых уведомлений нет"
           action={
             <Link

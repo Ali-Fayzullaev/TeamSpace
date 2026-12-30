@@ -289,7 +289,7 @@ function ChannelRow({ channel }: { channel: ChatChannel }) {
 export function ChatIndex() {
   return (
     <div className="bg-field flex h-full flex-col items-center justify-center gap-6 px-6">
-      <RoomPicture name="table" large />
+      <RoomPicture name="table" size="large" />
       <p className="max-w-[16em] text-center text-xl leading-7 font-semibold text-balance">
         Выберите чат, чтобы начать переписку
       </p>

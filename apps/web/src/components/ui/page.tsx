@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RoomPicture, type RoomCorner } from "@/components/brand/room-picture";
 import { cn } from "./cn";
 
 /** Заголовок раздела: название, пояснение и главное действие справа. */
@@ -12,7 +13,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:gap-x-6">
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.025em]">{title}</h1>
         {description ? <p className="text-muted text-sm">{description}</p> : null}
@@ -57,24 +58,20 @@ export const tabClass = (active: boolean) =>
 
 /** Пустое состояние: что здесь появится и с чего начать. */
 export function EmptyState({
-  icon,
+  picture,
   title,
   children,
   action,
 }: {
-  icon: ReactNode;
+  /** Уголок той же комнаты, что на главной. */
+  picture: RoomCorner;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-5 px-6 py-16 text-center md:py-24">
-      <span
-        aria-hidden="true"
-        className="bg-surface-muted text-muted grid size-14 place-items-center rounded-2xl [&>svg]:size-6"
-      >
-        {icon}
-      </span>
+    <div className="flex flex-col items-center gap-5 px-6 pt-6 pb-12 text-center md:pt-12">
+      <RoomPicture name={picture} />
       <div className="flex flex-col gap-1.5">
         <h2 className="text-xl leading-7 font-semibold tracking-[-0.01em]">{title}</h2>
         {children ? <p className="text-muted mx-auto max-w-[420px] text-sm">{children}</p> : null}

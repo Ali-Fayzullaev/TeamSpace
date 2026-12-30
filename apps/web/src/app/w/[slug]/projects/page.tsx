@@ -1,4 +1,4 @@
-import { FolderKanban, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PersonAvatar } from "@/components/chat/person-avatar";
@@ -145,7 +145,7 @@ export default async function ProjectsPage({
         </ul>
       ) : (
         <EmptyState
-          icon={<FolderKanban />}
+          picture="table"
           title={query ? "Ничего не найдено" : archived ? "В архиве пусто" : "Пока нет проектов"}
           action={
             query || archived ? (

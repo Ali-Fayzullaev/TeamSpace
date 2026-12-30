@@ -9,7 +9,7 @@ import {
   type Json,
 } from "@teamspace/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Loader2, Search, SearchX, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLive } from "@/components/live/live-provider";
@@ -185,7 +185,7 @@ export function SearchPage({ query: initial, filters: initialFilters, projects, 
           <div className="h-40" aria-busy="true" />
         ) : (
           <EmptyState
-            icon={<SearchX />}
+            picture="lamp"
             title="Ничего не найдено"
             action={
               filtered ? (

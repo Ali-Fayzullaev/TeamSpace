@@ -1,4 +1,4 @@
-import { FileText, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { DocumentTree } from "@/components/docs/document-tree";
 import { CreateDocumentDialog } from "@/components/docs/place-dialogs";
@@ -102,7 +102,7 @@ export default async function DocumentsPage({
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={<FileText />}
+          picture="lamp"
           title={archived ? "В архиве пусто" : "Пока нет документов"}
           action={
             archived ? (
@@ -130,7 +130,9 @@ export default async function DocumentsPage({
               timezone={context.userTimezone}
               nodes={nodes}
               projects={options}
-              projectKeys={Object.fromEntries(allProjects.map((item) => [item.id, item.key]))}
+              projectMarks={Object.fromEntries(
+                allProjects.map(({ id, key, color }) => [id, { key, color }]),
+              )}
               canWrite={canWrite}
             />
           </section>

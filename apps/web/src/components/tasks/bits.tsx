@@ -27,7 +27,7 @@ export function PriorityBadge({
 
 const DUE = {
   overdue: { className: "bg-danger-soft text-danger font-medium", prefix: "Просрочено: " },
-  today: { className: "bg-warning-soft text-warning font-medium", prefix: "Сегодня: " },
+  today: { className: "bg-mustard text-ink font-medium", prefix: "Сегодня: " },
   later: { className: "text-muted", prefix: "Срок: " },
 } as const;
 
