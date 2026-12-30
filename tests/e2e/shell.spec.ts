@@ -27,7 +27,9 @@ test.describe("Оболочка пространства", () => {
   test("«Сегодня» показывает нулевое состояние без выдуманных данных", async ({ page }) => {
     await page.goto("/w/e2e-studio/today");
     await expect(page.getByRole("heading", { level: 1, name: "Сегодня" })).toBeVisible();
-    await expect(page.getByText("На сегодня задач нет")).toBeVisible();
+    // Проектов ещё нет: только первые шаги, без пустых чисел и столбиков.
+    await expect(page.getByRole("region", { name: "С чего начать" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ближайшие 7 дней" })).toHaveCount(0);
   });
 
   test("участники показывают владельца пространства", async ({ page }) => {
@@ -146,6 +148,6 @@ test("каждый пункт навигации открывается без �
   for (const segment of segments) {
     const response = await page.goto(`/w/e2e-studio/${segment}`);
     expect(response?.status(), segment).toBeLessThan(400);
-    await expect(page.locator("h1").first(), segment).toBeVisible();
+    await expect(page.locator("h1").filter({ visible: true }).first(), segment).toBeVisible();
   }
 });

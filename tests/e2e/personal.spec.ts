@@ -219,8 +219,7 @@ test("A22: назначение и ответ открываются по ссы
   await openAs(first, member, `${base}/inbox`);
   const second = await first.context().newPage();
   await second.goto(`${base}/today`);
-  const badge = (page: Page) =>
-    page.getByRole("complementary").getByRole("link", { name: "Уведомления" });
+  const badge = (page: Page) => page.getByRole("link", { name: /^Уведомления/ });
   await expect(first.getByRole("heading", { name: "Новых уведомлений нет" })).toBeVisible();
 
   const assigned = await task(owner, project, "Форма оплаты", { assignee: member.id });
@@ -318,11 +317,11 @@ test("A24: сроки считаются по зоне команды, а не �
   await expect(group("Без срока")).toContainText("Когда-нибудь");
 
   await page.goto(`${base}/today`);
-  // Ближайшая задача показана крупно и в списке ниже не повторяется.
-  await expect(group("Ближайшая задача")).toContainText("Срок вчера у команды");
-  const list = group("Ещё на сегодня").getByRole("listitem");
-  await expect(list).toHaveCount(1);
-  await expect(list).toContainText("Срок сегодня у команды");
+  // Просроченная стоит первой, сегодняшняя за ней, задача без срока сюда не входит.
+  const list = group("Сначала это").getByRole("listitem");
+  await expect(list).toHaveCount(2);
+  await expect(list.nth(0)).toContainText("Срок вчера у команды");
+  await expect(list.nth(1)).toContainText("Срок сегодня у команды");
   await page
     .getByRole("main")
     .getByRole("link", { name: /Просрочено/ })
@@ -340,8 +339,10 @@ test("«Сегодня»: задачи недели разложены по дн
   await task(owner, project, "Через месяц", { assignee: owner.id, due: day(30) });
   await openAs(page, owner, `${base}/today`);
   const main = page.getByRole("main");
-  await expect(main.getByText("Сделать сейчас")).toHaveCount(1);
-  await expect(main.getByRole("region", { name: "Ещё на сегодня" })).toHaveCount(0);
+  await expect(main.getByRole("link", { name: "Сделать сейчас" })).toHaveCount(1);
+  const first = main.getByRole("region", { name: "Сначала это" });
+  await expect(first.getByRole("listitem")).toHaveCount(1);
+  await expect(first).toContainText("Сделать сейчас");
   const week = main.getByRole("region", { name: "Ближайшие 7 дней" });
   await expect(week.getByRole("heading", { level: 3 })).toHaveCount(2);
   await expect(week.getByRole("heading", { level: 3 }).first()).toContainText("Завтра");
@@ -378,7 +379,7 @@ test("первый запуск: пример загружается тольк�
   await expect(page).toHaveURL(/\/projects\/WEB$/);
   expect(await select(owner, "tasks?select=id")).toHaveLength(5);
   await page.goto(`/w/${workspace.slug}/today`);
-  await expect(page.getByRole("region", { name: "Ближайшая задача" })).toContainText(
+  await expect(page.getByRole("region", { name: "Сначала это" })).toContainText(
     "Показать кнопку оформления заказа",
   );
   await expect(start).toHaveCount(0);
