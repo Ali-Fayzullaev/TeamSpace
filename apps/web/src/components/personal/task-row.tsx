@@ -21,7 +21,16 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { formatDueDate } from "@/lib/tasks/format";
 
 /** Быстрый перенос срока. Дни считаются по дате пространства. */
-export function DueMenu({ task, today }: { task: MyTask; today: string }) {
+export function DueMenu({
+  task,
+  today,
+  light = false,
+}: {
+  task: MyTask;
+  today: string;
+  /** Кнопка стоит на синем поле. */
+  light?: boolean;
+}) {
   const router = useRouter();
   const { notify } = useToast();
   const [sending, setSending] = useState(false);
@@ -74,7 +83,10 @@ export function DueMenu({ task, today }: { task: MyTask; today: string }) {
           disabled={sending || refreshing}
           aria-label={`Перенести срок ${label}`}
           title="Перенести срок"
-          className="relative z-10 size-8! shrink-0 pointer-coarse:size-11!"
+          className={cn(
+            "relative z-10 size-8! shrink-0 pointer-coarse:size-11!",
+            light && "text-white! hover:bg-white/15!",
+          )}
         >
           <CalendarClock className="size-4" aria-hidden="true" />
         </Button>

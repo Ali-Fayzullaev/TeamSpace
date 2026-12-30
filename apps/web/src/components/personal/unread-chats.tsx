@@ -1,9 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FolderKanban, Hash } from "lucide-react";
 import Link from "next/link";
-import { PeerAvatar } from "@/components/chat/direct";
+import { ChannelAvatar } from "@/components/chat/channel-list";
 import { useLive } from "@/components/live/live-provider";
 import { SECTION_TITLE } from "@/components/ui/page";
 import { useHydrated } from "@/components/ui/use-hydrated";
@@ -30,24 +29,13 @@ export function UnreadChats() {
       </h2>
       <ul className="-mx-2">
         {unread.slice(0, LIMIT).map((channel) => {
-          const Icon = channel.kind === "project" ? FolderKanban : Hash;
           return (
             <li key={channel.id}>
               <Link
                 href={`/w/${slug}/chat/${channel.id}`}
                 className="hover:bg-surface-muted/60 flex min-h-11 items-center gap-3 rounded-lg px-2 transition-colors duration-150"
               >
-                {channel.kind === "direct" ? (
-                  <PeerAvatar
-                    name={channel.name}
-                    userId={channel.peer_id}
-                    className="size-8 text-[11px]"
-                  />
-                ) : (
-                  <span className="bg-surface-muted text-muted grid size-8 shrink-0 place-items-center rounded-lg">
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
-                )}
+                <ChannelAvatar channel={channel} className="size-8 text-xs" />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{channel.name}</span>
                 {channel.last_message_at ? (
                   <span className="text-muted text-xs">

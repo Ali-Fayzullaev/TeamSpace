@@ -1,12 +1,12 @@
 "use client";
 
-import { FolderPlus, Sparkles, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLive } from "@/components/live/live-provider";
+import { RoomDoor, RoomPicture } from "@/components/brand/room-picture";
 import { ProjectDialog } from "@/components/projects/project-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { failure, useToast } from "@/components/ui/toast";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -36,7 +36,6 @@ export function FirstRun() {
 
   const steps = [
     {
-      icon: FolderPlus,
       title: "Создать проект",
       text: "Задачи, доска и канал команды в одном месте.",
       action: (
@@ -46,20 +45,15 @@ export function FirstRun() {
       ),
     },
     {
-      icon: UserPlus,
       title: "Пригласить коллегу",
       text: "Ссылка действует 7 дней, роль выбираете вы.",
       action: (
-        <Link
-          href={`/w/${slug}/members`}
-          className="border-border bg-surface hover:bg-surface-muted inline-flex h-10 items-center rounded-[var(--radius-control)] border px-4 text-sm font-medium pointer-coarse:h-11"
-        >
+        <Link href={`/w/${slug}/members`} className={buttonClass("secondary")}>
           Пригласить
         </Link>
       ),
     },
     {
-      icon: Sparkles,
       title: "Попробовать пример",
       text: "Проект с пятью задачами, документом и сообщением.",
       action: (
@@ -75,25 +69,35 @@ export function FirstRun() {
     },
   ];
   return (
-    <section aria-labelledby="first-run" className="flex flex-col gap-3">
-      <h2 id="first-run" className="text-base font-semibold">
-        С чего начать
-      </h2>
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {steps.map(({ icon: Icon, title, text, action }) => (
-          <li
-            key={title}
-            className="border-border bg-surface flex flex-col gap-4 rounded-[var(--radius-card)] border p-5"
-          >
-            <Icon className="text-primary size-5" aria-hidden="true" />
-            <div className="flex flex-1 flex-col gap-1">
-              <h3 className="text-sm font-semibold">{title}</h3>
-              <p className="text-muted text-sm">{text}</p>
-            </div>
-            <div>{action}</div>
-          </li>
-        ))}
-      </ul>
+    <section
+      aria-labelledby="first-run"
+      className="bg-field flex gap-8 rounded-[18px] p-5 max-md:flex-col max-md:gap-5 md:items-center md:p-7 md:pr-9"
+    >
+      <div className="max-md:hidden">
+        <RoomPicture name="table" />
+      </div>
+      <div className="md:hidden">
+        <RoomDoor sizes="100vw" className="h-36 w-full rounded-xl object-[50%_46%]" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h2 id="first-run" className="text-xl leading-7 font-semibold">
+          С чего начать
+        </h2>
+        <ul className="divide-border mt-2 divide-y">
+          {steps.map(({ title, text, action }) => (
+            <li
+              key={title}
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"
+            >
+              <div className="min-w-0 flex-1 basis-[220px]">
+                <h3 className="text-[15px] leading-[22px] font-semibold">{title}</h3>
+                <p className="text-muted text-sm">{text}</p>
+              </div>
+              {action}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
