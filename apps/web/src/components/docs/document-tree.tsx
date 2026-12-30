@@ -45,7 +45,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
   return (
     <li>
       <div
-        className="hover:bg-surface-muted/70 group relative mx-1.5 flex min-h-10 items-center gap-1 rounded-lg pr-1.5 pl-[calc(var(--depth)*24px+4px)] transition-colors duration-150 max-sm:pl-[calc(var(--depth)*16px+10px)] pointer-coarse:min-h-11"
+        className="hover:bg-surface-muted/70 group relative mx-1.5 flex min-h-10 items-center gap-1 rounded-xl pr-1.5 pl-[calc(var(--depth)*24px+4px)] transition-colors duration-150 max-sm:pl-[calc(var(--depth)*16px+10px)] pointer-coarse:min-h-11"
         style={{ "--depth": item.level - 1 } as CSSProperties}
       >
         {item.children.length > 0 ? (
@@ -54,7 +54,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
             aria-expanded={open}
             aria-label={`Вложенные страницы: ${item.title}`}
             onClick={() => setOpen(!open)}
-            className="text-muted hover:text-text relative z-10 grid size-7 shrink-0 place-items-center rounded-md max-sm:-mx-3.5 max-sm:size-11 pointer-coarse:size-11"
+            className="text-muted hover:text-text relative z-10 grid size-7 shrink-0 place-items-center rounded-full max-sm:-mx-3.5 max-sm:size-11 pointer-coarse:size-11"
           >
             <ChevronRight
               className={cn("size-4 transition-transform duration-150", open && "rotate-90")}
@@ -71,7 +71,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
         />
         <Link
           href={`/w/${slug}/docs/${item.id}`}
-          className="ml-1.5 min-w-0 flex-1 text-sm font-medium after:absolute after:inset-0 after:rounded-lg max-sm:my-2 max-sm:line-clamp-2 sm:truncate sm:py-2"
+          className="ml-1.5 min-w-0 flex-1 text-sm font-medium after:absolute after:inset-0 after:rounded-xl max-sm:my-2 max-sm:line-clamp-2 sm:truncate sm:py-2"
         >
           {item.title}
         </Link>
@@ -96,7 +96,7 @@ function Branch({ item, ...shared }: Omit<Props, "items"> & { item: TreeItem }) 
               type="button"
               aria-label={`Добавить страницу в «${item.title}»`}
               title="Добавить вложенную страницу"
-              className="text-muted hover:bg-surface hover:text-text relative z-10 ml-1 grid size-8 shrink-0 place-items-center rounded-md group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:size-11 pointer-fine:opacity-0"
+              className="text-muted hover:bg-surface hover:text-text relative z-10 ml-1 grid size-8 shrink-0 place-items-center rounded-full group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:size-11 pointer-fine:opacity-0"
             >
               <Plus className="size-4" aria-hidden="true" />
             </button>

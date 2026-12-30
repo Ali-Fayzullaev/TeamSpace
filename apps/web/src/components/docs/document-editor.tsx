@@ -236,7 +236,7 @@ export function DocumentEditor({
                   choose(index);
                 }}
                 className={cn(
-                  "flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm pointer-coarse:py-3",
+                  "flex cursor-default items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm pointer-coarse:py-3",
                   index === active && "bg-surface-muted",
                 )}
               >

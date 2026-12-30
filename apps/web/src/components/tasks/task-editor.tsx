@@ -35,7 +35,7 @@ import { ColorDot } from "@/components/projects/color";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Input } from "@/components/ui/input";
-import { SECTION_TITLE } from "@/components/ui/page";
+import { PANEL, SECTION_TITLE } from "@/components/ui/page";
 import { PROPERTY_ROW, Select } from "@/components/ui/select";
 import { failure, useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
@@ -125,8 +125,8 @@ export function TaskEditor({
   }
 
   return (
-    <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_312px]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_332px] lg:grid-rows-[auto_1fr]">
+      <div className={`${PANEL} gap-4`}>
         {heading}
         <TaskText
           key={hydrated ? "ready" : "server"}
@@ -141,7 +141,7 @@ export function TaskEditor({
       <aside
         aria-label="Свойства задачи"
         data-hydrating={hydrated ? undefined : ""}
-        className="bg-field flex h-fit flex-col gap-1 rounded-[18px] p-3 pl-4 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        className="glass flex h-fit flex-col gap-1 rounded-[var(--radius-panel)] p-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
         <Select
           inline
@@ -243,7 +243,7 @@ export function TaskEditor({
         </p>
       </aside>
 
-      <div className="flex min-w-0 flex-col gap-9 lg:col-start-1">
+      <div className="flex min-w-0 flex-col gap-3.5 lg:col-start-1">
         <Checklist task={shown} canWrite={canWrite} offline={offline || !hydrated} run={run} />
         {children}
       </div>
@@ -273,7 +273,7 @@ function DueField({
         Срок
       </label>
       <div className="flex min-w-0 items-center">
-        <div className="field-focus hover:has-enabled:bg-surface-muted relative flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-transparent px-2 transition-colors duration-150 pointer-coarse:h-11">
+        <div className="field-focus hover:has-enabled:bg-surface-muted relative flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-transparent px-2 transition-colors duration-150 pointer-coarse:h-11">
           {/* Значок один: кнопка календаря браузера прозрачна и лежит поверх нашего.
               В Firefox её не изменить, поэтому там остаётся она, а наш скрыт. */}
           <CalendarDays
@@ -308,7 +308,7 @@ function DueField({
             aria-label="Убрать срок"
             title="Убрать срок"
             onClick={() => onSave(null)}
-            className="text-muted hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
+            className="text-muted hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-xl pointer-coarse:size-11"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -388,7 +388,7 @@ function TaskText({
             {server.description ? ", описание:" : ", описания нет."}
           </p>
           {server.description ? (
-            <p className="bg-surface max-h-40 overflow-y-auto rounded-lg p-3 break-words whitespace-pre-wrap">
+            <p className="bg-surface max-h-40 overflow-y-auto rounded-xl p-3 break-words whitespace-pre-wrap">
               {server.description}
             </p>
           ) : null}
@@ -495,7 +495,7 @@ function PlainField({
           event.currentTarget.form?.requestSubmit();
         }}
         className={cn(
-          "text-text placeholder:text-muted -mx-2 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg bg-transparent px-2 py-1 transition-colors duration-150",
+          "text-text placeholder:text-muted -mx-2 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-xl bg-transparent px-2 py-1 transition-colors duration-150",
           !readOnly && "hover:bg-surface-muted/60 focus:bg-transparent",
           className,
         )}
@@ -539,36 +539,23 @@ function Checklist({
   }
 
   return (
-    <section aria-labelledby="checklist-title" className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <h2 id="checklist-title" className={SECTION_TITLE}>
-          Чек-лист
-          {items.length > 0 ? (
-            <span className="text-muted tabular font-medium">
-              {done}/{items.length}
-            </span>
-          ) : null}
-        </h2>
+    <section aria-labelledby="checklist-title" className={`${PANEL} gap-2`}>
+      <h2 id="checklist-title" className={SECTION_TITLE}>
+        Чек-лист
         {items.length > 0 ? (
-          <span
-            aria-hidden="true"
-            className="bg-surface-muted h-1.5 w-28 overflow-hidden rounded-full"
-          >
-            <span
-              className="bg-done block h-full rounded-full transition-[width] duration-200"
-              style={{ width: `${(done / items.length) * 100}%` }}
-            />
+          <span className="text-muted tabular font-medium">
+            {done}/{items.length}
           </span>
         ) : null}
-      </div>
+      </h2>
       {items.length > 0 ? (
         <ul className="flex flex-col">
           {items.map((item) => (
             <li
               key={item.id}
-              className="group hover:bg-surface-muted/60 -mx-2 flex items-center gap-2 rounded-lg px-2 transition-colors duration-150"
+              className="group hover:bg-surface-muted/60 -mx-2 flex items-center gap-2 rounded-xl px-2 transition-colors duration-150"
             >
-              <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm pointer-coarse:min-h-11">
+              <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
                   checked={item.done}
@@ -589,7 +576,7 @@ function Checklist({
                     );
                   }}
                 />
-                <span className={cn("min-w-0 break-words", item.done && "text-muted line-through")}>
+                <span className={cn("min-w-0 break-words", item.done && "text-muted")}>
                   {item.title}
                 </span>
               </label>
@@ -597,7 +584,7 @@ function Checklist({
                 <Button
                   variant="quiet"
                   size="icon"
-                  className="size-8! rounded-md! group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-11! pointer-fine:opacity-0"
+                  className="size-8! group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-11! pointer-fine:opacity-0"
                   aria-label={`Удалить пункт «${item.title}»`}
                   disabled={offline || item.id.startsWith("new-")}
                   onClick={() =>
@@ -620,7 +607,7 @@ function Checklist({
       {canWrite && !full ? (
         <form
           onSubmit={(event) => void onAdd(event)}
-          className="field-focus border-border flex h-10 items-center gap-2.5 rounded-[var(--radius-control)] border pr-1 pl-3 pointer-coarse:h-12"
+          className="field-focus border-border bg-card flex h-11 items-center gap-2.5 rounded-full border pr-1 pl-3 pointer-coarse:h-12"
         >
           <Plus className="text-muted size-4 shrink-0" aria-hidden="true" />
           <input
@@ -643,6 +630,17 @@ function Checklist({
         </form>
       ) : null}
       {full ? <p className="text-muted text-xs">Достигнут предел: 50 пунктов.</p> : null}
+      {items.length > 0 ? (
+        <span
+          aria-hidden="true"
+          className="bg-surface-muted mt-2 block h-1.5 overflow-hidden rounded-full"
+        >
+          <span
+            className="bg-primary block h-full rounded-full transition-[width] duration-200"
+            style={{ width: `${(done / items.length) * 100}%` }}
+          />
+        </span>
+      ) : null}
     </section>
   );
 }

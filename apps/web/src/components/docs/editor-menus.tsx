@@ -136,7 +136,7 @@ function Tool({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-150 disabled:opacity-40 pointer-coarse:size-11",
+        "grid size-9 shrink-0 place-items-center rounded-xl transition-colors duration-150 disabled:opacity-40 pointer-coarse:size-11",
         active ? "bg-primary-soft text-primary" : "text-muted enabled:hover:bg-surface-muted",
       )}
     >
@@ -244,7 +244,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
               editor.commands.focus();
             }}
             className={cn(
-              "bg-background h-8 w-52 rounded-lg border px-2.5 text-sm pointer-coarse:text-base",
+              "bg-background h-8 w-52 rounded-xl border px-2.5 text-sm pointer-coarse:text-base",
               error ? "border-danger" : "border-border",
             )}
           />

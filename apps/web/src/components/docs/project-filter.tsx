@@ -22,7 +22,7 @@ export function ProjectFilter({
     <Select
       label="Проект"
       hideLabel
-      className="w-full sm:w-64"
+      className="w-full sm:w-64 [&_select]:h-11 [&_select]:rounded-full [&_select]:pl-4"
       value={value}
       aria-busy={pending || undefined}
       onChange={(event) => {

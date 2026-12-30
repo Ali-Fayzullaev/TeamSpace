@@ -86,7 +86,7 @@ export function LinkPicker<T extends { id: string }>({
                   type="button"
                   disabled={picking !== null}
                   onClick={() => void pick(item.id)}
-                  className="hover:bg-surface-muted flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm disabled:opacity-60 pointer-coarse:min-h-11"
+                  className="hover:bg-surface-muted flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm disabled:opacity-60 pointer-coarse:min-h-11"
                 >
                   {row(item)}
                   {picking === item.id ? (

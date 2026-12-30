@@ -155,7 +155,7 @@ export function OutlinePanel({
           <button
             type="button"
             onClick={() => onGo(item.index)}
-            className="text-muted hover:bg-surface-muted hover:text-text w-full truncate rounded-lg px-2.5 py-1.5 text-left text-[13px]"
+            className="text-muted hover:bg-surface-muted hover:text-text w-full truncate rounded-xl px-2.5 py-1.5 text-left text-[13px]"
           >
             {item.text}
           </button>

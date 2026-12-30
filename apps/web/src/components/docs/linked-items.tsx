@@ -88,7 +88,7 @@ function LinkRow({
   children: ReactNode;
 }) {
   return (
-    <li className="hover:bg-surface-muted flex items-center gap-1 rounded-lg pr-1">
+    <li className="hover:bg-surface-muted flex items-center gap-1 rounded-xl pr-1">
       <Link
         href={href}
         className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-2 py-2 text-sm pointer-coarse:min-h-11"
@@ -101,7 +101,7 @@ function LinkRow({
           onClick={onRemove}
           aria-label={`Убрать связь: ${label}`}
           title="Убрать связь"
-          className="text-muted hover:text-danger grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:size-11"
+          className="text-muted hover:text-danger grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
         >
           <Unlink className="size-4" aria-hidden="true" />
         </button>

@@ -88,7 +88,7 @@ export function HistoryDialog({
                     aria-pressed={selected?.id === version.id}
                     onClick={() => setSelected(version)}
                     className={cn(
-                      "w-full rounded-lg px-3 py-2 text-left text-sm",
+                      "w-full rounded-xl px-3 py-2 text-left text-sm",
                       selected?.id === version.id ? "bg-primary-soft" : "hover:bg-surface-muted",
                     )}
                   >
