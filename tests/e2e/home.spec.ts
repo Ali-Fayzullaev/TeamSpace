@@ -130,9 +130,9 @@ test("главная: живые блоки под рассказом работ
   const day = page.getByRole("button", { name: "Утро" });
   await day.click();
   await expect(day).toHaveAttribute("aria-pressed", "true");
-  expect(await theme(page)).toBe("light");
+  await expect.poll(() => theme(page)).toBe("light");
   await page.getByRole("button", { name: "Вечер" }).click();
-  expect(await theme(page)).toBe("dark");
+  await expect.poll(() => theme(page)).toBe("dark");
 });
 
 test("главная без движения: сцены просто сменяются, камера не летит", async ({ page }) => {
