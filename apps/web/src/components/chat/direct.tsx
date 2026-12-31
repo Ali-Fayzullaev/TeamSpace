@@ -2,9 +2,10 @@
 
 import { WORKSPACE_ROLE_LABELS, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Lock, Search, SquarePen } from "lucide-react";
+import { Lock, Search, SquarePen } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { TypingContext, useLive, useOnline } from "@/components/live/live-provider";
 import { typingPlace, usePresence } from "@/components/live/use-presence";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,14 @@ export function PeerAvatar({
 }
 
 /** Выбор человека для новой переписки. */
-export function NewDirectDialog({ className }: { className?: string }) {
+export function NewDirectDialog({
+  className,
+  main = false,
+}: {
+  className?: string;
+  /** Главное действие раздела: чёрная кнопка с подписью. */
+  main?: boolean;
+}) {
   const { members, userId } = useLive();
   const online = useOnline();
   const { open: openDirect, opening } = useOpenDirect();
@@ -100,13 +108,14 @@ export function NewDirectDialog({ className }: { className?: string }) {
     >
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Написать человеку"
-          title="Написать человеку"
+          variant={main ? "primary" : "ghost"}
+          size={main ? "md" : "icon"}
+          aria-label={main ? undefined : "Написать человеку"}
+          title={main ? undefined : "Написать человеку"}
           className={className}
         >
-          <SquarePen className="size-4" aria-hidden="true" />
+          <SquarePen className={main ? "size-4" : "size-5"} aria-hidden="true" />
+          {main ? "Написать человеку" : null}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -114,7 +123,7 @@ export function NewDirectDialog({ className }: { className?: string }) {
         description="Переписку увидите только вы двое. Владелец пространства её не читает."
         size="sm"
       >
-        <label className="border-border bg-surface field-focus mb-2 flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
+        <label className="border-border bg-card field-focus mb-2 flex h-10 items-center gap-2 rounded-full border px-4 pointer-coarse:h-11">
           <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
           <span className="sr-only">Кому написать</span>
           <input
@@ -207,9 +216,9 @@ export function DirectTyping({ channelId, children }: { channelId: string; child
 /** Пустая переписка: сразу видно, кому она доступна. */
 export function DirectIntro({ name, writable }: { name: string; writable: boolean }) {
   return (
-    <div className="m-auto flex max-w-sm flex-col items-center gap-2 px-6 text-center">
-      <Lock className="text-muted size-7" aria-hidden="true" />
-      <h2 className="text-base font-semibold">{name}</h2>
+    <div className="m-auto flex max-w-sm flex-col items-center gap-2 px-6 py-4 text-center">
+      <GlassPicture name="chat" className="mb-3" />
+      <h2 className="text-xl font-semibold tracking-[-0.02em]">{name}</h2>
       <p className="text-muted text-sm">
         {writable
           ? "Начало вашей переписки. Сообщения и файлы видите только вы двое."

@@ -1,10 +1,11 @@
 import type { TaskPriority, TaskStatus } from "@teamspace/contracts";
 import { cn } from "@/components/ui/cn";
 
+/** Те же цвета, что у отметки статуса: жёлтый в работе, синий на проверке, зелёный готово. */
 const STATUS_TONE: Record<TaskStatus, string> = {
   todo: "text-muted",
-  in_progress: "text-primary",
-  review: "text-warning",
+  in_progress: "text-warning",
+  review: "text-review",
   done: "text-success",
 };
 
@@ -23,7 +24,8 @@ export function StatusIcon({ status, className }: { status: TaskStatus; classNam
           <path
             d="m5 8.3 2.1 2.1L11 6.3"
             fill="none"
-            className="stroke-surface"
+            // Галочка «вырезана»: видно то, на чём лежит значок.
+            className="stroke-[var(--status-tick,var(--ts-surface))]"
             strokeWidth="1.75"
             strokeLinecap="round"
             strokeLinejoin="round"

@@ -11,11 +11,12 @@ import {
   FolderInput,
   History,
   Link2,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLive } from "@/components/live/live-provider";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
@@ -341,13 +342,15 @@ export function DocumentView(props: Props) {
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,760px)] justify-center gap-10 xl:grid-cols-[minmax(0,760px)_220px]">
-      <article className="flex min-w-0 flex-col gap-4">
+    // Стекло каркаса остаётся вокруг, текст лежит на сплошном листе.
+    <div className="grid grid-cols-[minmax(0,860px)] justify-center gap-8 xl:grid-cols-[minmax(0,860px)_200px]">
+      <div className="flex min-w-0 flex-col gap-3.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {props.path}
-          <div className="flex items-center gap-1 max-sm:-ml-2">
+          <div className="flex items-center gap-1">
             {doc.archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
             {!editable && !doc.archived ? <Badge>Только чтение</Badge> : null}
+            <ShellTools compact />
             <OutlineMenu saver={saver} onGo={goToHeading} />
             <Button
               variant="quiet"
@@ -365,7 +368,7 @@ export function DocumentView(props: Props) {
                   size="icon"
                   aria-label="Действия с документом"
                   title="Действия с документом"
-                  className="size-8! rounded-lg! pointer-coarse:size-11!"
+                  className="size-8! pointer-coarse:size-11!"
                 >
                   <Ellipsis className="size-4" aria-hidden="true" />
                 </Button>
@@ -403,72 +406,74 @@ export function DocumentView(props: Props) {
             </Menu>
           </div>
         </div>
-        <TitleField
-          saver={saver}
-          editable={editable}
-          onEnter={() => editor.current?.commands.focus("start")}
-        />
-        {editable ? null : saveStatus}
-
-        <DocumentEditor
-          documentId={doc.id}
-          content={doc.content}
-          editable={editable}
-          status={saveStatus}
-          onReady={onReady}
-          onChange={(content) => saver.change({ content })}
-        />
-
-        <div className="border-border mt-10 flex flex-col gap-8 border-t pt-7">
-          {props.childPages.length > 0 || canNest ? (
-            <section aria-labelledby="children-title" className="flex flex-col gap-2">
-              <div className="flex min-h-8 items-center justify-between gap-3">
-                <h2 id="children-title" className={SECTION_TITLE}>
-                  Вложенные страницы
-                </h2>
-                {canNest ? (
-                  <CreateDocumentDialog
-                    workspaceId={workspaceId}
-                    slug={slug}
-                    nodes={props.nodes}
-                    projects={props.projects}
-                    place={{ parentId: doc.id, projectId: doc.project_id }}
-                  >
-                    <Button size="sm" variant="quiet" className="pointer-coarse:h-11!">
-                      <FilePlus2 className="size-3.5" aria-hidden="true" />
-                      Добавить
-                    </Button>
-                  </CreateDocumentDialog>
-                ) : null}
-              </div>
-              {props.childPages.length === 0 ? (
-                <p className="text-muted text-sm">Вложенных страниц нет.</p>
-              ) : (
-                <ul className="-mx-2">
-                  {props.childPages.map((page) => (
-                    <li key={page.id}>
-                      <Link
-                        href={`/w/${slug}/docs/${page.id}`}
-                        className="hover:bg-surface-muted flex min-h-10 items-center gap-2.5 rounded-lg px-2 py-2 text-sm pointer-coarse:min-h-11"
-                      >
-                        <FileText className="text-muted size-4 shrink-0" aria-hidden="true" />
-                        <span className="min-w-0 truncate">{page.title}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ) : null}
-          <LinkedTasks
-            documentId={doc.id}
-            workspaceId={workspaceId}
-            slug={slug}
-            tasks={props.tasks}
-            canWrite={editable}
+        <article className="bg-surface flex min-w-0 flex-col gap-4 rounded-[18px] px-4 pt-5 pb-8 max-md:-mx-2 max-md:-mb-2 md:px-10 md:pt-8 md:pb-10 xl:px-[50px]">
+          <TitleField
+            saver={saver}
+            editable={editable}
+            onEnter={() => editor.current?.commands.focus("start")}
           />
-        </div>
-      </article>
+          {editable ? null : saveStatus}
+
+          <DocumentEditor
+            documentId={doc.id}
+            content={doc.content}
+            editable={editable}
+            status={saveStatus}
+            onReady={onReady}
+            onChange={(content) => saver.change({ content })}
+          />
+
+          <div className="border-border mt-10 flex flex-col gap-8 border-t pt-7">
+            {props.childPages.length > 0 || canNest ? (
+              <section aria-labelledby="children-title" className="flex flex-col gap-2">
+                <div className="flex min-h-8 items-center justify-between gap-3">
+                  <h2 id="children-title" className={SECTION_TITLE}>
+                    Вложенные страницы
+                  </h2>
+                  {canNest ? (
+                    <CreateDocumentDialog
+                      workspaceId={workspaceId}
+                      slug={slug}
+                      nodes={props.nodes}
+                      projects={props.projects}
+                      place={{ parentId: doc.id, projectId: doc.project_id }}
+                    >
+                      <Button size="sm" variant="quiet" className="pointer-coarse:h-11!">
+                        <FilePlus2 className="size-3.5" aria-hidden="true" />
+                        Добавить
+                      </Button>
+                    </CreateDocumentDialog>
+                  ) : null}
+                </div>
+                {props.childPages.length === 0 ? (
+                  <p className="text-muted text-sm">Вложенных страниц нет.</p>
+                ) : (
+                  <ul className="-mx-2">
+                    {props.childPages.map((page) => (
+                      <li key={page.id}>
+                        <Link
+                          href={`/w/${slug}/docs/${page.id}`}
+                          className="hover:bg-surface-muted flex min-h-10 items-center gap-2.5 rounded-xl px-2 py-2 text-sm pointer-coarse:min-h-11"
+                        >
+                          <FileText className="text-muted size-4 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 truncate">{page.title}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ) : null}
+            <LinkedTasks
+              documentId={doc.id}
+              workspaceId={workspaceId}
+              slug={slug}
+              tasks={props.tasks}
+              canWrite={editable}
+            />
+          </div>
+        </article>
+      </div>
       <aside aria-label="Навигация по документу" className="hidden xl:block">
         <div className="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto">
           <OutlinePanel saver={saver} onGo={goToHeading} />

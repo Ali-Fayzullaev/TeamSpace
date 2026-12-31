@@ -1,8 +1,8 @@
 import { cn } from "@/components/ui/cn";
 
 /**
- * Знак TeamSpace: две рамки со скруглениями, пересекающиеся в общей точке.
- * Монохромный: цвет задаётся через currentColor.
+ * Знак TeamSpace: сообщение с отметкой «Готово» внутри. Острый угол снизу слева, как у реплики в чате.
+ * Цвет сообщения задаётся через currentColor, отметка всегда белая.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -12,18 +12,11 @@ export function LogoMark({ className }: { className?: string }) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="16" height="16" rx="5" fill="currentColor" />
-      <rect
-        x="14"
-        y="14"
-        width="16"
-        height="16"
-        rx="5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
+      <path
+        fill="currentColor"
+        d="M12 1h8a11 11 0 0 1 11 11v8a11 11 0 0 1-11 11H1V12A11 11 0 0 1 12 1Z"
       />
-      <circle cx="16" cy="16" r="2.4" className="fill-surface" />
+      <path fill="#fff" d="m24.9 11.6-3-2.8-7.6 8.4-4-3.9-2.9 2.9 7.1 6.9Z" />
     </svg>
   );
 }
@@ -37,7 +30,7 @@ export function Logo({
 }) {
   return (
     <span className={cn("text-text inline-flex items-center gap-2.5", className)}>
-      <LogoMark className="text-primary" />
+      <LogoMark className="text-brand" />
       {showWordmark ? (
         <span className="text-[17px] leading-6 font-semibold tracking-[-0.02em]">TeamSpace</span>
       ) : null}

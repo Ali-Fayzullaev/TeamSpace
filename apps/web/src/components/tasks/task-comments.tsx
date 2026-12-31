@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { RichText } from "@/components/chat/rich-text";
 import { Button } from "@/components/ui/button";
-import { SECTION_TITLE } from "@/components/ui/page";
+import { PANEL, SECTION_TITLE } from "@/components/ui/page";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { failure, useToast } from "@/components/ui/toast";
 import { useHydrated } from "@/components/ui/use-hydrated";
@@ -88,10 +88,7 @@ function Comments({
   }
 
   return (
-    <section
-      aria-labelledby="comments-title"
-      className="border-border flex flex-col gap-4 border-t pt-7"
-    >
+    <section aria-labelledby="comments-title" className={`${PANEL} gap-4`}>
       <h2 id="comments-title" className={SECTION_TITLE}>
         Комментарии
         {comments.length > 0 ? (
@@ -140,7 +137,7 @@ function Comments({
         <form onSubmit={onSubmit} noValidate className="flex gap-3">
           <PersonAvatar name={nameOf(userId)} userId={userId} className="size-8 text-[11px]" />
           <div className="min-w-0 flex-1">
-            <div className="border-border field-focus rounded-[var(--radius-card)] border">
+            <div className="border-border bg-card field-focus rounded-[var(--radius-card)] border">
               <textarea
                 aria-label="Новый комментарий"
                 aria-invalid={error ? true : undefined}
@@ -156,10 +153,16 @@ function Comments({
                   // Другой текст — другая команда: прежний ключ вернул бы старый комментарий.
                   setClientId(null);
                 }}
-                className="placeholder:text-muted block w-full resize-y bg-transparent px-3.5 pt-3 text-sm leading-[22px] outline-none"
+                className="placeholder:text-muted block field-sizing-content max-h-80 min-h-14 w-full resize-none bg-transparent px-3.5 pt-3 text-sm leading-[22px] outline-none"
               />
               <div className="flex justify-end px-2 pb-2">
-                <SubmitButton loading={pending} size="sm" className="pointer-coarse:h-11!">
+                <SubmitButton
+                  loading={pending}
+                  size="sm"
+                  // Пока писать нечего, красного на экране нет.
+                  variant={body.trim() ? "primary" : "secondary"}
+                  className="pointer-coarse:h-11!"
+                >
                   Отправить комментарий
                 </SubmitButton>
               </div>

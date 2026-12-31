@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckSquare, FileText, FolderKanban, Plus } from "lucide-react";
+import { CheckSquare, FileText, FolderKanban, Plus } from "@/components/ui/icons";
 import { useState } from "react";
 import { CreateDocumentDialog } from "@/components/docs/place-dialogs";
 import { useLive } from "@/components/live/live-provider";
@@ -17,7 +17,7 @@ export function CreateMenu({
   light = false,
 }: {
   projects: NavProject[];
-  /** В шапке телефона рядом другие значки: без заливки кнопка не спорит с содержимым. */
+  /** В шапке телефона рядом другие значки: кнопка без своего круга. */
   light?: boolean;
 }) {
   const { workspaceId, slug, role, archived, members } = useLive();
@@ -32,12 +32,16 @@ export function CreateMenu({
         <MenuTrigger asChild>
           <Button
             size="icon"
-            variant={light ? "ghost" : "primary"}
+            variant="ghost"
             aria-label="Создать"
-            title="Создать"
-            className={cn("size-9! shrink-0 pointer-coarse:size-11!", light && "text-primary!")}
+            title={light ? "Создать" : undefined}
+            data-tip="Создать"
+            className={cn(
+              "shrink-0",
+              light ? "size-9! pointer-coarse:size-11!" : "glass hover:bg-card size-[54px]!",
+            )}
           >
-            <Plus className={light ? "size-[22px]" : "size-[18px]"} aria-hidden="true" />
+            <Plus className="size-[22px]" aria-hidden="true" />
           </Button>
         </MenuTrigger>
         <MenuContent label="Создать" align="start">

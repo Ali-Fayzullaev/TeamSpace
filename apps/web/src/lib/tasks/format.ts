@@ -6,12 +6,16 @@ import {
   type TaskStatus,
 } from "@teamspace/contracts";
 
-/** Календарная дата без часового пояса: «25 дек.» или «25 дек. 2027 г.» для другого года. */
+/** Дальше полугода без года непонятно, о каком декабре речь. */
+const YEAR_MATTERS_DAYS = 180;
+
+/** Календарная дата без часового пояса: «25 дек.», для далёкого срока «25 дек. 2027 г.». */
 export function formatDueDate(iso: string, today: string): string {
+  const near = Math.abs(Date.parse(iso) - Date.parse(today)) <= YEAR_MATTERS_DAYS * 86_400_000;
   return new Intl.DateTimeFormat("ru-RU", {
     day: "numeric",
     month: "short",
-    year: iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+    year: near || iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
     timeZone: "UTC",
   }).format(new Date(`${iso}T00:00:00Z`));
 }
@@ -24,6 +28,12 @@ export function formatWeekday(iso: string, today: string): string {
   );
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
+
+/** «пн», «вт»: подпись под столбиком. */
+export const formatWeekdayShort = (iso: string) =>
+  new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
 
 export type DueState = "overdue" | "today" | "later";
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskStatus } from "@teamspace/contracts";
-import { ChevronDown, ListPlus, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, ListPlus, Loader2, X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { StatusIcon } from "@/components/tasks/bits";
+import { STATUS_MARK } from "@/components/tasks/status-mark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -14,8 +15,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { nullable } from "@/lib/supabase/nullable";
 import { useChat } from "./chat-provider";
 
-const STATUS =
-  "flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium pointer-coarse:h-11";
+/** Место на нижнем краю сообщения. Здесь сначала кнопка «Создать задачу», потом отметка статуса. */
+const HANGS =
+  "absolute right-3 bottom-0 flex h-8 translate-y-1/2 items-center gap-1.5 rounded-full text-[13px] font-semibold pointer-coarse:h-11";
 
 /** Задача под сообщением. Статус меняется прямо здесь, название ведёт в карточку. */
 export function MessageTask({
@@ -39,6 +41,10 @@ export function MessageTask({
   const trigger = useRef<HTMLButtonElement>(null);
   const known = saved && saved.revision > task.revision ? saved : task;
   const status = pending ?? known.status;
+  const [first] = useState(status);
+  // Отметка «ставится» только при человеке: старые сообщения открываются спокойно.
+  const [stamped, setStamped] = useState(fresh);
+  if (!stamped && status !== first) setStamped(true);
 
   useEffect(() => {
     if (takeFocus) trigger.current?.focus({ preventScroll: true });
@@ -65,68 +71,67 @@ export function MessageTask({
 
   const key = `${task.projectKey}-${task.number}`;
   const label = (
-    <>
-      <StatusIcon status={status} />
+    <span key={status} className={cn("flex items-center gap-1.5", stamped && "animate-stamp")}>
+      {status === "done" ? (
+        <Check className="size-4" aria-hidden="true" strokeWidth={3.25} />
+      ) : (
+        <StatusIcon status={status} className="text-current!" />
+      )}
       {TASK_STATUS_LABELS[status]}
-    </>
+    </span>
   );
+  const mark = cn(HANGS, STATUS_MARK[status], "transition-colors duration-200");
   return (
-    <div className={cn("grid grid-cols-1", fresh && "animate-unfold")}>
-      <div className="min-h-0 min-w-0">
-        <div className="border-border bg-surface my-1 flex w-fit max-w-full items-center rounded-lg border p-0.5 max-sm:flex-col max-sm:items-stretch">
+    <>
+      <div className={cn("grid grid-cols-1", fresh && "animate-unfold")}>
+        <div className="min-h-0 min-w-0">
           <Link
             href={`/w/${slug}/tasks/${task.id}`}
-            className="hover:bg-surface-muted flex min-h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-xs max-sm:py-1.5 pointer-coarse:min-h-11"
+            className={cn(
+              "mt-1.5 mb-1 flex items-baseline gap-2 rounded-xl px-3 py-2 text-sm leading-5 transition-colors duration-150 pointer-coarse:min-h-11",
+              "bg-surface-muted hover:bg-primary-soft",
+            )}
           >
-            <span className="tabular shrink-0 font-semibold">{key}</span>
-            <span className="truncate max-sm:line-clamp-2 max-sm:whitespace-normal">
-              {task.title}
-            </span>
+            <span className="text-muted tabular shrink-0 text-xs font-medium">{key}</span>
+            <span className="line-clamp-2 font-medium">{task.title}</span>
           </Link>
-          {writable ? (
-            <Menu>
-              <MenuTrigger asChild>
-                <button
-                  ref={trigger}
-                  type="button"
-                  disabled={pending !== null}
-                  aria-label={`Статус ${key}: ${TASK_STATUS_LABELS[status]}`}
-                  className={cn(
-                    STATUS,
-                    "hover:bg-surface-muted data-[state=open]:bg-surface-muted transition-colors duration-150",
-                    status === "done" && "text-success",
-                  )}
-                >
-                  {label}
-                  {pending ? (
-                    <Loader2
-                      className="text-muted ml-auto size-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ChevronDown className="text-muted ml-auto size-3.5" aria-hidden="true" />
-                  )}
-                </button>
-              </MenuTrigger>
-              <MenuContent label="Статус задачи">
-                {TASK_STATUSES.map((item) => (
-                  <MenuItem
-                    key={item}
-                    icon={<StatusIcon status={item} />}
-                    selected={item === status}
-                    onSelect={() => void move(item, known.revision)}
-                  >
-                    {TASK_STATUS_LABELS[item]}
-                  </MenuItem>
-                ))}
-              </MenuContent>
-            </Menu>
-          ) : (
-            <span className={STATUS}>{label}</span>
-          )}
         </div>
       </div>
-    </div>
+      {writable ? (
+        <Menu>
+          <MenuTrigger asChild>
+            <button
+              ref={trigger}
+              type="button"
+              disabled={pending !== null}
+              aria-label={`Статус ${key}: ${TASK_STATUS_LABELS[status]}`}
+              className={cn(mark, "touch-manipulation pr-2 pl-3 select-none")}
+            >
+              {label}
+              {pending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
+              )}
+            </button>
+          </MenuTrigger>
+          <MenuContent label="Статус задачи">
+            {TASK_STATUSES.map((item) => (
+              <MenuItem
+                key={item}
+                icon={<StatusIcon status={item} />}
+                selected={item === status}
+                onSelect={() => void move(item, known.revision)}
+              >
+                {TASK_STATUS_LABELS[item]}
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </Menu>
+      ) : (
+        <span className={cn(mark, "px-3")}>{label}</span>
+      )}
+    </>
   );
 }
 
@@ -162,26 +167,33 @@ export function TaskSuggestion({
   onCreate: () => void;
 }) {
   return (
-    <div className="mt-1.5 mb-1 flex flex-col gap-2">
+    <>
       {hint ? (
-        <div className="bg-primary-soft flex items-center gap-1 rounded-lg pl-3">
-          <p className="min-w-0 flex-1 py-1.5 text-[13px] leading-[18px]">
+        <div className="text-muted -mr-1.5 flex items-center gap-1">
+          <p className="min-w-0 flex-1 text-[13px] leading-[18px]">
             Превратите это сообщение в задачу
           </p>
           <button
             type="button"
             aria-label="Закрыть подсказку"
             onClick={onCloseHint}
-            className="text-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-lg pointer-coarse:size-11"
+            className="hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : null}
-      <Button onClick={onCreate} className="w-fit max-sm:w-full pointer-coarse:h-11">
+      {/* Человек начал писать ответ: главным становится «Отправить», а эта кнопка светлеет. */}
+      <Button
+        onClick={onCreate}
+        className={cn(
+          HANGS,
+          "group-has-data-ready/chat:bg-surface group-has-data-ready/chat:text-text group-has-data-ready/chat:shadow-raised h-9 px-4",
+        )}
+      >
         <ListPlus className="size-4" aria-hidden="true" />
         Создать задачу
       </Button>
-    </div>
+    </>
   );
 }

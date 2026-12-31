@@ -20,7 +20,7 @@ import {
   PinOff,
   Reply,
   Trash2,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -34,15 +34,21 @@ import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
 import { HideMessageDialog, TaskFromMessageDialog } from "./message-dialogs";
 import { MessageTask, TaskSuggestion, useTaskHint } from "./message-task";
-import { PersonAvatar, personText } from "./person-avatar";
+import { PersonAvatar } from "./person-avatar";
+import { personText } from "./person-tone";
 import { Quote } from "./quote";
 import { Receipt } from "./receipt";
 import { RichText } from "./rich-text";
 
-/** Пузырь сообщения: своё справа на цветном фоне, чужое слева на белом. */
+/** Пузырь сообщения: своё справа чёрное, чужое слева почти белое. Ночью цвета меняются местами. */
 export const BUBBLE =
-  "shadow-raised min-w-0 max-w-[min(85%,560px)] rounded-2xl px-3 py-1.5 pointer-coarse:max-w-[calc(100%-5.25rem)]";
-export const OWN_BUBBLE = "bg-bubble";
+  "relative min-w-0 max-w-[min(85%,620px)] rounded-[20px] px-3.5 py-2 pointer-coarse:max-w-[calc(100%-5.25rem)]";
+export const OWN_BUBBLE = "ink";
+/** Отметка задачи висит на нижнем краю сообщения: место для неё есть и внутри, и под ним. */
+const HANGING = "mb-4 pointer-coarse:mb-5.5";
+const HANGING_BELOW = "min-w-[236px] pb-6 pointer-coarse:pb-7";
+/** Под задачей есть реакции или ответы: отметка встаёт с ними в один ряд, пустой строки не остаётся. */
+const HANGING_BESIDE = "min-w-[264px] pointer-coarse:min-w-[min(264px,100%)]";
 const actionClass = "text-muted size-8! rounded-full pointer-coarse:size-11!";
 
 type Props = {
@@ -147,7 +153,7 @@ export const MessageItem = memo(function MessageItem({
           aria-label={`${REACTION_LABELS[emoji]}${mine(emoji) ? ", снять" : ""}`}
           onSelect={() => void react(emoji, !mine(emoji))}
           className={cn(
-            "data-[highlighted]:bg-surface-muted grid size-9 cursor-default place-items-center rounded-lg text-lg outline-none pointer-coarse:size-11",
+            "data-[highlighted]:bg-surface-muted grid size-9 cursor-default place-items-center rounded-full text-lg outline-none pointer-coarse:size-11",
             mine(emoji) && "bg-primary-soft",
           )}
         >
@@ -157,6 +163,7 @@ export const MessageItem = memo(function MessageItem({
     </div>
   );
 
+  const suggested = suggestTask && !task && writable && !hidden && !editing;
   const stamp = `${message.edited_at ? "изменено " : ""}${time}`;
   // Время лежит в правом нижнем углу текста, а невидимая копия держит для него место в строке.
   const meta = (
@@ -170,6 +177,8 @@ export const MessageItem = memo(function MessageItem({
       {peer ? <Receipt read={isRead(peer, message)} /> : null}
     </span>
   );
+  const replies = onThread !== undefined && message.reply_count > 0;
+  const beside = task !== null && (groups.length > 0 || replies);
   return (
     <article
       data-message={message.id}
@@ -177,17 +186,17 @@ export const MessageItem = memo(function MessageItem({
       className={cn(
         "group flex items-end gap-1 px-3 transition-colors duration-300 md:px-4",
         own && "flex-row-reverse",
-        compact ? "pt-1" : "pt-2.5",
+        compact ? "pt-1" : "pt-3",
         highlighted && "bg-primary/10 pb-0.5",
       )}
     >
       {own || direct ? null : compact ? (
-        <span className="mr-1 w-8 shrink-0" />
+        <span className="mr-1 w-9 shrink-0" />
       ) : (
         <PersonAvatar
           name={author}
           userId={message.author_id}
-          className="mr-1 size-8 self-start text-[11px]"
+          className="mr-1 size-9 self-start text-xs"
         />
       )}
       <div
@@ -201,8 +210,9 @@ export const MessageItem = memo(function MessageItem({
         }}
         className={cn(
           BUBBLE,
-          own ? OWN_BUBBLE : "bg-surface",
-          !compact && (own ? "rounded-tr-md" : "rounded-tl-md"),
+          own ? OWN_BUBBLE : "bg-card",
+          !compact && (own ? "rounded-tr-[6px]" : "rounded-tl-[6px]"),
+          (task || suggested) && [HANGING, beside ? HANGING_BESIDE : HANGING_BELOW],
         )}
       >
         {own || direct || compact ? null : (
@@ -260,11 +270,14 @@ export const MessageItem = memo(function MessageItem({
             fresh={!hadTask}
             takeFocus={created !== null}
           />
-        ) : suggestTask && writable && !hidden && !editing ? (
+        ) : suggested ? (
           <TaskSuggestion hint={hint} onCloseHint={closeHint} onCreate={() => setDialog("task")} />
         ) : null}
         {groups.length > 0 ? (
-          <ul aria-label="Реакции" className="my-1 flex flex-wrap gap-1">
+          <ul
+            aria-label="Реакции"
+            className={cn("my-1 flex flex-wrap gap-1", beside && !replies && "pr-[150px]")}
+          >
             {groups.map(({ emoji, people }) => (
               <li key={emoji}>
                 <button
@@ -278,7 +291,7 @@ export const MessageItem = memo(function MessageItem({
                     "tabular flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium pointer-coarse:h-11 pointer-coarse:px-3",
                     mine(emoji)
                       ? "border-primary/50 bg-primary-soft text-primary"
-                      : "border-border bg-surface enabled:hover:border-muted",
+                      : "border-border bg-surface-muted enabled:hover:border-border-strong",
                   )}
                 >
                   <span aria-hidden="true">{emoji}</span>
@@ -288,7 +301,7 @@ export const MessageItem = memo(function MessageItem({
             ))}
           </ul>
         ) : null}
-        {onThread && message.reply_count > 0 ? (
+        {onThread && replies ? (
           <button
             type="button"
             onClick={() => onThread(message)}
@@ -490,7 +503,7 @@ function EditForm({ message, onDone }: { message: MessageView; onDone: () => voi
       }}
       className="flex w-[min(460px,64vw)] flex-col gap-2 py-1"
     >
-      <div className="border-border bg-surface field-focus rounded-[var(--radius-control)] border">
+      <div className="border-border bg-card field-focus rounded-[var(--radius-control)] border">
         <MentionTextarea
           value={text}
           channelId={message.channel_id}

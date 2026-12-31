@@ -1,7 +1,7 @@
 "use client";
 
 import { CHAT_LIMITS, FILE_ACCEPT, describeAppError } from "@teamspace/contracts";
-import { FileText, ImageIcon, Paperclip, SendHorizontal, X } from "lucide-react";
+import { FileText, ImageIcon, Paperclip, SendHorizontal, X } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { useTyping } from "@/components/live/live-provider";
 import { typingPlace } from "@/components/live/use-presence";
@@ -17,6 +17,7 @@ import type { AttachmentView, MessageView } from "@/lib/chat/types";
 import { useLive } from "@/components/live/live-provider";
 import { useChat } from "./chat-provider";
 import { MentionTextarea } from "./mention-textarea";
+import { overFeed } from "./over-feed";
 import { Quote } from "./quote";
 
 type Upload = {
@@ -43,11 +44,15 @@ type Props = {
 export function Composer(props: Props) {
   const hydrated = useHydrated();
   return (
-    <div data-composer="" className="bg-background px-3 pb-3 md:px-4">
+    <div
+      data-composer=""
+      ref={overFeed("--chat-bottom")}
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-3 pt-2 pb-3"
+    >
       {hydrated ? (
         <ComposerForm key={`${props.channelId}:${props.rootId ?? ""}`} {...props} />
       ) : (
-        <div className="border-border bg-surface mx-auto h-[46px] max-w-[828px] rounded-3xl border pointer-coarse:h-[50px]" />
+        <div className="frost border-glass-line mx-auto h-[54px] max-w-[828px] rounded-[27px] border pointer-coarse:h-[58px]" />
       )}
     </div>
   );
@@ -157,6 +162,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
 
   return (
     <form
+      data-ready={canSend || undefined}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -180,8 +186,8 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
         attach([...event.dataTransfer.files]);
       }}
       className={cn(
-        "bg-surface field-focus mx-auto max-w-[828px] rounded-3xl border transition-colors duration-150",
-        dragging ? "border-primary bg-primary-soft" : "border-border",
+        "frost field-focus shadow-menu pointer-events-auto mx-auto max-w-[828px] rounded-[27px] border transition-colors duration-150",
+        dragging ? "border-primary bg-primary-soft" : "border-glass-line",
       )}
     >
       {replyTo ? (
@@ -204,7 +210,7 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
           ))}
         </ul>
       ) : null}
-      <div className="flex items-end gap-0.5 p-1">
+      <div className="flex items-end gap-1 p-[7px]">
         {guest ? null : (
           <>
             <input
@@ -225,10 +231,10 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
               size="icon"
               aria-label="Прикрепить файл"
               title="PNG, JPEG, WebP или PDF до 10 МБ"
-              className="text-muted size-9! rounded-full pointer-coarse:size-11!"
+              className="text-muted size-[38px]! pointer-coarse:size-11!"
               onClick={() => picker.current?.click()}
             >
-              <Paperclip className="size-4" aria-hidden="true" />
+              <Paperclip className="size-5" aria-hidden="true" />
             </Button>
           </>
         )}
@@ -259,9 +265,9 @@ function ComposerForm({ channelId, rootId, replyTo, onCancelReply, label, autoFo
           size="icon"
           aria-label="Отправить"
           disabled={!canSend}
-          className="size-9! rounded-full pointer-coarse:size-11!"
+          className="size-[38px]! pointer-coarse:size-11!"
         >
-          <SendHorizontal className="size-4" aria-hidden="true" />
+          <SendHorizontal className="size-5" aria-hidden="true" />
         </Button>
       </div>
     </form>

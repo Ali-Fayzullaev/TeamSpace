@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, X } from "lucide-react";
+import { BellRing, X } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
 import { useLive } from "@/components/live/live-provider";
@@ -119,7 +119,7 @@ export function DesktopAlertsOffer() {
         type="button"
         aria-label="Не предлагать уведомления"
         onClick={turnAlertsOff}
-        className="text-muted hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-lg"
+        className="text-muted hover:bg-surface-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-full"
       >
         <X className="size-4" aria-hidden="true" />
       </button>

@@ -15,7 +15,7 @@ export default async function MembersPage({ params }: { params: Params }) {
   if (!context) return <UnavailableState />;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
+    <div data-bare="" className="flex w-full flex-1 flex-col">
       <MembersPanel
         workspaceId={context.workspace.id}
         myRole={context.role}

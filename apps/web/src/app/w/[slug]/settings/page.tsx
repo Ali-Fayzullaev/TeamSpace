@@ -4,7 +4,7 @@ import { NotificationSettings } from "@/components/personal/notification-setting
 import { SecuritySettings } from "@/components/personal/security-settings";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { cn } from "@/components/ui/cn";
-import { PageHeader } from "@/components/ui/page";
+import { PageHeader, PANEL } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { ProfileSettings, WorkspaceSettings } from "@/components/workspace/settings-panel";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
@@ -63,19 +63,22 @@ export default async function SettingsPage({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
       <PageHeader title="Настройки" />
-      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-6 md:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Разделы настроек" className="flex gap-1 overflow-x-auto md:flex-col">
+      <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-[232px_minmax(0,1fr)]">
+        <nav
+          aria-label="Разделы настроек"
+          className="glass flex max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-full p-1 max-md:w-fit md:flex-col md:rounded-[var(--radius-panel)] md:p-2"
+        >
           {tabs.map(([key, label]) => (
             <Link
               key={key}
               href={`/w/${slug}/settings${key === "profile" ? "" : `?tab=${key}`}`}
               aria-current={tab === key ? "page" : undefined}
               className={cn(
-                "flex h-9 shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-150 pointer-coarse:h-11",
+                "flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-offset-[-2px] pointer-coarse:h-11",
                 tab === key
-                  ? "bg-surface-muted text-text"
+                  ? "bg-raised text-text shadow-raised"
                   : "text-muted hover:bg-surface-muted/60 hover:text-text",
               )}
             >
@@ -85,7 +88,7 @@ export default async function SettingsPage({
         </nav>
         <section
           aria-labelledby="settings-title"
-          className="flex max-w-[640px] min-w-0 flex-col gap-6"
+          className={`${PANEL} gap-6 md:p-7 [&>*]:max-w-[640px]`}
         >
           <h2 id="settings-title" className="text-xl leading-7 font-semibold tracking-[-0.01em]">
             {title}

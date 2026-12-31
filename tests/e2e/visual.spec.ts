@@ -155,10 +155,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const name = (screen: string) => `${screen}-${colorScheme}`;
 
+    // Живая сцена всё время чуть движется, двух одинаковых кадров у неё нет. Эталон снимаем с её
+    // спокойной версии, саму сцену проверяет home.spec.ts.
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await shot(page, name("home"));
+    await page.emulateMedia({ colorScheme, reducedMotion: null });
 
     // Ошибка: неверный пароль.
     await page.goto("/login");

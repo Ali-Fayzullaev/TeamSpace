@@ -3,7 +3,7 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { SEARCH_LIMITS, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Loader2, Search } from "lucide-react";
+import { ArrowRight, Loader2, Search } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PeerAvatar, useOpenDirect } from "@/components/chat/direct";
@@ -222,7 +222,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                       onPointerMove={() => setSelected(position)}
                       onClick={() => open(item)}
                       className={cn(
-                        "flex min-h-10 cursor-default items-center gap-3 rounded-lg px-3 py-2 pointer-coarse:min-h-11",
+                        "flex min-h-10 cursor-default items-center gap-3 rounded-xl px-3 py-2 pointer-coarse:min-h-11",
                         position === current && "bg-primary-soft",
                       )}
                     >

@@ -7,7 +7,7 @@ import {
   normalizeDbError,
   type AppError,
 } from "@teamspace/contracts";
-import { Paperclip, Trash2 } from "lucide-react";
+import { Paperclip, Trash2 } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Attachment } from "@/components/chat/attachment";
@@ -119,7 +119,7 @@ export function TaskFiles({
                   aria-label={`Удалить файл ${file.name}`}
                   title="Удалить файл"
                   onClick={() => void remove(file)}
-                  className="text-muted hover:bg-surface-muted hover:text-danger grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:size-11"
+                  className="text-muted hover:bg-surface-muted hover:text-danger grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
                 >
                   <Trash2 className="size-4" aria-hidden="true" />
                 </button>

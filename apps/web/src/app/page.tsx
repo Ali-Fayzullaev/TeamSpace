@@ -1,184 +1,153 @@
-import {
-  Bell,
-  FileText,
-  Lock,
-  MessageSquareReply,
-  Search,
-  SquareKanban,
-  type LucideIcon,
-} from "lucide-react";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { GuestEntry } from "@/components/auth/guest-entry";
-import { Logo } from "@/components/brand/logo";
-import { MessageStory } from "@/components/landing/message-story";
+import { LogoMark } from "@/components/brand/logo";
+import css from "@/components/landing/landing.module.css";
+import { Checklist, DaySwitch, Finder, LinkedTasks } from "@/components/landing/live";
+import { StoryPage } from "@/components/landing/story";
+import { BoardWindow, ChatWindow, DocumentWindow, FlyingCard } from "@/components/landing/windows";
+import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { preloadAppFont } from "@/lib/fonts";
 
-const STEPS = [
-  [
-    "Сообщение становится задачей",
-    "Нажмите «Создать задачу» под сообщением и выберите исполнителя. Ссылка на разговор сохранится.",
-  ],
-  [
-    "Условия лежат рядом",
-    "Документ, чек-лист и файлы открываются прямо из карточки, искать их по чатам не нужно.",
-  ],
-  [
-    "Итог виден там, где начали",
-    "Когда задача готова, отметка появляется под исходным сообщением. Спрашивать «ну как там?» не нужно.",
-  ],
-] as const;
+export const metadata: Metadata = {
+  title: { absolute: "TeamSpace. Сказано. Сделано." },
+  description:
+    "Чат, доска и документы команды в одном месте. Сообщение становится задачей, а ответ приходит туда, где начали.",
+};
 
-const FEATURES: readonly [LucideIcon, string, string][] = [
-  [
-    SquareKanban,
-    "Доска и список",
-    "Перетаскивайте карточки, фильтруйте по исполнителю, сроку и метке. Ссылка сохраняет выборку.",
-  ],
-  [
-    MessageSquareReply,
-    "Каналы и ветки",
-    "У каждого проекта свой канал. Ответы собираются в ветки, файлы видны прямо в ленте.",
-  ],
-  [
-    Lock,
-    "Личные сообщения",
-    "Переписку видят только двое. Владелец пространства прочитать её не может.",
-  ],
-  [
-    FileText,
-    "Документы",
-    "Списки, заголовки и изображения. История версий вернёт текст, если что-то пошло не так.",
-  ],
-  [
-    Search,
-    "Поиск по всему",
-    "Задачи, сообщения и документы находятся по слову или номеру. Быстрый вызов — Ctrl K.",
-  ],
-  [
-    Bell,
-    "Только нужные уведомления",
-    "Назначение, упоминание, ответ, срок. Остальное не отвлекает.",
-  ],
-];
-
-const BUTTON =
-  "inline-flex h-11 items-center justify-center rounded-[var(--radius-control)] px-5 text-sm font-medium transition-colors duration-150";
-const SECONDARY = cn(BUTTON, "border-border bg-surface hover:border-border-strong border");
+/** Полоса браузера на телефоне цвета утреннего неба: страница всегда начинается утром. */
+export const viewport: Viewport = { themeColor: "#dfe2f3" };
 
 export default function HomePage() {
+  // Окна ждут шрифта, поэтому он загружается вместе с HTML.
+  preloadAppFont();
+
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <header className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-4 md:px-8">
-        <Logo />
-        <nav aria-label="Вход" className="flex items-center gap-1 sm:gap-2">
+    <StoryPage>
+      <div className={css.sky} aria-hidden="true">
+        <i data-sky="day" />
+        <i data-sky="sun" />
+        <i data-sky="night" />
+      </div>
+
+      <header className={css.top}>
+        <span className={css.logo} translate="no">
+          <LogoMark className="text-brand size-6.5" />
+          TeamSpace
+        </span>
+        <nav aria-label="Вход">
           <Link
             href="/login"
             prefetch={false}
-            className={cn(BUTTON, "text-text hover:bg-surface-muted px-3 sm:px-4")}
+            className={cn(buttonClass("secondary"), "h-11! text-[15px]!", css.login)}
           >
             Войти
           </Link>
+          <div className={css.late}>
+            <GuestEntry look="compact" />
+          </div>
         </nav>
       </header>
 
-      <main className="flex w-full flex-1 flex-col">
-        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8">
-          <div className="mx-auto flex max-w-[820px] flex-col items-center pt-12 text-center md:pt-20">
-            <h1 className="text-[36px] leading-[42px] font-semibold tracking-[-0.035em] text-balance md:text-[60px] md:leading-[64px]">
-              От сообщения в чате до «Готово»
-            </h1>
-            <p className="text-muted mt-5 max-w-[580px] text-base leading-6 text-pretty md:text-lg md:leading-7">
-              Чат, задачи и документы команды вместе. Сообщение становится задачей, а её итог виден
-              там, где начался разговор.
-            </p>
-            <div className="mt-8 flex w-full flex-wrap justify-center gap-3">
-              <GuestEntry primary />
-              <Link href="/login" prefetch={false} className={cn(SECONDARY, "max-sm:w-full")}>
-                Войти
-              </Link>
+      <main>
+        <section id="story" className={css.story}>
+          <div data-stage="" className={css.stage}>
+            <div data-text-of="0" className={cn(css.text, css.hero)}>
+              <h1>
+                Сказано.
+                <br />
+                Сделано.
+              </h1>
+              <p>
+                В TeamSpace сообщение из чата становится задачей. Доска и документы команды рядом.
+              </p>
+              <GuestEntry look="large" />
             </div>
-          </div>
 
-          <div className="mt-10 md:mt-14">
-            <MessageStory />
-          </div>
+            <div className={css.scene} aria-hidden="true">
+              <div data-world="" className={css.world}>
+                <ChatWindow />
+                <BoardWindow />
+                <DocumentWindow />
+                <FlyingCard />
+              </div>
+            </div>
 
-          <section aria-labelledby="how-title" className="mt-16 md:mt-24">
-            <h2
-              id="how-title"
-              className="text-[28px] leading-9 font-semibold tracking-[-0.025em] md:text-[36px] md:leading-[44px]"
-            >
-              Как это работает
-            </h2>
-            <ol className="mt-8 grid gap-8 md:grid-cols-3">
-              {STEPS.map(([title, text], index) => (
-                <li key={title} className="border-border flex flex-col gap-2 border-t pt-5">
-                  <span aria-hidden="true" className="text-primary tabular text-sm font-semibold">
-                    {index + 1}
-                  </span>
-                  <h3 className="text-lg leading-7 font-semibold tracking-[-0.01em]">{title}</h3>
-                  <p className="text-muted text-[15px] leading-6">{text}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
-
-        <section
-          aria-labelledby="features-title"
-          className="bg-surface border-border mt-20 border-y py-16 md:mt-28 md:py-24"
-        >
-          <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8">
-            <h2
-              id="features-title"
-              className="max-w-[620px] text-[28px] leading-9 font-semibold tracking-[-0.025em] text-balance md:text-[36px] md:leading-[44px]"
-            >
-              Всё для ежедневной работы, без десятка вкладок
-            </h2>
-            <ul className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(([Icon, title, text]) => (
-                <li key={title} className="flex flex-col gap-2">
-                  <Icon
-                    className="text-primary mb-1 size-6"
-                    aria-hidden="true"
-                    strokeWidth={1.75}
-                  />
-                  <h3 className="text-base leading-6 font-semibold">{title}</h3>
-                  <p className="text-muted text-[15px] leading-6">{text}</p>
-                </li>
-              ))}
-            </ul>
+            <div data-text-of="1" className={cn(css.text, css.side)}>
+              <h2>Тимур пишет в&nbsp;чат</h2>
+              <p>Обычное сообщение. К вечеру о таком легко забыть.</p>
+            </div>
+            <div data-text-of="2" className={cn(css.text, css.side)}>
+              <h2>Сообщение становится задачей</h2>
+              <p>Одно нажатие. Копировать текст и открывать другой сервис не нужно.</p>
+            </div>
+            <div data-text-of="3" className={cn(css.text, css.above)}>
+              <h2>Все видят, где она сейчас</h2>
+              <p>Карточка идёт по доске, и спрашивать «ну как там?» больше не нужно.</p>
+            </div>
+            <div data-text-of="4" className={cn(css.text, css.side, css.right)}>
+              <h2>Ответ приходит туда, где начали</h2>
+              <p>Под тем же сообщением теперь стоит «Готово».</p>
+            </div>
+            <div data-text-of="5" className={cn(css.text, css.end)}>
+              <h2>Сделано.</h2>
+              <p>Попробуйте на готовом примере. Почта и пароль не нужны.</p>
+              <GuestEntry look="large" />
+            </div>
           </div>
         </section>
 
-        <section
-          aria-labelledby="start-title"
-          className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-6 px-4 py-16 text-center md:px-8 md:py-24"
-        >
-          <h2
-            id="start-title"
-            className="text-[28px] leading-9 font-semibold tracking-[-0.025em] text-balance md:text-[36px] md:leading-[44px]"
-          >
-            Посмотрите сами, это займёт минуту
-          </h2>
-          <p className="text-muted max-w-[480px] text-base leading-6">
-            Откройте готовый пример проекта: он ваш на сутки, почта и пароль не нужны.
-          </p>
-          <GuestEntry primary />
+        <section aria-labelledby="more-title" className={css.more}>
+          <h2 id="more-title">Остальное тоже рядом</h2>
+          <div className={css.bento}>
+            <article className={cn("glass", css.document)}>
+              <h3>Документ знает свои задачи</h3>
+              <p>Статус в тексте меняется вместе с доской.</p>
+              <div className={css.sheet}>
+                <h4>Письмо о заказе</h4>
+                <p>Покупатель должен сразу видеть, что он купил и куда это приедет.</p>
+                <h5>Что в письме</h5>
+                <ul className={css.points}>
+                  <li>Список покупок с ценами</li>
+                  <li>Адрес и день доставки</li>
+                  <li>Телефон мастерской для вопросов</li>
+                </ul>
+                <h5>Связанные задачи</h5>
+                <LinkedTasks />
+              </div>
+            </article>
+            <article className={cn("glass", css.half)}>
+              <h3>Чек-лист внутри задачи</h3>
+              <Checklist />
+            </article>
+            <article className={cn("glass", css.half)}>
+              <h3>Поиск по всему сразу</h3>
+              <Finder />
+            </article>
+            <article className={cn("glass", css.wide)}>
+              <h3>Утром светло, вечером темно</h3>
+              <p>В приложении тоже есть обе темы.</p>
+              <DaySwitch />
+            </article>
+          </div>
+          <div className={cn("glass", css.last)}>
+            <div>
+              <h2>Войдите как гость</h2>
+              <p>
+                Внутри уже есть проект с задачами и чатом. Меняйте всё, что хотите: через сутки
+                пример удалится.
+              </p>
+            </div>
+            <GuestEntry look="large" />
+          </div>
         </section>
       </main>
 
-      <footer className="border-border border-t">
-        <div className="text-muted mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-6 px-4 py-4 text-sm md:px-8">
-          <p>Личный проект, Ali Fayzullaev</p>
-          <a
-            href="https://github.com/Ali-Fayzullaev/TeamSpace"
-            className="text-text inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
-          >
-            Код на GitHub
-          </a>
-        </div>
+      <footer className={css.footer}>
+        <span>TeamSpace, личный проект</span>
+        <a href="https://github.com/Ali-Fayzullaev/TeamSpace">Код на GitHub</a>
       </footer>
-    </div>
+    </StoryPage>
   );
 }

@@ -1,11 +1,12 @@
 import { todayInTimezone, type ProjectColor } from "@teamspace/contracts";
-import { Columns3, FileText, List, ListTodo, MessageSquare, Plus, Settings2 } from "lucide-react";
+import { Columns3, FileText, List, MessageSquare, Plus, Settings2 } from "@/components/ui/icons";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { ArchiveProjectButton } from "@/components/projects/archive-project-button";
 import { ProjectTile } from "@/components/projects/color";
 import { FavoriteButton } from "@/components/projects/favorite-button";
 import { ProjectDialog } from "@/components/projects/project-dialog";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { TaskBoard } from "@/components/tasks/board";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { FiltersBar } from "@/components/tasks/filters-bar";
@@ -99,31 +100,32 @@ export default async function ProjectPage({
 
   return (
     <div
+      data-bare=""
       className={cn(
-        "flex min-w-0 flex-col gap-4",
-        // Доска занимает всю высоту листа, прокручиваются только колонки.
-        board && "md:-mb-10 md:h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-2.5rem)]",
+        "flex min-w-0 flex-col gap-3.5 max-md:gap-3",
+        // Доска занимает всю высоту окна, прокручиваются только колонки.
+        board && "md:h-[calc(100dvh-5.25rem)] lg:h-[calc(100dvh-2rem)]",
       )}
     >
       <LiveRefresh tables={["tasks"]} column="project_id" value={project.id} />
       <LiveRefresh tables={["projects"]} column="id" value={project.id} />
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-1 basis-[280px] items-center gap-3">
+      <header className="flex items-center justify-between gap-x-1 gap-y-3 sm:flex-wrap sm:gap-x-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:basis-[280px]">
           <ProjectTile
             projectKey={project.key}
             color={project.color as ProjectColor}
-            className="size-10 rounded-[10px]! text-lg"
+            className="size-11 text-lg"
           />
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1">
-              <h1 className="truncate text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+              <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.03em] max-sm:line-clamp-2 max-sm:text-xl sm:truncate">
                 {project.name}
               </h1>
               {archived ? null : <FavoriteButton projectId={project.id} />}
             </div>
             {project.description ? (
               <p
-                className="text-muted truncate text-[13px] leading-[18px]"
+                className="text-muted truncate text-[13px] leading-[18px] max-sm:hidden"
                 title={project.description}
               >
                 {project.description}
@@ -131,7 +133,7 @@ export default async function ProjectPage({
             ) : null}
           </div>
         </div>
-        <div className="flex items-center gap-1.5 max-sm:w-full">
+        <div className="flex shrink-0 items-center gap-2.5 max-sm:gap-0">
           {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
           {canManage && !archived ? (
             <ProjectDialog
@@ -145,18 +147,19 @@ export default async function ProjectPage({
                 size="icon"
                 aria-label="Настроить"
                 title="Настроить проект"
-                className="text-muted size-9! pointer-coarse:size-11!"
+                className="lg:glass lg:hover:bg-card size-11!"
               >
-                <Settings2 className="size-[18px]" aria-hidden="true" strokeWidth={1.75} />
+                <Settings2 className="size-[18px]" aria-hidden="true" />
               </Button>
             </ProjectDialog>
           ) : null}
           {canManage ? (
             <ArchiveProjectButton projectId={project.id} name={project.name} archived={archived} />
           ) : null}
+          <ShellTools />
           {canWrite ? (
             <CreateTaskDialog slug={slug} projects={[option]} members={members}>
-              <Button className="ml-1.5 h-9! pl-3! max-sm:order-first max-sm:mr-auto max-sm:ml-0 pointer-coarse:h-11!">
+              <Button className="h-11! pl-4! max-sm:hidden">
                 <Plus className="size-4" aria-hidden="true" />
                 Добавить задачу
               </Button>
@@ -165,7 +168,23 @@ export default async function ProjectPage({
         </div>
       </header>
 
-      <FiltersBar filters={filters} view={view} members={members} labels={labels}>
+      <FiltersBar
+        filters={filters}
+        view={view}
+        members={members}
+        labels={labels}
+        // На телефоне главное действие стоит в одной строке с фильтрами: доска начинается выше.
+        action={
+          canWrite ? (
+            <CreateTaskDialog slug={slug} projects={[option]} members={members}>
+              <Button className="mr-auto pl-3! sm:hidden pointer-coarse:h-11!">
+                <Plus className="size-4" aria-hidden="true" />
+                Добавить задачу
+              </Button>
+            </CreateTaskDialog>
+          ) : null
+        }
+      >
         {/* Без явного выбора телефон открывает список, широкий экран — доску (раздел 4.2 ТЗ). */}
         {view ? (
           tabs(view)
@@ -185,7 +204,8 @@ export default async function ProjectPage({
 
       {tasks.length === 0 ? (
         <EmptyState
-          icon={<ListTodo />}
+          panel
+          picture="board"
           title={filtered ? "Нет задач по этим фильтрам" : "Пока нет задач"}
           action={
             filtered ? (

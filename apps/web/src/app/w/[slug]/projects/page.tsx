@@ -1,4 +1,4 @@
-import { FolderKanban, Plus, Search } from "lucide-react";
+import { Plus, Search } from "@/components/ui/icons";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PersonAvatar } from "@/components/chat/person-avatar";
@@ -52,7 +52,7 @@ export default async function ProjectsPage({
   ) : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-6">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
       <LiveRefresh tables={["projects", "tasks"]} />
       <PageHeader title="Проекты" actions={projects.length > 0 ? createButton : null} />
 
@@ -73,9 +73,9 @@ export default async function ProjectsPage({
             Архив
           </Link>
         </TabBar>
-        <form role="search" className="min-w-0 flex-1 sm:max-w-[280px]">
+        <form role="search" className="min-w-0 flex-1 max-sm:basis-full sm:max-w-[280px]">
           {archived ? <input type="hidden" name="archived" value="1" /> : null}
-          <label className="border-border bg-surface field-focus flex h-10 items-center gap-2 rounded-[var(--radius-control)] border px-3 pointer-coarse:h-11">
+          <label className="glass field-focus flex h-11 items-center gap-2.5 rounded-full px-4">
             <Search className="text-muted size-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">Поиск проекта</span>
             <input
@@ -91,24 +91,24 @@ export default async function ProjectsPage({
       </div>
 
       {visible.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visible.map((project) => (
             <li
               key={project.id}
-              className="border-border hover:border-border-strong relative flex flex-col gap-5 rounded-[var(--radius-card)] border p-5 transition-colors duration-150"
+              className="glass hover:bg-card relative flex flex-col gap-5 rounded-[var(--radius-panel)] p-5 transition-colors duration-150"
             >
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <ProjectTile
                     projectKey={project.key}
                     color={project.color}
-                    className="size-10 rounded-[10px]! text-lg"
+                    className="size-10 text-lg"
                   />
                   <div className="min-w-0">
                     <h2 className="text-[15px] leading-[22px] font-semibold break-words">
                       <Link
                         href={`/w/${slug}/projects/${project.key}`}
-                        className="after:absolute after:inset-0 after:rounded-[var(--radius-card)]"
+                        className="after:absolute after:inset-0 after:rounded-[var(--radius-panel)]"
                       >
                         {project.name}
                       </Link>
@@ -145,7 +145,8 @@ export default async function ProjectsPage({
         </ul>
       ) : (
         <EmptyState
-          icon={<FolderKanban />}
+          panel
+          picture="board"
           title={query ? "Ничего не найдено" : archived ? "В архиве пусто" : "Пока нет проектов"}
           action={
             query || archived ? (

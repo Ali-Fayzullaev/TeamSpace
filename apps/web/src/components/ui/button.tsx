@@ -1,24 +1,23 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/ui/icons";
 import { cn } from "./cn";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "quiet" | "danger";
 export type ButtonSize = "sm" | "md" | "icon";
 
 const variantClass: Record<ButtonVariant, string> = {
-  primary:
-    "bg-primary text-on-primary hover:bg-primary-hover shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)]",
-  secondary: "bg-surface text-text border border-border hover:bg-surface-muted",
+  primary: "bg-action text-on-action hover:bg-action-hover",
+  secondary: "bg-card text-text border border-border hover:bg-card-hover",
   ghost: "text-text hover:bg-surface-muted",
   // Вспомогательное действие рядом с содержимым: не спорит с ним, пока не наведут курсор.
   quiet: "text-muted hover:bg-surface-muted hover:text-text",
-  danger: "bg-danger text-on-primary hover:opacity-90",
+  danger: "bg-danger text-white dark:text-ink hover:opacity-90",
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: "h-8 pointer-coarse:h-11 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 pointer-coarse:h-11 px-4 text-sm gap-2 rounded-[var(--radius-control)]",
-  icon: "size-10 pointer-coarse:size-11 rounded-[var(--radius-control)] justify-center",
+  sm: "h-8 pointer-coarse:h-11 px-3.5 text-[13px] gap-1.5 rounded-full",
+  md: "h-10 pointer-coarse:h-11 px-5 text-sm gap-2 rounded-full",
+  icon: "size-10 pointer-coarse:size-11 rounded-full justify-center",
 };
 
 const BASE =

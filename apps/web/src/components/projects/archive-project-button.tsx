@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore } from "lucide-react";
+import { Archive, ArchiveRestore } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -54,9 +54,9 @@ export function ArchiveProjectButton({
           size="icon"
           aria-label="В архив"
           title="Отправить проект в архив"
-          className="text-muted size-9! pointer-coarse:size-11!"
+          className="lg:glass lg:hover:bg-card size-11!"
         >
-          <Archive className="size-[18px]" aria-hidden="true" strokeWidth={1.75} />
+          <Archive className="size-[18px]" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent

@@ -1,7 +1,13 @@
 "use client";
 
 import { DOCUMENT_LIMITS, describeAppError } from "@teamspace/contracts";
-import { CheckCircle2, CircleDot, Loader2, TableOfContents, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleDot,
+  Loader2,
+  TableOfContents,
+  TriangleAlert,
+} from "@/components/ui/icons";
 import { useDeferredValue, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -149,7 +155,7 @@ export function OutlinePanel({
           <button
             type="button"
             onClick={() => onGo(item.index)}
-            className="text-muted hover:bg-surface-muted hover:text-text w-full truncate rounded-lg px-2.5 py-1.5 text-left text-[13px]"
+            className="text-muted hover:bg-surface-muted hover:text-text w-full truncate rounded-xl px-2.5 py-1.5 text-left text-[13px]"
           >
             {item.text}
           </button>

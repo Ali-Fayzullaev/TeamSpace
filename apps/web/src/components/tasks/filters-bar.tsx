@@ -6,7 +6,7 @@ import {
   TASK_STATUSES,
   TASK_STATUS_LABELS,
 } from "@teamspace/contracts";
-import { ListFilter, UserRound, X } from "lucide-react";
+import { ListFilter, UserRound, X } from "@/components/ui/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ const SORT_LABELS: Record<string, string> = {
   "updated-asc": "Сначала давние",
 };
 
-const TOOL = "h-8! rounded-lg! px-2.5! text-[13px]! pointer-coarse:h-11!";
+const TOOL = "h-10! px-4! text-[13px]! max-sm:min-w-11 max-sm:px-3! pointer-coarse:h-11!";
 
 /**
  * Панель над доской и списком. Условия спрятаны в одно окно, а выбранные видны строкой ниже.
@@ -46,12 +46,15 @@ export function FiltersBar({
   view,
   members,
   labels,
+  action,
   children,
 }: {
   filters: TaskFilters;
   view: string | null;
   members: MemberOption[];
   labels: LabelOption[];
+  /** Главное действие, на телефоне слева от кнопок фильтра. */
+  action?: ReactNode;
   /** Вкладки вида: стоят в той же строке слева. */
   children: ReactNode;
 }) {
@@ -116,15 +119,17 @@ export function FiltersBar({
     <section aria-label="Фильтры задач" aria-busy={pending} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {children}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full">
+          {action}
           <Button
             variant="secondary"
+            title="Только мои"
             aria-pressed={filters.mine}
             onClick={() => apply({ ...filters, mine: !filters.mine, assignee: null })}
             className={cn(TOOL, filters.mine && "border-primary! bg-primary-soft! text-primary!")}
           >
             <UserRound className="size-4" aria-hidden="true" />
-            Только мои
+            <span className="max-sm:sr-only">Только мои</span>
           </Button>
           <div
             ref={box}
@@ -138,13 +143,14 @@ export function FiltersBar({
             <Button
               ref={trigger}
               variant="secondary"
+              title="Фильтры"
               aria-expanded={open}
               aria-controls="task-filters"
               onClick={() => setOpen((value) => !value)}
               className={cn(TOOL, conditions.length > 0 && "border-primary! text-primary!")}
             >
               <ListFilter className="size-4" aria-hidden="true" />
-              Фильтры
+              <span className="max-sm:sr-only">Фильтры</span>
               {conditions.length > 0 ? (
                 <span className="bg-primary text-on-primary tabular -mr-0.5 min-w-[18px] rounded-full text-center text-[11px] leading-[18px] font-semibold">
                   {conditions.length}
@@ -156,7 +162,7 @@ export function FiltersBar({
                 id="task-filters"
                 role="group"
                 aria-label="Условия"
-                className="border-border bg-surface shadow-menu animate-fade-in absolute inset-x-4 z-30 mt-2 flex flex-col gap-4 rounded-[var(--radius-card)] border p-4 md:inset-x-auto md:right-0 md:w-[440px]"
+                className="frost border-glass-line shadow-menu animate-fade-in absolute inset-x-4 z-30 mt-2 flex flex-col gap-4 rounded-[var(--radius-card)] border p-4 md:inset-x-auto md:right-0 md:w-[440px]"
               >
                 <div className="grid grid-cols-2 gap-3">
                   <Select
@@ -271,7 +277,7 @@ export function FiltersBar({
           <button
             type="button"
             onClick={() => apply(EMPTY_FILTERS)}
-            className="text-primary h-7 rounded-md px-1.5 text-[13px] font-medium hover:underline pointer-coarse:h-11"
+            className="text-primary h-8 rounded-full px-2.5 text-[13px] font-medium hover:underline pointer-coarse:h-11"
           >
             Сбросить
           </button>
@@ -291,14 +297,14 @@ function Chip({
   onRemove: () => void;
 }) {
   return (
-    <span className="border-border inline-flex h-7 max-w-full items-center gap-1 rounded-full border pl-3 text-[13px] pointer-coarse:h-11">
+    <span className="bg-card border-border inline-flex h-8 max-w-full items-center gap-1 rounded-full border pl-3 text-[13px] pointer-coarse:h-11">
       <span className="truncate">{text}</span>
       <button
         type="button"
         aria-label={remove}
         title={remove}
         onClick={onRemove}
-        className="text-muted hover:text-text grid size-7 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
+        className="text-muted hover:text-text grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>

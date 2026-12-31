@@ -8,71 +8,36 @@ import {
   Search,
   Settings,
   Users,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 
 export type NavItem = {
   key: string;
   label: string;
   /** Сегмент маршрута внутри пространства: /w/[slug]/{segment}. */
   segment: string;
-  icon: LucideIcon;
-  /** Место в боковой панели: личное сверху, общее ниже. Без места раздел открывают иначе. */
-  place?: "personal" | "team";
+  icon: AppIcon;
+  /** Есть ли раздел в боковой панели. Уведомления, поиск и настройки стоят в других местах каркаса. */
+  rail?: boolean;
   /** Показывать ли в нижнем меню телефона (раздел 3.1 ТЗ, ширина 360–767 px). */
-  mobile: boolean;
+  mobile?: boolean;
 };
 
 export const WORKSPACE_NAV: readonly NavItem[] = [
-  { key: "today", label: "Сегодня", segment: "today", icon: Home, place: "personal", mobile: true },
+  { key: "today", label: "Сегодня", segment: "today", icon: Home, rail: true, mobile: true },
   {
     key: "my-tasks",
     label: "Мои задачи",
     segment: "my-tasks",
     icon: CircleCheckBig,
-    place: "personal",
+    rail: true,
     mobile: true,
   },
-  {
-    key: "inbox",
-    label: "Уведомления",
-    segment: "inbox",
-    icon: Bell,
-    place: "personal",
-    mobile: false,
-  },
-  {
-    key: "projects",
-    label: "Проекты",
-    segment: "projects",
-    icon: FolderKanban,
-    place: "team",
-    mobile: false,
-  },
-  {
-    key: "chat",
-    label: "Чаты",
-    segment: "chat",
-    icon: MessageSquare,
-    place: "team",
-    mobile: true,
-  },
-  {
-    key: "docs",
-    label: "Документы",
-    segment: "docs",
-    icon: FileText,
-    place: "team",
-    mobile: true,
-  },
-  {
-    key: "members",
-    label: "Участники",
-    segment: "members",
-    icon: Users,
-    place: "team",
-    mobile: false,
-  },
-  { key: "search", label: "Поиск", segment: "search", icon: Search, mobile: false },
-  { key: "settings", label: "Настройки", segment: "settings", icon: Settings, mobile: false },
+  { key: "chat", label: "Чаты", segment: "chat", icon: MessageSquare, rail: true, mobile: true },
+  { key: "projects", label: "Проекты", segment: "projects", icon: FolderKanban, rail: true },
+  { key: "docs", label: "Документы", segment: "docs", icon: FileText, rail: true, mobile: true },
+  { key: "members", label: "Участники", segment: "members", icon: Users, rail: true },
+  { key: "inbox", label: "Уведомления", segment: "inbox", icon: Bell },
+  { key: "search", label: "Поиск", segment: "search", icon: Search },
+  { key: "settings", label: "Настройки", segment: "settings", icon: Settings },
 ];

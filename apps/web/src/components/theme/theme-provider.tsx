@@ -71,6 +71,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     preference === "system" ? (systemDark ? "dark" : "light") : preference;
 
   useEffect(() => {
+    // На главной темой управляет прокрутка, уходя, она вернёт выбранную.
+    if ("landing" in document.documentElement.dataset) return;
     document.documentElement.dataset.theme = resolved;
   }, [resolved]);
 

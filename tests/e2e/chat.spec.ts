@@ -520,7 +520,7 @@ test("ширина списка чатов: мышь, аватары, клави
 
   // Узкий список показывает одни аватары, но чаты в нём по-прежнему открываются по имени.
   await drag(-330);
-  await expect.poll(width).toBe(76);
+  await expect.poll(width).toBe(88);
   await expect(page.getByRole("searchbox", { name: "Найти чат" })).toBeHidden();
   expect((await preview.boundingBox())?.width).toBeLessThanOrEqual(1);
   await expect(page.getByRole("link", { name: /^Общий/ })).toBeVisible();

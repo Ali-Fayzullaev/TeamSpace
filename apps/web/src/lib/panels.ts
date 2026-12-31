@@ -5,7 +5,7 @@
 export const PANELS_KEY = "teamspace-panels";
 
 /** Ширина свёрнутой панели: только значки или аватары. */
-export const SMALL = 76;
+export const SMALL = 88;
 
 export const PANELS = {
   /** Боковая панель во всех разделах, кроме чатов. */
@@ -64,7 +64,9 @@ export const PANELS_SCRIPT = `try {
   var saved = JSON.parse(localStorage.getItem("${PANELS_KEY}") || "{}");
   ${JSON.stringify(Object.keys(PANELS))}.forEach(function (name) {
     var width = saved[name];
-    if (typeof width !== "number" || !(width >= ${SMALL} && width <= 480)) return;
+    if (typeof width !== "number" || !(width >= 76 && width <= 480)) return;
+    // Раньше узкая панель была 76 px, сохранённая ширина поднимается до нынешней.
+    width = Math.max(width, ${SMALL});
     document.documentElement.style.setProperty("--panel-" + name, width + "px");
     document.documentElement.setAttribute("data-panel-" + name, width <= ${SMALL} ? "small" : "wide");
   });

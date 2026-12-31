@@ -6,19 +6,20 @@ import {
   ArchiveRestore,
   ArrowUpRight,
   ChevronLeft,
-  MessagesSquare,
   MoreHorizontal,
   Pin,
   PinOff,
   Search,
   WifiOff,
   X,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GlassPicture } from "@/components/brand/glass-picture";
 import { useLive, useOnline } from "@/components/live/live-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
@@ -33,9 +34,16 @@ import { Composer } from "./composer";
 import { DirectCaption, DirectIntro, DirectTyping } from "./direct";
 import { MessageItem } from "./message-item";
 import { MessageList } from "./message-list";
+import { overFeed } from "./over-feed";
 import { PinnedBar } from "./pinned-bar";
 import { Subtitle } from "./typing-line";
 import { useFeed, useJump } from "./use-feed";
+
+/** Стеклянная панель с лентой. Шапка и поле ввода лежат поверх неё, место под них измеряет over-feed. */
+// Лента уходит под поле ввода и кончается за ним: ниже поля текст не выглядывает.
+const FEED =
+  "glass relative flex flex-col overflow-hidden rounded-[var(--radius-panel)] [--chat-bottom:80px] [--chat-top:64px] [&:has([data-composer])_[role=log]]:[clip-path:inset(0_0_36px)]";
+const TOP = "frost border-border absolute inset-x-0 top-0 z-10 border-b";
 
 /** Канал по адресу. Ключ пересоздаёт ленту при переходе в другой канал или по другой ссылке. */
 export function ChannelRoute({ channelId, target }: { channelId: string; target: string | null }) {
@@ -143,23 +151,26 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
   }
 
   return (
-    <div className="relative flex h-full min-w-0">
+    <div className="relative flex h-full min-w-0 gap-3.5">
       <section
         ref={section}
         aria-label={direct ? `Личная переписка: ${channel.name}` : `Канал ${channel.name}`}
-        className="flex min-w-0 flex-1 flex-col"
+        data-feed=""
+        className={cn(FEED, "group/chat min-w-0 flex-1")}
       >
-        <ChannelHeader channel={channel} />
-        {connection === "offline" ? (
-          <p
-            role="status"
-            className="bg-warning-soft text-warning flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium"
-          >
-            <WifiOff className="size-3.5 shrink-0" aria-hidden="true" />
-            Нет связи. Сообщения обновятся, когда она восстановится.
-          </p>
-        ) : null}
-        <PinnedBar channelId={channel.id} writable={writable} onJump={jump} />
+        <div ref={overFeed("--chat-top")} className={TOP}>
+          <ChannelHeader channel={channel} />
+          {connection === "offline" ? (
+            <p
+              role="status"
+              className="bg-warning-soft text-warning flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium"
+            >
+              <WifiOff className="size-3.5 shrink-0" aria-hidden="true" />
+              Нет связи. Сообщения обновятся, когда она восстановится.
+            </p>
+          ) : null}
+          <PinnedBar channelId={channel.id} writable={writable} onJump={jump} />
+        </div>
         <MessageList
           feed={feed}
           state={state}
@@ -175,9 +186,9 @@ function ChannelView({ channel, target }: { channel: ChatChannel; target: string
             direct ? (
               <DirectIntro name={channel.name} writable={writable} />
             ) : (
-              <div className="m-auto flex flex-col items-center gap-2 px-6 text-center">
-                <MessagesSquare className="text-muted size-8" aria-hidden="true" />
-                <h2 className="text-base font-semibold">Здесь пока тихо</h2>
+              <div className="m-auto flex flex-col items-center gap-2 px-6 py-4 text-center">
+                <GlassPicture name="chat" className="mb-3" />
+                <h2 className="text-xl font-semibold tracking-[-0.02em]">Здесь пока тихо</h2>
                 <p className="text-muted text-sm">
                   {writable
                     ? "Напишите первое сообщение. Его увидят все участники пространства."
@@ -252,7 +263,14 @@ function current(state: FeedState, message: MessageView | null): MessageView | n
 }
 
 function ReadOnlyNote({ text }: { text: string }) {
-  return <p className="border-border text-muted border-t px-4 py-4 text-center text-sm">{text}</p>;
+  return (
+    <p
+      ref={overFeed("--chat-bottom")}
+      className="frost border-border text-muted absolute inset-x-0 bottom-0 z-10 border-t px-4 py-4 text-center text-sm"
+    >
+      {text}
+    </p>
+  );
 }
 
 function ChannelHeader({ channel }: { channel: ChatChannel }) {
@@ -284,35 +302,37 @@ function ChannelHeader({ channel }: { channel: ChatChannel }) {
   }
 
   return (
-    <header className="border-border flex h-14 shrink-0 items-center gap-2.5 border-b px-2 md:px-5">
+    <header className="flex h-14 shrink-0 items-center gap-2 px-1 md:h-16 md:gap-3 md:pr-3 md:pl-4">
       <Link
         href={`/w/${slug}/chat`}
         aria-label="К списку чатов"
-        className="text-muted hover:bg-surface-muted grid size-11 shrink-0 place-items-center rounded-lg md:hidden"
+        className="text-muted hover:bg-surface-muted grid size-11 shrink-0 place-items-center rounded-full md:hidden"
       >
         <ChevronLeft className="size-5" aria-hidden="true" />
       </Link>
-      <ChannelAvatar channel={channel} className="size-9 text-xs" />
+      <ChannelAvatar channel={channel} className="size-8 text-sm md:size-10" />
       <div className="min-w-0">
-        <h1 className="truncate text-[15px] leading-5 font-semibold">{channel.name}</h1>
+        <h1 className="truncate text-base leading-5 font-semibold tracking-[-0.01em] md:text-[17px] md:leading-[22px]">
+          {channel.name}
+        </h1>
         <Subtitle channelId={channel.id} rootId={null}>
           {channel.kind === "direct" ? <DirectCaption peerId={channel.peer_id} /> : <Audience />}
         </Subtitle>
       </div>
       {channel.archived ? <Badge tone="warning">В архиве</Badge> : null}
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center md:gap-1">
         <Link
           href={`/w/${slug}/search?channel=${channel.id}`}
           aria-label={channel.kind === "direct" ? "Поиск в переписке" : "Поиск в канале"}
           title={channel.kind === "direct" ? "Поиск в переписке" : "Поиск в канале"}
-          className="text-muted hover:bg-surface-muted hover:text-text grid size-9 place-items-center rounded-lg pointer-coarse:size-11"
+          className="text-muted hover:bg-surface-muted hover:text-text grid size-9 place-items-center rounded-full pointer-coarse:size-11"
         >
           <Search className="size-4" aria-hidden="true" />
         </Link>
         {channel.project_key ? (
           <Link
             href={`/w/${slug}/projects/${channel.project_key}`}
-            className="text-muted hover:bg-surface-muted hover:text-text flex h-9 items-center justify-center gap-1 rounded-lg px-2.5 text-sm font-medium pointer-coarse:h-11 pointer-coarse:min-w-11"
+            className="text-muted hover:bg-surface-muted hover:text-text flex h-9 items-center justify-center gap-1 rounded-full px-3 text-sm font-medium pointer-coarse:h-11 pointer-coarse:min-w-11"
           >
             <span className="max-sm:sr-only">Проект</span>
             <ArrowUpRight className="size-3.5 max-sm:size-4" aria-hidden="true" />
@@ -440,11 +460,20 @@ function ThreadPanel({
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) onClose();
       }}
-      className="border-border bg-surface animate-fade-in md:@max-[52rem]:shadow-menu flex min-w-0 flex-col outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:w-[380px] md:max-w-full md:shrink-0 md:border-l md:@max-[52rem]:absolute md:@max-[52rem]:inset-y-0 md:@max-[52rem]:right-0 md:@max-[52rem]:z-10"
+      data-feed=""
+      className={cn(
+        FEED,
+        "animate-fade-in outline-none max-md:fixed! max-md:inset-0 max-md:z-40 max-md:rounded-none md:w-[380px] md:max-w-full md:shrink-0 md:@max-[52rem]:absolute! md:@max-[52rem]:inset-y-0 md:@max-[52rem]:right-0 md:@max-[52rem]:z-20",
+        // Поверх переписки панель сплошная: под ней чужой текст.
+        "md:@max-[52rem]:shadow-menu max-md:bg-(--ts-sheet) md:@max-[52rem]:bg-(--ts-sheet)",
+      )}
     >
-      <header className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-4">
+      <header
+        ref={overFeed("--chat-top")}
+        className={cn(TOP, "flex h-14 items-center justify-between pr-2 pl-4 md:h-16")}
+      >
         <div className="min-w-0">
-          <h2 className="text-[15px] leading-5 font-semibold">Ветка</h2>
+          <h2 className="text-[17px] leading-[22px] font-semibold tracking-[-0.01em]">Ветка</h2>
           <Subtitle channelId={channelId} rootId={rootId} />
         </div>
         <Button

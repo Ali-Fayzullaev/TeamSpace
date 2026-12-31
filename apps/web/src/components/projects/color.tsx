@@ -1,5 +1,5 @@
 import type { ProjectColor } from "@teamspace/contracts";
-import { Initials } from "@/components/chat/person-avatar";
+import { Initials } from "@/components/ui/initials";
 import { cn } from "@/components/ui/cn";
 
 const DOT: Record<ProjectColor, string> = {
@@ -12,12 +12,12 @@ const DOT: Record<ProjectColor, string> = {
 };
 
 const TILE: Record<ProjectColor, string> = {
-  blue: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100",
-  green: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100",
-  amber: "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100",
-  rose: "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100",
-  violet: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-100",
-  slate: "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100",
+  blue: "bg-[#9dccf0] text-ink",
+  green: "bg-[#a9d6af] text-ink",
+  amber: "bg-[#f4b62e] text-ink",
+  rose: "bg-[#f9a48d] text-ink",
+  violet: "bg-[#cfb6ea] text-ink",
+  slate: "bg-[#c6d2e2] text-ink",
 };
 
 /** Знак проекта: первая буква ключа на его цвете. */
@@ -34,7 +34,7 @@ export function ProjectTile({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-md font-semibold select-none",
+        "grid shrink-0 place-items-center rounded-full font-semibold select-none",
         TILE[color],
         className ?? "size-5 text-[11px]",
       )}
@@ -56,7 +56,7 @@ export function ColorDot({ color, className }: { color: ProjectColor; className?
 /** Метка: цвет только дополняет название, поэтому контраст текста не зависит от палитры. */
 export function LabelChip({ name, color }: { name: string; color: ProjectColor }) {
   return (
-    <span className="border-border text-text inline-flex h-[22px] max-w-[140px] items-center gap-1.5 rounded-full border px-2 text-xs leading-[18px]">
+    <span className="border-text/20 text-text inline-flex h-[22px] max-w-[140px] items-center gap-1.5 rounded-full border px-2 text-xs leading-[18px]">
       <ColorDot color={color} className="size-2" />
       <span className="truncate">{name}</span>
     </span>
@@ -76,7 +76,7 @@ export function ProjectProgress({ done, total }: { done: number; total: number }
         aria-valuemax={100}
         className="bg-surface-muted h-1.5 min-w-16 flex-1 overflow-hidden rounded-full"
       >
-        <div className="bg-success h-full rounded-full" style={{ width: `${percent}%` }} />
+        <div className="bg-primary h-full rounded-full" style={{ width: `${percent}%` }} />
       </div>
       <span className="text-muted tabular shrink-0 text-xs leading-[18px]">
         {done} из {total}

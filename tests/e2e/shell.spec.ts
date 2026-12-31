@@ -27,7 +27,9 @@ test.describe("Оболочка пространства", () => {
   test("«Сегодня» показывает нулевое состояние без выдуманных данных", async ({ page }) => {
     await page.goto("/w/e2e-studio/today");
     await expect(page.getByRole("heading", { level: 1, name: "Сегодня" })).toBeVisible();
-    await expect(page.getByText("На сегодня задач нет")).toBeVisible();
+    // Проектов ещё нет: только первые шаги, без пустых чисел и столбиков.
+    await expect(page.getByRole("region", { name: "С чего начать" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ближайшие 7 дней" })).toHaveCount(0);
   });
 
   test("участники показывают владельца пространства", async ({ page }) => {
@@ -85,9 +87,9 @@ test.describe("Адаптивность", () => {
     const edge = page.getByRole("separator", { name: "Ширина боковой панели" });
     await edge.focus();
     await page.keyboard.press("Home");
-    await expect(edge).toHaveAttribute("aria-valuenow", "76");
+    await expect(edge).toHaveAttribute("aria-valuenow", "88");
     await page.goto("/w/e2e-studio/projects");
-    await expect(edge).toHaveAttribute("aria-valuenow", "76");
+    await expect(edge).toHaveAttribute("aria-valuenow", "88");
     await edge.focus();
     await page.keyboard.press("End");
     await expect(edge).toHaveAttribute("aria-valuenow", "360");
@@ -103,8 +105,8 @@ test.describe("Адаптивность", () => {
     await expect(page).toHaveURL(/\/today$/);
     await expect(page.locator("#content")).toBeVisible();
     await page.keyboard.press("Tab");
-    // Первая в порядке обхода — ссылка «К содержимому», в Safari без настройки — поиск.
-    await expect(page.locator(":focus")).toHaveText(/^(К содержимому|Поиск)/);
+    // Первая в порядке обхода — ссылка «К содержимому», в Safari без настройки — кнопка «Создать».
+    await expect(page.locator(":focus")).toHaveAccessibleName(/^(К содержимому|Создать)$/);
     await context.close();
   });
 
@@ -146,6 +148,6 @@ test("каждый пункт навигации открывается без �
   for (const segment of segments) {
     const response = await page.goto(`/w/e2e-studio/${segment}`);
     expect(response?.status(), segment).toBeLessThan(400);
-    await expect(page.locator("h1").first(), segment).toBeVisible();
+    await expect(page.locator("h1").filter({ visible: true }).first(), segment).toBeVisible();
   }
 });

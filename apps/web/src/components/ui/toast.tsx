@@ -1,7 +1,7 @@
 "use client";
 
 import { describeAppError, normalizeDbError } from "@teamspace/contracts";
-import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Info, X } from "@/components/ui/icons";
 import {
   createContext,
   useCallback,
@@ -60,7 +60,7 @@ const ACTION_DISMISS_MS = 10_000;
 const toneIcon = {
   success: <CheckCircle2 className="text-success size-5" aria-hidden="true" />,
   error: <AlertTriangle className="text-danger size-5" aria-hidden="true" />,
-  info: <Info className="text-primary size-5" aria-hidden="true" />,
+  info: <Info className="text-review size-5" aria-hidden="true" />,
 };
 
 /** Уведомления о результате действия. Объявляются вспомогательным технологиям через live-регион. */
@@ -103,7 +103,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={toast.id}
               role="status"
               className={cn(
-                "border-border bg-surface shadow-menu animate-slide-up pointer-events-auto flex w-full max-w-[380px] items-start gap-3 rounded-[var(--radius-card)] border p-4",
+                "frost border-glass-line shadow-menu animate-slide-up pointer-events-auto flex w-full max-w-[380px] items-start gap-3 rounded-[var(--radius-card)] border p-4",
               )}
             >
               {toneIcon[toast.tone]}
@@ -130,7 +130,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Скрыть уведомление"
-                className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:-m-2.5 pointer-coarse:size-11"
+                className="text-muted hover:bg-surface-muted hover:text-text -mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:-m-2.5 pointer-coarse:size-11"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

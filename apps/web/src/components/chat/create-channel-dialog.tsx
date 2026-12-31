@@ -2,7 +2,7 @@
 
 import { channelNameSchema, describeAppError, normalizeDbError } from "@teamspace/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { FormMessage } from "@/components/auth/auth-shell";
@@ -65,7 +65,7 @@ export function CreateChannelDialog({ className }: { className?: string }) {
           title="Создать канал"
           className={className}
         >
-          <Plus className="size-4" aria-hidden="true" />
+          <Plus className="size-5" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent

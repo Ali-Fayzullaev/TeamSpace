@@ -1,12 +1,19 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { CheckCircle2, ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ui/icons";
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { MyTaskRow } from "@/components/personal/task-row";
 import { CreateOwnTask } from "@/components/tasks/create-own-task";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { EmptyState, PageHeader, SECTION_TITLE, TabBar, tabClass } from "@/components/ui/page";
+import {
+  EmptyState,
+  PageHeader,
+  PANEL,
+  SECTION_TITLE,
+  TabBar,
+  tabClass,
+} from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { listMyTasks, listProjectOptions } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
@@ -56,17 +63,17 @@ export default async function MyTasksPage({
     </>
   );
   const list = (group: TaskGroup) => (
-    <ul className="divide-border border-border divide-y overflow-hidden rounded-[var(--radius-card)] border">
+    <ul className="flex flex-col gap-1.5">
       {groups[group].map((task) => (
-        <MyTaskRow key={task.id} task={task} slug={slug} today={today} canWrite={canWrite} />
+        <MyTaskRow key={task.id} task={task} slug={slug} today={today} canWrite={canWrite} card />
       ))}
     </ul>
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-7">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
       <LiveRefresh tables={["tasks", "projects"]} />
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3.5">
         <PageHeader title="Мои задачи" />
         <TabBar label="Фильтр задач">
           {FILTERS.map(([key, label]) => (
@@ -84,7 +91,8 @@ export default async function MyTasksPage({
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={<CheckCircle2 />}
+          panel
+          picture="done"
           title={
             show === "overdue"
               ? "Просроченных задач нет"
@@ -109,11 +117,11 @@ export default async function MyTasksPage({
       ) : (
         visible.map((group) =>
           group === "done" ? (
-            <details key={group} className="group">
+            <details key={group} className={cn(PANEL, "group")}>
               <summary
                 className={cn(
                   SECTION_TITLE,
-                  "mb-3 w-fit cursor-pointer list-none rounded-lg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden",
+                  "w-fit cursor-pointer list-none rounded-full group-open:mb-3 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden",
                 )}
               >
                 {heading(group)}
@@ -130,7 +138,7 @@ export default async function MyTasksPage({
               ) : null}
             </details>
           ) : (
-            <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-3">
+            <section key={group} aria-labelledby={`group-${group}`} className={`${PANEL} gap-3`}>
               <h2
                 id={`group-${group}`}
                 className={cn(SECTION_TITLE, group === "overdue" && "text-danger")}

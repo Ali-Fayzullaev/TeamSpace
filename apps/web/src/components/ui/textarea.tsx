@@ -24,7 +24,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? messageId : undefined}
         className={cn(
-          "bg-surface text-text placeholder:text-muted/70 rounded-[var(--radius-control)] border px-3 py-2.5 text-sm leading-[22px]",
+          "bg-card text-text placeholder:text-muted/70 rounded-[var(--radius-control)] border px-3 py-2.5 text-sm leading-[22px]",
           error ? "border-danger" : "border-border",
           className,
         )}

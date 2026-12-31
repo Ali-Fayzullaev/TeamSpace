@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/cn";
 import { quoteLine } from "@/lib/chat/format";
 import type { QuoteView } from "@/lib/chat/types";
 import { useChat } from "./chat-provider";
-import { personText } from "./person-avatar";
+import { personText } from "./person-tone";
 
 /** Начало сообщения, на которое отвечают. С обработчиком это кнопка, ведущая к нему. */
 export function Quote({
@@ -15,7 +15,7 @@ export function Quote({
 }: {
   quote: QuoteView;
   onOpen?: (messageId: string) => void;
-  /** Цитата внутри своего цветного сообщения: подложка светлее его фона. */
+  /** Цитата внутри своего чёрного сообщения: цветное имя на нём не прочитать. */
   own?: boolean;
   className?: string;
 }) {
@@ -23,13 +23,15 @@ export function Quote({
   const author = nameOf(quote.author_id);
   const line = quoteLine(quote, nameOf);
   const box = cn(
-    "border-primary relative block min-w-0 rounded-md border-l-[3px] py-1 pr-2.5 pl-2 text-left text-[13px] leading-[18px]",
-    own ? "bg-surface/60" : "bg-primary/8",
+    "border-primary relative block min-w-0 rounded-lg border-l-[3px] py-1 pr-2.5 pl-2 text-left text-[13px] leading-[18px]",
+    "bg-primary/10",
     className,
   );
   const content = (
     <>
-      <span className={cn("block truncate font-semibold", personText(author))}>{author}</span>
+      <span className={cn("block truncate font-semibold", !own && personText(author))}>
+        {author}
+      </span>
       <span className={cn("block truncate", quote.deleted && "text-muted italic")}>{line}</span>
     </>
   );
@@ -37,11 +39,7 @@ export function Quote({
     <button
       type="button"
       onClick={() => onOpen(quote.id)}
-      className={cn(
-        box,
-        "transition-colors duration-150",
-        own ? "hover:bg-surface/90" : "hover:bg-primary/12",
-      )}
+      className={cn(box, "hover:bg-primary/16 transition-colors duration-150")}
     >
       <span className="sr-only">Ответ на сообщение:</span>
       {content}

@@ -1,14 +1,16 @@
 import { todayInTimezone } from "@teamspace/contracts";
-import { ChevronRight, MessageSquare } from "lucide-react";
+import { ChevronRight } from "@/components/ui/icons";
 import Link from "next/link";
+import { PersonAvatar } from "@/components/chat/person-avatar";
 import { LinkedDocuments } from "@/components/docs/linked-items";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { ProjectTile } from "@/components/projects/color";
+import { ShellTools } from "@/components/shell/shell-tools";
 import { TaskComments } from "@/components/tasks/task-comments";
 import { TaskEditor } from "@/components/tasks/task-editor";
 import { TaskFiles } from "@/components/tasks/task-files";
 import { Badge } from "@/components/ui/badge";
-import { SECTION_TITLE } from "@/components/ui/page";
+import { PANEL, SECTION_TITLE } from "@/components/ui/page";
 import { UnavailableState } from "@/components/ui/unavailable-state";
 import { decodeMentions, suggestTaskTitle } from "@/lib/chat/format";
 import { getTaskSource, listTaskComments } from "@/lib/data/chat";
@@ -51,13 +53,36 @@ export default async function TaskPage({
   const canWrite = !archived && context.role !== "viewer";
 
   return (
-    <div className="mx-auto w-full max-w-[1104px]">
+    <div data-bare="" className="flex w-full flex-1 flex-col gap-3.5">
       <LiveRefresh tables={["tasks"]} column="id" value={task.id} />
       <LiveRefresh tables={["task_comments"]} column="task_id" value={task.id} />
       <LiveRefresh tables={["projects"]} column="id" value={project.id} />
       <h1 className="sr-only">
         {project.key}-{task.number} {task.title}
       </h1>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[15px]">
+        <Link
+          href={`/w/${slug}/projects/${project.key}`}
+          className="text-muted hover:text-text flex items-center gap-2 font-medium transition-colors duration-150 pointer-coarse:min-h-11"
+        >
+          <ProjectTile projectKey={project.key} color={project.color} className="size-8 text-sm" />
+          {project.name}
+        </Link>
+        <ChevronRight className="text-muted size-3.5" aria-hidden="true" />
+        <span className="tabular font-semibold">
+          {project.key}-{task.number}
+        </span>
+        {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
+        {completed ? (
+          <Badge tone="success">
+            Завершил(а) {nameOf(completed.by)},{" "}
+            {formatTimestamp(completed.at, context.userTimezone)}
+          </Badge>
+        ) : null}
+        <div className="ml-auto">
+          <ShellTools />
+        </div>
+      </div>
       <TaskEditor
         key={task.id}
         task={task}
@@ -66,54 +91,38 @@ export default async function TaskPage({
         labels={labels}
         canWrite={canWrite}
         heading={
-          <div className="flex flex-col gap-3">
-            <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
-              <Link
-                href={`/w/${slug}/projects/${project.key}`}
-                className="text-muted hover:text-text flex items-center gap-2 font-medium transition-colors duration-150 pointer-coarse:min-h-11"
-              >
-                <ProjectTile projectKey={project.key} color={project.color} />
-                {project.name}
-              </Link>
-              <ChevronRight className="text-muted size-3.5" aria-hidden="true" />
-              <span className="tabular font-medium">
-                {project.key}-{task.number}
-              </span>
-              {archived ? <Badge tone="warning">В архиве, только чтение</Badge> : null}
-              {completed ? (
-                <Badge tone="success">
-                  Завершил(а) {nameOf(completed.by)},{" "}
-                  {formatTimestamp(completed.at, context.userTimezone)}
-                </Badge>
-              ) : null}
-            </div>
-            {source ? (
-              <Link
-                href={`/w/${slug}/chat/${source.channel_id}?message=${source.id}`}
-                aria-label="Открыть исходное сообщение"
-                className="bg-background hover:bg-surface-muted flex items-center gap-3 rounded-[var(--radius-control)] px-4 py-2.5 transition-colors duration-150"
-              >
-                <MessageSquare className="text-muted size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="text-muted block truncate text-xs leading-[18px]">
-                    {source.direct ? "Из личной переписки" : `Из канала «${source.channelName}»`} ·{" "}
-                    {nameOf(source.author_id)}
+          source ? (
+            <Link
+              href={`/w/${slug}/chat/${source.channel_id}?message=${source.id}`}
+              aria-label="Открыть исходное сообщение"
+              className="group flex w-fit max-w-full items-start gap-2.5"
+            >
+              <PersonAvatar
+                name={nameOf(source.author_id)}
+                userId={source.author_id}
+                className="size-9 text-xs"
+              />
+              {/* Задача началась с этого сообщения: оно выглядит так же, как в чате. */}
+              <span className="bg-card group-hover:bg-card-hover min-w-0 rounded-[18px] rounded-tl-[5px] px-3.5 py-2 transition-colors duration-150">
+                <span className="block truncate text-[13px] leading-5">
+                  <span className="font-semibold">{nameOf(source.author_id)}</span>{" "}
+                  <span className="text-muted">
+                    {source.direct ? "в личной переписке" : `в канале «${source.channelName}»`}
                   </span>
-                  {source.deleted_at ? (
-                    <span className="text-muted block text-sm italic">Сообщение удалено</span>
-                  ) : (
-                    <span className="block truncate text-sm">
-                      {suggestTaskTitle(decodeMentions(source.body, nameOf)) || "Вложение"}
-                    </span>
-                  )}
                 </span>
-                <ChevronRight className="text-muted size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            ) : null}
-          </div>
+                {source.deleted_at ? (
+                  <span className="text-muted block text-sm italic">Сообщение удалено</span>
+                ) : (
+                  <span className="line-clamp-2 text-[15px] leading-[22px]">
+                    {suggestTaskTitle(decodeMentions(source.body, nameOf)) || "Вложение"}
+                  </span>
+                )}
+              </span>
+            </Link>
+          ) : null
         }
       >
-        <div className="grid grid-cols-1 items-start gap-x-8 gap-y-9 md:grid-cols-2">
+        <div className="[&>section]:glass grid grid-cols-1 gap-3.5 md:grid-cols-2 [&>section]:rounded-[var(--radius-panel)] [&>section]:p-4 md:[&>section]:p-5">
           <LinkedDocuments
             taskId={task.id}
             workspaceId={context.workspace.id}
@@ -133,10 +142,7 @@ export default async function TaskPage({
           canWrite={canWrite}
         />
 
-        <section
-          aria-labelledby="history-title"
-          className="border-border flex flex-col gap-3 border-t pt-7"
-        >
+        <section aria-labelledby="history-title" className={`${PANEL} gap-3`}>
           <h2 id="history-title" className={SECTION_TITLE}>
             История
           </h2>
@@ -144,7 +150,7 @@ export default async function TaskPage({
             {events.map((event) => (
               <li
                 key={event.id}
-                className="before:bg-border-strong before:ring-surface relative flex flex-wrap gap-x-2 pl-5 text-[13px] leading-5 before:absolute before:top-1.5 before:left-0 before:size-[7px] before:rounded-full before:ring-3"
+                className="before:bg-border-strong relative flex flex-wrap gap-x-2 pl-5 text-[13px] leading-5 before:absolute before:top-1.5 before:left-0 before:size-[7px] before:rounded-full before:ring-3 before:ring-transparent"
               >
                 <span className="min-w-0 break-words">
                   {describeTaskEvent(event, nameOf, today)}

@@ -1,5 +1,5 @@
 import { TASK_STATUS_LABELS } from "@teamspace/contracts";
-import { FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare } from "@/components/ui/icons";
 import { StatusIcon } from "@/components/tasks/bits";
 import { splitSnippet, type SearchResult } from "@/lib/search/api";
 

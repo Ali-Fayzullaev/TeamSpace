@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { useLive } from "@/components/live/live-provider";
@@ -32,7 +32,7 @@ const THEME_ICONS: Record<ThemePreference, typeof Sun> = {
 
 const CONNECTION = {
   online: { label: "На связи", dot: "bg-success" },
-  connecting: { label: "Подключаемся", dot: "bg-warning" },
+  connecting: { label: "Подключаемся", dot: "bg-mustard" },
   offline: { label: "Нет связи", dot: "bg-danger" },
 } as const;
 
@@ -73,20 +73,24 @@ export function ProfileMenu({
         <button
           type="button"
           aria-label={sidebar ? `Меню профиля: ${userName}, ${status.label}` : "Меню профиля"}
-          title={sidebar ? `${userName}. ${status.label}` : undefined}
+          data-tip={sidebar ? `${userName}. ${status.label}` : undefined}
           className={cn(
             "group flex shrink-0 items-center",
             sidebar
-              ? "hover:bg-surface-muted data-[state=open]:bg-surface-muted side:justify-start side:px-2 h-12 w-full justify-center gap-2.5 rounded-lg transition-colors duration-150"
+              ? "hover:bg-surface-muted data-[state=open]:bg-surface-muted rail:size-11 rail:justify-center rail:px-0 h-12 w-full gap-2.5 rounded-full px-1.5 transition-colors duration-150"
               : "hover:ring-border size-9 justify-center rounded-full hover:ring-2 pointer-coarse:size-11",
           )}
         >
           <span className="relative shrink-0">
-            <PersonAvatar name={userName} userId={userId} className="size-8" />
+            <PersonAvatar
+              name={userName}
+              userId={userId}
+              className={sidebar ? "size-9 text-xs" : "size-8 text-xs"}
+            />
             <span
               aria-hidden="true"
               className={cn(
-                "ring-background absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2",
+                "ring-surface absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2",
                 status.dot,
               )}
             />

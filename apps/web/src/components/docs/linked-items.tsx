@@ -1,11 +1,11 @@
 "use client";
 
-import { TASK_STATUS_LABELS, normalizeDbError } from "@teamspace/contracts";
-import { FileText, Link2, Unlink } from "lucide-react";
+import { normalizeDbError } from "@teamspace/contracts";
+import { FileText, Link2, Unlink } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
-import { StatusIcon } from "@/components/tasks/bits";
+import { StatusChip } from "@/components/tasks/status-chip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SECTION_TITLE } from "@/components/ui/page";
@@ -88,7 +88,7 @@ function LinkRow({
   children: ReactNode;
 }) {
   return (
-    <li className="hover:bg-surface-muted flex items-center gap-1 rounded-lg pr-1">
+    <li className="hover:bg-surface-muted flex items-center gap-1 rounded-xl pr-1">
       <Link
         href={href}
         className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-2 py-2 text-sm pointer-coarse:min-h-11"
@@ -101,7 +101,7 @@ function LinkRow({
           onClick={onRemove}
           aria-label={`Убрать связь: ${label}`}
           title="Убрать связь"
-          className="text-muted hover:text-danger grid size-8 shrink-0 place-items-center rounded-md pointer-coarse:size-11"
+          className="text-muted hover:text-danger grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
         >
           <Unlink className="size-4" aria-hidden="true" />
         </button>
@@ -120,12 +120,11 @@ const addButton = (onClick: () => void, label: string) => (
 function TaskLabel({ task }: { task: LinkedTaskView }) {
   return (
     <>
-      <StatusIcon status={task.status} />
-      <span className="sr-only">{TASK_STATUS_LABELS[task.status]}:</span>
       <span className="text-muted tabular shrink-0 text-xs font-medium">
         {task.projectKey}-{task.number}
       </span>
-      <span className="min-w-0 truncate">{task.title}</span>
+      <span className="min-w-0 flex-1 truncate">{task.title}</span>
+      <StatusChip status={task.status} />
     </>
   );
 }

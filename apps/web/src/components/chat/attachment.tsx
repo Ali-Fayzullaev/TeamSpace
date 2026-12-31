@@ -1,7 +1,7 @@
 "use client";
 
 import { describeAppError } from "@teamspace/contracts";
-import { Download, FileText, ImageOff } from "lucide-react";
+import { Download, FileText, ImageOff } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -40,9 +40,9 @@ function FileCard({ file }: { file: AttachmentView }) {
       type="button"
       onClick={() => void download()}
       aria-label={`Скачать ${file.name}`}
-      className="border-border bg-surface hover:bg-surface-muted flex w-full max-w-[320px] items-center gap-3 rounded-[var(--radius-control)] border p-2.5 text-left"
+      className="border-border bg-surface-muted hover:bg-primary-soft flex w-full max-w-[320px] items-center gap-3 rounded-[var(--radius-control)] border p-2.5 text-left"
     >
-      <span className="bg-danger-soft text-danger grid size-9 shrink-0 place-items-center rounded-lg">
+      <span className="bg-danger-soft text-danger grid size-9 shrink-0 place-items-center rounded-full">
         <FileText className="size-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

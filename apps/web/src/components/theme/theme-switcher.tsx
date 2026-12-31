@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "@/components/ui/icons";
 import { THEME_LABELS, THEME_PREFERENCES, type ThemePreference } from "./constants";
 import { useTheme } from "./theme-provider";
 import { cn } from "@/components/ui/cn";
@@ -14,7 +14,7 @@ export function ThemeSwitcher() {
     <div
       role="radiogroup"
       aria-label="Тема оформления"
-      className="border-border bg-surface inline-flex rounded-[var(--radius-control)] border p-1"
+      className="bg-surface-muted inline-flex rounded-full p-1"
     >
       {THEME_PREFERENCES.map((option) => {
         const Icon = ICONS[option];
@@ -27,8 +27,8 @@ export function ThemeSwitcher() {
             aria-checked={checked}
             onClick={() => setPreference(option)}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-150 pointer-coarse:h-11",
-              checked ? "bg-primary-soft text-primary" : "text-muted hover:text-text",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150 pointer-coarse:h-11",
+              checked ? "bg-raised text-text shadow-raised" : "text-muted hover:text-text",
             )}
           >
             <Icon className="size-4" aria-hidden="true" />

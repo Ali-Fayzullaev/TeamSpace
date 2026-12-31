@@ -25,8 +25,8 @@ import {
   Underline,
   Undo2,
   Unlink,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@/components/ui/icons";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -36,12 +36,12 @@ export type BlockCommand = {
   id: string;
   label: string;
   words: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   active: (editor: Editor) => boolean;
   run: (editor: Editor) => void;
 };
 
-const heading = (level: 1 | 2 | 3, icon: LucideIcon): BlockCommand => ({
+const heading = (level: 1 | 2 | 3, icon: AppIcon): BlockCommand => ({
   id: `h${level}`,
   label: `Заголовок ${level}`,
   words: `h${level} heading`,
@@ -120,7 +120,7 @@ function Tool({
   onClick,
 }: {
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   active?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -136,7 +136,7 @@ function Tool({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-150 disabled:opacity-40 pointer-coarse:size-11",
+        "grid size-9 shrink-0 place-items-center rounded-xl transition-colors duration-150 disabled:opacity-40 pointer-coarse:size-11",
         active ? "bg-primary-soft text-primary" : "text-muted enabled:hover:bg-surface-muted",
       )}
     >
@@ -225,7 +225,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
         !current.isActive("codeBlock") &&
         !current.isActive("image")
       }
-      className="border-border bg-surface shadow-menu z-20 rounded-[var(--radius-control)] border p-1"
+      className="frost border-glass-line shadow-menu z-20 rounded-[var(--radius-control)] border p-1"
     >
       {linking ? (
         <form onSubmit={applyLink} className="flex items-center gap-1">
@@ -244,7 +244,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
               editor.commands.focus();
             }}
             className={cn(
-              "bg-background h-8 w-52 rounded-lg border px-2.5 text-sm pointer-coarse:text-base",
+              "bg-background h-8 w-52 rounded-xl border px-2.5 text-sm pointer-coarse:text-base",
               error ? "border-danger" : "border-border",
             )}
           />

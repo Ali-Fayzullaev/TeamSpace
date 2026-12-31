@@ -6,6 +6,7 @@ import { UnavailableState } from "@/components/ui/unavailable-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listMembers } from "@/lib/data/projects";
 import { getWorkspaceContext } from "@/lib/data/workspace-context";
+import { preloadAppFont } from "@/lib/fonts";
 
 type Params = Promise<{ slug: string }>;
 
@@ -25,6 +26,7 @@ export default function WorkspaceLayout({
 }
 
 async function ResolvedWorkspace({ children, params }: { children: ReactNode; params: Params }) {
+  preloadAppFont();
   const { slug } = await params;
   const context = await getWorkspaceContext(slug);
 
@@ -58,19 +60,12 @@ async function ResolvedWorkspace({ children, params }: { children: ReactNode; pa
 
 function ShellFallback() {
   return (
-    <div
-      className="bg-background flex min-h-dvh"
-      data-side="page"
-      aria-busy="true"
-      aria-live="polite"
-    >
-      <div className="side:w-(--side-width) hidden w-[76px] shrink-0 lg:block" />
-      <div className="bg-surface border-border min-w-0 flex-1 lg:my-2 lg:mr-2 lg:rounded-[var(--radius-card)] lg:border">
-        <div className="border-border bg-background h-14 border-b lg:hidden" />
-        <div className="mx-auto flex max-w-[1168px] flex-col gap-8 px-4 pt-5 md:px-8 md:pt-6">
-          <Skeleton className="h-9 w-56" />
-          <Skeleton className="h-40 w-full" />
-        </div>
+    <div className="flex min-h-dvh" data-side="page" aria-busy="true" aria-live="polite">
+      <div className="side:w-(--side-width) hidden w-[88px] shrink-0 lg:block" />
+      <div className="flex min-w-0 flex-1 flex-col gap-4 px-3 pt-17 md:px-4 lg:pt-4 lg:pl-0">
+        <Skeleton className="h-11 w-56 rounded-full" />
+        <Skeleton className="h-28 w-full rounded-[var(--radius-panel)]" />
+        <Skeleton className="h-80 w-full rounded-[var(--radius-panel)]" />
       </div>
     </div>
   );
