@@ -3,10 +3,10 @@
 > Точка входа для любой новой сессии. Сначала прочитать `TeamSpace-TZ.md`, затем этот файл.
 
 **Обновлено:** 2026-12-31
-**Текущая ветка:** `docs/readme-film` (ролик и снимки для README)
-**Pull Request:** #1–#23 слиты в `main`. #25 (новый вид и новая главная) и #26 (проход демо на телефоне) тоже в `main`.
+**Текущая ветка:** `main`
+**Pull Request:** #1–#27 слиты в `main`.
 **Репозиторий:** [Ali-Fayzullaev/TeamSpace](https://github.com/Ali-Fayzullaev/TeamSpace) (публичный)
-**Следующий конкретный шаг:** выпуск новой версии с видом «светлое стекло», нужно отдельное «да». Ролик `docs/demo/teamspace.mp4` готов и стоит в README. Руками не проверены программа чтения с экрана, настоящий телефон и Safari ([список](docs/ACCEPTANCE.md#что-не-проверено)).
+**Следующий конкретный шаг:** ручной проход с программой чтения с экрана, на настоящем телефоне и в Safari ([что не проверено](docs/ACCEPTANCE.md#что-не-проверено)). Ролик для README: `docs/demo/teamspace.mp4`.
 
 ---
 
@@ -34,7 +34,7 @@
 После этого владелец выбрал для приложения другой вид. 30.12.2026 он решил заменить и главную: вместо
 3D-комнаты будут стеклянные окна и прокрутка. Комната остаётся в ветке `design-unslop`.
 
-## Вид «светлое стекло» (ветка `design-glass`)
+## Версия 1.5.0: вид «светлое стекло»
 
 | Этап | Что                                                                    | Статус                                          |
 | ---- | ---------------------------------------------------------------------- | ----------------------------------------------- |
@@ -51,7 +51,6 @@
 - `edge-even` в `globals.css` держит правый отступ равным левому и с полосой прокрутки, и без неё.
 - Все значки идут через `components/ui/icons.tsx`.
 - Поиск и уведомления: `components/shell/shell-tools.tsx`. Новый экран получает их вместе с `PageHeader`.
-- Эталонные картинки старые, `visual.spec.ts` на экранах приложения не проходит. Их обновляют на этапе 4.
 - Размытие видно правильно только в настоящем Chrome: встроенный браузер Playwright рисует его с ошибкой.
 
 ### Новая главная
@@ -329,4 +328,4 @@
 - Pull Request этапа 8: [#8](https://github.com/Ali-Fayzullaev/TeamSpace/pull/8)
 - Исправление запуска после перезагрузки: [#9](https://github.com/Ali-Fayzullaev/TeamSpace/pull/9)
 - Личные сообщения и новый вид: [#11](https://github.com/Ali-Fayzullaev/TeamSpace/pull/11)
-- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0), [v1.2.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.2.0), [v1.3.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.3.0), [v1.4.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.4.0)
+- Релизы: [v1.0.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.0), [v1.0.1](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.0.1), [v1.1.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.1.0), [v1.2.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.2.0), [v1.3.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.3.0), [v1.4.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.4.0), [v1.5.0](https://github.com/Ali-Fayzullaev/TeamSpace/releases/tag/v1.5.0)
