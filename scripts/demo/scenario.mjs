@@ -166,7 +166,7 @@ try {
   await play([marina], "full", async (say) => {
     await say("today", async () => {
       await pause(2600);
-      await glide(marina, marina.getByRole("region", { name: "Ближайшая задача" }));
+      await glide(marina, marina.getByRole("region", { name: /^Сначала это/ }));
     });
     await say("problem", async () => {
       await click(marina, marina.locator('aside a[href$="/chat"]'));
@@ -302,7 +302,8 @@ try {
       await pause(900);
       await eva.getByRole("link", { name: /^Чаты/ }).last().click();
       await pause(900);
-      await eva.locator(`main a[href="${channel}"]`).first().click();
+      // Прежняя страница остаётся в DOM скрытой, и на «Сегодня» есть такая же ссылка.
+      await eva.locator(`main a[href="${channel}"]`).filter({ visible: true }).first().click();
       await expect(
         message(eva).getByRole("button", { name: "Статус WEB-24: Готово" }),
       ).toBeVisible();
