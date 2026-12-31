@@ -293,7 +293,6 @@ try {
     viewport: { width: 390, height: 610 },
     deviceScaleFactor: 2,
   });
-  const channel = await marina.evaluate(() => location.pathname);
   await eva.goto(`${APP}/w/${STUDIO.slug}/today`);
   await online(eva);
   await eva.evaluate(() => document.fonts.ready);
@@ -302,8 +301,11 @@ try {
       await pause(900);
       await eva.getByRole("link", { name: /^Чаты/ }).last().click();
       await pause(900);
-      // Прежняя страница остаётся в DOM скрытой, и на «Сегодня» есть такая же ссылка.
-      await eva.locator(`main a[href="${channel}"]`).filter({ visible: true }).first().click();
+      // На «Сегодня» есть такая же ссылка, поэтому ищем её только в списке чатов.
+      await eva
+        .getByRole("navigation", { name: "Чаты" })
+        .getByRole("link", { name: /Запуск сайта/ })
+        .click();
       await expect(
         message(eva).getByRole("button", { name: "Статус WEB-24: Готово" }),
       ).toBeVisible();
